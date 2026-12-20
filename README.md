@@ -10,10 +10,12 @@ Blinkit/Flipkart-style single-store ordering website for **C Mart, Raichur** (Sh
 
 ## Features
 
-- Mobile-first storefront: moving offer banner, category strip, Deals of the day, per-category rails, search, sort chips
+- Mobile-first storefront matching the approved preview: glass deep-green/gold header with wide logo, SVG icons (no emoji), category strip + grid, 3 moving offer banners, Deals of the day, Best sellers, per-category rails, trust strip
+- Listing with category chips, sort (Popular / price / discount), Offers-only + In-stock filters, working Wishlist
+- Product page: offers box, Raichur pincode delivery check (584xxx), quantity, similar products, sticky Add to Cart / Buy Now
 - Product pages with offers, quantity, Add to Cart / Buy Now, similar products
 - Cart with bill details, free-delivery progress (₹99 fee below ₹999, FREE at ₹999+, minimum order ₹99)
-- **Prepaid UPI checkout only** — Canara Bank QR + UPI ID with copy button, UTR entry required
+- **Prepaid UPI checkout only** — UPI app chips, Canara Bank QR + UPI ID with copy button, UTR entry required; ordering is blocked while the store is closed
 - Orders saved on the customer's phone (localStorage) with order code + My Orders lookup (phone + code)
 - **"WhatsApp la order kalsi"** button on order confirmation — sends the full order to the shop WhatsApp (7676523515)
 - C MART Assistant (rule-based, answers only from the catalog): product prices in English / Roman Kannada / Hindi, offers, delivery, timings, budget grocery lists
