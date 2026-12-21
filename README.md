@@ -19,20 +19,27 @@ Blinkit/Flipkart-style single-store ordering website for **C Mart, Raichur** (Sh
 - Orders saved on the customer's phone (localStorage) with order code + My Orders lookup (phone + code)
 - **"WhatsApp la order kalsi"** button on order confirmation — sends the full order to the shop WhatsApp (7676523515)
 - C MART Assistant (rule-based, answers only from the catalog): product prices in English / Roman Kannada / Hindi, offers, delivery, timings, budget grocery lists
-- STORE OPEN/CLOSED auto by shop hours (10 am–9 pm, Sunday 10 am–8 pm IST)
-- Admin-lite (footer → Admin login): set a 6–8 digit PIN on first visit, view orders placed on that device, update order status
+- STORE OPEN/CLOSED auto by shop hours (8 am–10 pm IST, editable in Admin Settings)
+- **Full Admin** (footer → Admin login, 6–8 digit PIN set on first visit):
+  - Dashboard: today's orders, live/hidden products, categories, low stock
+  - Products: search, add new product (photo upload auto-resized, or pick an existing photo), edit name/category/price/MRP/unit/stock/description/best-seller, hide/show, delete
+  - Categories: add, rename, hide/show (hiding a category hides its products)
+  - Orders: same-device orders, status Placed/Confirmed/Packed/Out for delivery/Delivered/Cancelled, "WhatsApp customer" confirm-message button per order
+  - Settings: shop phone, WhatsApp number, UPI ID, delivery fee, free-delivery threshold, minimum order, delivery timing text, shop open/close hours — applied across storefront, cart, checkout, assistant and WhatsApp links
+  - Catalog backup: export/import Admin edits as JSON, reset to original catalog
+  - Admin edits save in that device's localStorage until a database (Supabase) is connected — export/import moves them between phones
 - SEO meta + LocalBusiness structured data
 
 ## Shop details
 
 - Phone / WhatsApp: 7676523515
-- Hours: 10 am–9 pm · Sunday 10 am–8 pm
+- Hours: 8 am–10 pm (all days)
 - Delivery: Raichur city limits, 11 am–7 pm
 - Cancellation after delivery: ₹99 deducted, balance refunded in 2 working days
 
 ## Updating products
 
-Catalog data lives in the `DATA` JSON near the top of the `<script>` in `index.html` (categories, products, settings). Edit name/price/MRP/stock there and push — Vercel redeploys automatically. Product photos are base64 data URIs in the same JSON.
+Use the in-site Admin (footer → Admin login) to add/edit products, categories and settings — edits apply immediately on that device and can be exported/imported as JSON. The original catalog lives in the `DATA` JSON near the top of the `<script>` in `index.html`; editing it and pushing redeploys via Vercel. Product photos are base64 data URIs.
 
 ---
 
