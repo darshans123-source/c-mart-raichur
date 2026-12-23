@@ -19,7 +19,7 @@ Blinkit/Flipkart-style single-store ordering website for **C Mart, Raichur** (Sh
 - Orders saved on the customer's phone (localStorage) with order code + My Orders lookup (phone + code)
 - **"WhatsApp la order kalsi"** button on order confirmation — sends the full order to the shop WhatsApp (7676523515)
 - C MART Assistant (rule-based, answers only from the catalog): product prices in English / Roman Kannada / Hindi, offers, delivery, timings, budget grocery lists
-- STORE OPEN/CLOSED auto by shop hours (8 am–10 pm IST, editable in Admin Settings)
+- STORE OPEN/CLOSED auto by shop hours (10 am–9:30 pm IST, editable in Admin Settings)
 - **Full Admin** (footer → Admin login, 6–8 digit PIN set on first visit):
   - Dashboard: today's orders, live/hidden products, categories, low stock
   - Products: search, add new product (photo upload auto-resized, or pick an existing photo), edit name/category/price/MRP/unit/stock/description/best-seller, hide/show, delete
@@ -33,7 +33,7 @@ Blinkit/Flipkart-style single-store ordering website for **C Mart, Raichur** (Sh
 ## Shop details
 
 - Phone / WhatsApp: 7676523515
-- Hours: 8 am–10 pm (all days)
+- Hours: 10 am–9:30 pm (all days)
 - Delivery: Raichur city limits, 11 am–7 pm
 - Cancellation after delivery: ₹99 deducted, balance refunded in 2 working days
 
