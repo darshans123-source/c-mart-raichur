@@ -715,8 +715,7 @@ function homeHTML(){
     + '</div><div class="dots" id="bdots">' + BANNERS.map((_,i)=>'<button data-dot="' + i + '" aria-label="Banner ' + (i+1) + '"></button>').join("") + "</div></div>";
   h += '<section class="deals"><div class="sechead"><div><h2>Deals of the day</h2><div class="sub">Up to 40% off · Prices include all taxes</div></div>'
     + '<button class="seeall" data-act="deals">See all ' + ic("right") + "</button></div>" + railHTML(deals) + "</section>";
-  h += '<div class="sec"><div class="sechead"><h2>All categories</h2></div><div class="catgrid">'
-    + CATS.map(catTileHTML).join("") + "</div></div>";
+
   h += '<div class="sec"><div class="sechead"><div><h2>Best sellers</h2><div class="sub">Customer favourites at C Mart</div></div>'
     + '<button class="seeall" data-act="bestsellers">See all ' + ic("right") + "</button></div>" + railHTML(best.slice(0,10)) + "</div>";
   CATS.forEach(c=>{
