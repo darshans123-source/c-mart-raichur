@@ -871,7 +871,7 @@ function homeHTML(){
   });
   h += '<div class="trust">'
     + '<div class="tc">' + ic("truck") + "<b>Delivery in Raichur</b><span>" + esc(S.deliveryText) + ", city limits. FREE on " + inr(S.freeAbove) + "+</span></div>"
-    + '<div class="tc">' + ic("shield") + "<b>Safe UPI payment</b><span>Scan the shop QR, pay, enter UTR</span></div>"
+    + '<div class="tc">' + ic("shield") + "<b>Safe UPI payment</b><span>Scan the shop QR and pay the total</span></div>"
     + '<div class="tc">' + ic("leaf") + "<b>Daily fresh stock</b><span>Groceries & essentials, shop prices</span></div>"
     + "</div></div>";
   return h;
@@ -1278,10 +1278,9 @@ function checkoutHTML(){
     + '<p class="note" style="margin-top:0">Scan this QR — <b>' + inr(total) + "</b> amount auto-fills in your UPI app. Order code <b>" + pendingCode + "</b>. No Cash on Delivery.</p>"
     + dynamicQrHTML(total, pendingCode)
     + '<a class="bigbtn paybtn" href="' + payload + '">' + ic("wallet") + "Pay " + inr(total) + " with UPI app</a>"
-    + '<p class="note">On mobile, tap the button above — GPay / PhonePe / Paytm opens with the amount filled. After paying, enter the UTR / transaction ID below.</p>'
+    + '<p class="note">On mobile, tap the button above — GPay / PhonePe / Paytm opens with the amount filled. After paying, tap the Paid button below — your order goes to the shop on WhatsApp.</p>'
     + '<div class="upirow"><span class="upiid">' + S.upiId + '</span><button type="button" class="copybtn" id="copyUpi">' + ic("copy") + "Copy UPI ID</button></div>"
-    + '<div class="field" style="text-align:left"><label>UTR / Transaction ID *</label><input name="utr" required placeholder="12-digit UTR from your UPI app" autocomplete="off"></div>'
-    + '<p class="note">After you tap the button below, WhatsApp opens with your full order ready — just tap Send in WhatsApp. The shop verifies your payment against the UTR / bank before dispatch. Cancellation after delivery: ₹99 deducted, balance refunded in 2 working days.</p>'
+    + '<p class="note">After you tap the button below, WhatsApp opens with your full order ready — just tap Send in WhatsApp. The shop verifies your payment in the bank before delivery. Cancellation after delivery: ₹99 deducted, balance refunded in 2 working days.</p>'
     + "</div>";
   h += '<button class="bigbtn gold" type="submit"' + (!st.open ? " disabled" : "") + ">" + ic("check") + "Paid — Send order to shop · " + inr(total) + "</button>";
   if (!st.open) h += '<p class="note" style="text-align:center;margin-top:10px">Ordering is blocked while the store is closed.</p>';
@@ -1295,12 +1294,11 @@ function placeOrder(form){
   const cust = {name:(fd.get("name")||"").trim(), phone:(fd.get("phone")||"").trim(),
     address:(fd.get("address")||"").trim(), area:(fd.get("area")||"").trim(),
     landmark:(fd.get("landmark")||"").trim(), pincode:(fd.get("pincode")||"").trim(),
-    note:(fd.get("note")||"").trim(), utr:(fd.get("utr")||"").trim()};
+    note:(fd.get("note")||"").trim()};
   if (!cust.name || !cust.address || !cust.area) { toast("Please fill name, address and area"); return null; }
   if (!/^[6-9]\d{9}$/.test(cust.phone)) { toast("Enter a valid 10-digit mobile number"); return null; }
   const pin = checkPincode(cust.pincode);
   if (!pin.ok) { toast(pin.msg); return null; }
-  if (!cust.utr || cust.utr.length < 6) { toast("Enter the UTR / transaction ID after paying"); return null; }
   const ids = Object.keys(cart).filter(id=>byId[id] && cart[id]>0);
   if (!ids.length) { toast("Your cart is empty"); return null; }
   const sub = cartSubtotal();
@@ -1308,7 +1306,7 @@ function placeOrder(form){
   const fee = deliveryFee(sub);
   const code = pendingCode || newOrderCode(); pendingCode=null; pendingSig="";
   const order = {code, phone:cust.phone, name:cust.name, address:cust.address, area:cust.area,
-    landmark:cust.landmark, pincode:cust.pincode, note:cust.note, utr:cust.utr,
+    landmark:cust.landmark, pincode:cust.pincode, note:cust.note, paymentStatus:"Payment to verify",
     items: ids.map(id=>({id:+id, name:byId[id].name, variant:byId[id].variant, price:byId[id].price, qty:cart[id]})),
     subtotal:sub, fee, total:sub+fee, status:0, placedAt:new Date().toISOString()};
   const orders = store.get("orders", []); orders.unshift(order); store.set("orders", orders);
@@ -1331,7 +1329,7 @@ function waLink(order){
   lines.push("", "Item total: " + inr(order.subtotal),
     "Delivery: " + (order.fee===0?"FREE":inr(order.fee)),
     "Total paid by UPI: " + inr(order.total),
-    "UTR: " + order.utr, "",
+    "Payment done via UPI QR — please verify in bank", "",
     "Name: " + order.name, "Mobile: " + order.phone,
     "Address: " + order.address + ", " + order.area + (order.landmark?", near "+order.landmark:"") + " — " + order.pincode);
   if (order.note) lines.push("Note: " + order.note);
@@ -1340,14 +1338,14 @@ function waLink(order){
 function confirmHTML(order, waOpened){
   let h = '<div class="wrap"><div class="ordercard"><span class="deco"></span><div class="tick">' + ic("check") + "</div>"
     + "<h2>Order placed, " + esc(order.name.split(" ")[0]) + "!</h2>"
-    + "<p>Prepaid UPI order received. The shop will verify your UTR and confirm on WhatsApp. Delivery " + esc(S.deliveryText) + " within Raichur city limits.</p>"
+    + "<p>Prepaid UPI order received. The shop will verify your payment in the bank and confirm on WhatsApp before delivery. Delivery " + esc(S.deliveryText) + " within Raichur city limits.</p>"
     + '<span class="code">Order code: ' + order.code + "</span></div>";
   h += '<div class="panel"><h3>' + ic("package") + "Order status</h3>" + timelineHTML(order.status) + "</div>";
   h += '<div class="panel"><h3>' + ic("basket") + "Your items</h3>"
     + order.items.map(it=>'<div class="billrow"><span>' + esc(it.name) + " (" + esc(it.variant) + ") × " + it.qty + "</span><b>" + inr(it.price*it.qty) + "</b></div>").join("")
     + '<div class="billrow"><span>Delivery</span><b>' + (order.fee===0?"FREE":inr(order.fee)) + "</b></div>"
     + '<div class="billrow total"><span>Paid by UPI</span><span>' + inr(order.total) + "</span></div>"
-    + '<p class="note">UTR: ' + esc(order.utr) + " · Keep your order code <b>" + order.code + "</b> safe.</p></div>";
+    + '<p class="note">Payment to verify by the shop · Keep your order code <b>' + order.code + "</b> safe.</p></div>";
   h += '<a class="bigbtn wa" href="' + waLink(order) + '" target="_blank" rel="noopener">' + ic("msg") + "WhatsApp la order kalsi</a>"
     + '<p class="note" style="text-align:center;margin:10px 0">Tap above to send this order to the shop on WhatsApp — that is how the shop receives it.</p>'
     + '<div class="notice amber">' + ic("info") + "<div>Order tracking works on this same phone/browser. Save your order code and mobile number to check status in Orders.</div></div>"
@@ -1487,7 +1485,7 @@ function adminOrdersHTML(){
   const orders = store.get("orders", []);
   let h = '<div class="panel"><h3>' + ic("package") + "Orders on this device (" + orders.length + ")</h3>";
   if (!orders.length) h += '<div class="empty">' + ic("package") + "<b>No orders yet</b>Orders placed on this phone will appear here. Customers also send orders on WhatsApp.</div>";
-  h += orders.map((o,i)=>'<div class="adminorder"><b>' + o.code + "</b> · " + inr(o.total) + " · UTR " + esc(o.utr)
+  h += orders.map((o,i)=>'<div class="adminorder"><b>' + o.code + "</b> · " + inr(o.total) + " · " + esc(o.paymentStatus||"Payment to verify")
     + "<br>" + esc(o.name) + " · " + esc(o.phone) + "<br>" + esc(o.address) + ", " + esc(o.area) + " — " + esc(o.pincode)
     + "<br>" + o.items.map(it=>esc(it.name)+" ×"+it.qty).join(", ")
     + '<br><label class="note">Status </label><select data-status="' + i + '">' + STATUSES.map((s,j)=>'<option value="' + j + '"' + (o.status===j?" selected":"") + ">" + s + "</option>").join("") + "</select>"
@@ -1582,9 +1580,9 @@ function assistantReply(raw){
       "C Mart " + hoursLabel() + " open irutte. Delivery " + S.deliveryText + ".",
       "C Mart " + hoursLabel() + " khula rehta hai. Delivery " + S.deliveryText + " hoti hai.")};
   if (/payment|upi|cod|cash|pay/.test(q))
-    return {text: say("Only prepaid UPI orders — scan the C Mart QR at checkout, pay, and enter the UTR. No Cash on Delivery.",
-      "Prepaid UPI matra — checkout la QR scan madi pay madi, UTR haki. Cash on Delivery illa.",
-      "Sirf prepaid UPI order — checkout par QR scan karke pay karo, UTR daalo. Cash on Delivery nahi hai.")};
+    return {text: say("Only prepaid UPI orders — scan the C Mart QR at checkout and pay — amount auto-fills. No Cash on Delivery.",
+      "Prepaid UPI matra — checkout la QR scan madi pay madi — amount direct barutte. Cash on Delivery illa.",
+      "Sirf prepaid UPI order — checkout par QR scan karke pay karo — amount auto-fill hoga. Cash on Delivery nahi hai.")};
   if (/phone|number|contact|call|whatsapp/.test(q))
     return {text: say("You can call or WhatsApp the store on " + S.phone + ".",
       "Store ge call / WhatsApp madbahudu: " + S.phone + ".",
