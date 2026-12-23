@@ -218,6 +218,8 @@ header{position:sticky;top:0;z-index:50;color:#fff;background:linear-gradient(13
 .appchip.on{border-color:var(--g700);background:#e8f6e3;color:var(--g900)}
 .qrbox{text-align:center}
 .qrbox img{width:min(280px,80vw);border-radius:16px;border:1px solid var(--line)}
+.qrbox .dynqr{display:flex;justify-content:center}.qrbox .dynqr svg{width:min(280px,80vw);height:auto;border-radius:16px;border:1px solid var(--line);background:#fff;padding:8px;box-sizing:border-box}
+.payamt{font-size:30px;font-weight:900;color:var(--g900);margin:2px 0 4px}.paybtn{margin:12px auto 4px;max-width:340px}
 .upirow{display:flex;gap:8px;align-items:center;justify-content:center;margin:12px 0;flex-wrap:wrap}
 .upiid{background:#f2f6ef;border:1px dashed var(--g700);border-radius:10px;padding:9px 12px;font-weight:800;font-size:13.5px;word-break:break-all}
 .copybtn{background:linear-gradient(135deg,var(--g700),var(--g900));color:#fff;border-radius:10px;padding:10px 14px;font-weight:800;display:inline-flex;gap:6px;align-items:center}
@@ -1023,8 +1025,240 @@ function cartHTML(){
   return h;
 }
 /* checkout */
+/* Compact QR encoder (byte mode, ECC level M, versions 1-10) — Nayuki-style algorithm, MIT-style implementation */
+const QREnc = (() => {
+  const ECC_PER_BLOCK = [10,16,26,18,24,16,18,22,22,26];
+  const NUM_BLOCKS = [1,1,1,2,2,4,4,4,5,5];
+  function rawDataModules(ver){
+    let r = (16*ver+128)*ver+64;
+    if (ver>=2){ const n=Math.floor(ver/7)+2; r-=(25*n-10)*n-55; if (ver>=7) r-=36; }
+    return r;
+  }
+  function dataCodewords(ver){ return Math.floor(rawDataModules(ver)/8) - ECC_PER_BLOCK[ver-1]*NUM_BLOCKS[ver-1]; }
+  function rsDivisor(deg){
+    const res = new Array(deg).fill(0); res[deg-1]=1;
+    let root=1;
+    for (let i=0;i<deg;i++){
+      for (let j=0;j<res.length;j++){
+        res[j]=gfMul(res[j],root);
+        if (j+1<res.length) res[j]^=res[j+1];
+      }
+      root=gfMul(root,0x02);
+    }
+    return res;
+  }
+  function gfMul(x,y){
+    let z=0;
+    for (let i=7;i>=0;i--){ z=(z<<1)^((z>>>7)*0x11D); if (((y>>>i)&1)!==0) z^=x; }
+    return z;
+  }
+  function rsRemainder(data,div){
+    const res=new Array(div.length).fill(0);
+    for (const b of data){
+      const factor=b^res.shift(); res.push(0);
+      div.forEach((c,i)=>{ res[i]^=gfMul(c,factor); });
+    }
+    return res;
+  }
+  function encode(text){
+    const bytes=[...new TextEncoder().encode(text)];
+    let ver=0;
+    for (let v=1;v<=10;v++){
+      const cap=dataCodewords(v)*8;
+      const need=4+(v<=9?8:16)+bytes.length*8;
+      if (need<=cap){ ver=v; break; }
+    }
+    if (!ver) return null;
+    const bits=[];
+    const push=(val,len)=>{ for(let i=len-1;i>=0;i--) bits.push((val>>>i)&1); };
+    push(0x4,4); push(bytes.length, ver<=9?8:16);
+    bytes.forEach(b=>push(b,8));
+    const cap=dataCodewords(ver)*8;
+    push(0, Math.min(4,cap-bits.length));
+    push(0,(8-bits.length%8)%8);
+    for (let pad=0xEC; bits.length<cap; pad^=0xEC^0x11) push(pad,8);
+    const data=[];
+    for (let i=0;i<bits.length;i+=8) data.push(parseInt(bits.slice(i,i+8).join(""),2));
+    // blocks + ecc + interleave
+    const numBlocks=NUM_BLOCKS[ver-1], eccLen=ECC_PER_BLOCK[ver-1];
+    const rawCw=Math.floor(rawDataModules(ver)/8);
+    const numShort=numBlocks-rawCw%numBlocks;
+    const shortLen=Math.floor(rawCw/numBlocks);
+    const div=rsDivisor(eccLen);
+    const blocks=[]; let k=0;
+    for (let i=0;i<numBlocks;i++){
+      const datLen=shortLen-eccLen+(i>=numShort?1:0);
+      const dat=data.slice(k,k+datLen); k+=datLen;
+      const ecc=rsRemainder(dat,div);
+      blocks.push(i<numShort? [...dat,0,...ecc] : [...dat,...ecc]);
+    }
+    const result=[];
+    for (let i=0;i<blocks[0].length;i++)
+      blocks.forEach((b,j)=>{ if (i!==shortLen-eccLen || j>=numShort) result.push(b[i]); });
+    return draw(ver,result);
+  }
+  function draw(ver,data){
+    const size=ver*4+17;
+    const mod=Array.from({length:size},()=>new Array(size).fill(false));
+    const fn=Array.from({length:size},()=>new Array(size).fill(false));
+    const set=(x,y,v)=>{ if(0<=x&&x<size&&0<=y&&y<size){ mod[y][x]=v; fn[y][x]=true; } };
+    // timing
+    for (let i=0;i<size;i++){ set(6,i,i%2===0); set(i,6,i%2===0); }
+    // finders
+    const finder=(x,y)=>{
+      for (let dy=-4;dy<=4;dy++) for (let dx=-4;dx<=4;dx++){
+        const d=Math.max(Math.abs(dx),Math.abs(dy));
+        set(x+dx,y+dy,d!==2&&d!==4);
+      }
+    };
+    finder(3,3); finder(size-4,3); finder(3,size-4);
+    // alignment
+    const align=alignmentPositions(ver);
+    align.forEach((y,i)=>align.forEach((x,j)=>{
+      if (!((i===0&&j===0)||(i===0&&j===align.length-1)||(i===align.length-1&&j===0))){
+        for (let dy=-2;dy<=2;dy++) for (let dx=-2;dx<=2;dx++)
+          set(x+dx,y+dy,Math.max(Math.abs(dx),Math.abs(dy))!==1);
+      }
+    }));
+    // reserve format + version
+    drawFormat(mod,fn,size,0);
+    if (ver>=7) drawVersion(mod,fn,size,ver);
+    // data zigzag
+    let i=0;
+    for (let right=size-1;right>=1;right-=2){
+      if (right===6) right=5;
+      for (let vert=0;vert<size;vert++){
+        for (let j=0;j<2;j++){
+          const x=right-j, upward=((right+1)&2)===0, y=upward?size-1-vert:vert;
+          if (!fn[y][x]){
+            let bit=false;
+            if (i<data.length*8) bit=((data[i>>>3]>>>(7-(i&7)))&1)!==0;
+            mod[y][x]=bit; i++;
+          }
+        }
+      }
+    }
+    // choose mask
+    let best=null,bestScore=Infinity;
+    for (let mask=0;mask<8;mask++){
+      const m=mod.map(r=>r.slice());
+      applyMask(m,fn,size,mask);
+      drawFormat(m,fn,size,mask);
+      const score=penalty(m,size);
+      if (score<bestScore){ bestScore=score; best=m; }
+    }
+    return best;
+  }
+  function alignmentPositions(ver){
+    if (ver===1) return [];
+    const num=Math.floor(ver/7)+2;
+    const step=(ver===32)?26:Math.ceil((ver*4+4)/(num*2-2))*2;
+    const res=[6]; let pos=ver*4+10;
+    for (let i=0;i<num-1;i++){ res.splice(1,0,pos); pos-=step; }
+    return res;
+  }
+  function drawFormat(mod,fn,size,mask){
+    const data=mask; // ECC M format bits = 0
+    let rem=data;
+    for (let i=0;i<10;i++) rem=(rem<<1)^((rem>>>9)*0x537);
+    const bits=((data<<10)|rem)^0x5412;
+    const get=i=>((bits>>>i)&1)!==0;
+    const set=(x,y,v)=>{ mod[y][x]=v; if(fn)fn[y][x]=true; };
+    for (let i=0;i<=5;i++) set(8,i,get(i));
+    set(8,7,get(6)); set(8,8,get(7)); set(7,8,get(8));
+    for (let i=9;i<15;i++) set(14-i,8,get(i));
+    for (let i=0;i<8;i++) set(size-1-i,8,get(i));
+    for (let i=8;i<15;i++) set(8,size-15+i,get(i));
+    set(8,size-8,true);
+  }
+  function drawVersion(mod,fn,size,ver){
+    let rem=ver;
+    for (let i=0;i<12;i++) rem=(rem<<1)^((rem>>>11)*0x1F25);
+    const bits=(ver<<12)|rem;
+    for (let i=0;i<18;i++){
+      const v=((bits>>>i)&1)!==0, a=size-11+i%3, b=Math.floor(i/3);
+      mod[b][a]=v; fn[b][a]=true; mod[a][b]=v; fn[a][b]=true;
+    }
+  }
+  function applyMask(mod,fn,size,mask){
+    for (let y=0;y<size;y++) for (let x=0;x<size;x++){
+      if (fn[y][x]) continue;
+      let inv=false;
+      switch(mask){
+        case 0: inv=(x+y)%2===0; break;
+        case 1: inv=y%2===0; break;
+        case 2: inv=x%3===0; break;
+        case 3: inv=(x+y)%3===0; break;
+        case 4: inv=(Math.floor(x/3)+Math.floor(y/2))%2===0; break;
+        case 5: inv=(x*y)%2+(x*y)%3===0; break;
+        case 6: inv=((x*y)%2+(x*y)%3)%2===0; break;
+        case 7: inv=((x+y)%2+(x*y)%3)%2===0; break;
+      }
+      if (inv) mod[y][x]=!mod[y][x];
+    }
+  }
+  function penalty(mod,size){
+    let score=0;
+    const runHist=new Array(7).fill(0);
+    // rows
+    for (let y=0;y<size;y++){
+      let runColor=false,runX=0; runHist.fill(0);
+      for (let x=0;x<size;x++){
+        if (mod[y][x]===runColor){ runX++; if(runX===5)score+=3; else if(runX>5)score++; }
+        else { runHistPush(runHist,runX); if(!runColor)score+=finderPenalty(runHist)*40; runColor=mod[y][x]; runX=1; }
+      }
+      score+=terminatePenalty(runHist,runColor,runX)*40;
+    }
+    for (let x=0;x<size;x++){
+      let runColor=false,runY=0; runHist.fill(0);
+      for (let y=0;y<size;y++){
+        if (mod[y][x]===runColor){ runY++; if(runY===5)score+=3; else if(runY>5)score++; }
+        else { runHistPush(runHist,runY); if(!runColor)score+=finderPenalty(runHist)*40; runColor=mod[y][x]; runY=1; }
+      }
+      score+=terminatePenalty(runHist,runColor,runY)*40;
+    }
+    for (let y=0;y<size-1;y++) for (let x=0;x<size-1;x++)
+      if (mod[y][x]===mod[y][x+1]&&mod[y][x]===mod[y+1][x]&&mod[y][x]===mod[y+1][x+1]) score+=3;
+    let dark=0; mod.forEach(r=>r.forEach(c=>{ if(c)dark++; }));
+    const total=size*size, k=Math.ceil(Math.abs(dark*20-total*10)/total)-1;
+    score+=k*10;
+    return score;
+  }
+  function runHistPush(h,run){ if(h[0]===0)run+=0; h.pop(); h.unshift(run); }
+  function finderPenalty(h){
+    const n=h[1];
+    const core=n>0&&h[2]===n&&h[3]===n*3&&h[4]===n&&h[5]===n;
+    return (core&&h[0]>=n*4&&h[6]>=n?1:0)+(core&&h[6]>=n*4&&h[0]>=n?1:0);
+  }
+  function terminatePenalty(h,color,run){
+    if (color){ runHistPush(h,run); run=0; }
+    run+=0; runHistPush(h,run);
+    return finderPenalty(h);
+  }
+  function svg(text,px){
+    const m=encode(text); if(!m) return null;
+    const size=m.length, border=2, dim=size+border*2;
+    let d="";
+    m.forEach((row,y)=>row.forEach((c,x)=>{ if(c)d+="M"+(x+border)+" "+(y+border)+"h1v1h-1z"; }));
+    return '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 '+dim+" "+dim+'" width="'+px+'" height="'+px+'" role="img" aria-label="UPI QR code"><rect width="100%" height="100%" fill="#fff"/><path d="'+d+'" fill="#111"/></svg>';
+  }
+  return {encode,svg};
+})();
+let pendingCode=null, pendingSig="";
+function newOrderCode(){ return "CM"+Math.random().toString(36).slice(2,7).toUpperCase(); }
+function upiPayload(total, code){
+  const pa=(S.upiId||"336275658093353@cnrb").trim();
+  return "upi://pay?pa="+encodeURIComponent(pa).replace(/%40/g,"@")+"&pn=C%20Mart&am="+Number(total).toFixed(2)+"&cu=INR&tn="+encodeURIComponent(code||"C Mart order")+"&tr="+encodeURIComponent(code||"CMART");
+}
+function dynamicQrHTML(total, code){
+  try { const svg=QREnc.svg(upiPayload(total,code),280); if (svg) return '<div class="dynqr">'+svg+"</div>"; } catch(e){}
+  return '<img src="'+QR_IMG+'" alt="C Mart Canara Bank UPI QR code">';
+}
 function checkoutHTML(){
   const sub = cartSubtotal(), fee = deliveryFee(sub), st = storeState();
+  const sig = JSON.stringify(cart)+"|"+(sub+fee);
+  if (!pendingCode || pendingSig!==sig){ pendingCode=newOrderCode(); pendingSig=sig; }
+  const total = sub+fee, payload = upiPayload(total, pendingCode);
   const saved = store.get("customer", {});
   let h = '<div class="wrap"><div class="listhead"><button class="backbtn" data-act="cart" aria-label="Back">' + ic("left") + "</button><div><h2>Checkout</h2>"
     + '<div class="cnt">Prepaid UPI order · Delivery ' + esc(S.deliveryText) + '</div></div></div>';
@@ -1040,15 +1274,16 @@ function checkoutHTML(){
     + "</div>";
   h += '<div class="panel"><h3>' + ic("rupee") + "Bill details</h3>" + billHTML(sub) + "</div>";
   h += '<div class="panel qrbox"><h3 style="justify-content:center">' + ic("wallet") + "Pay by UPI — prepaid only</h3>"
-    + '<p class="note" style="margin-top:0">No Cash on Delivery. Pay <b>' + inr(sub+fee) + "</b> with any UPI app, then enter the UTR / transaction ID below.</p>"
-    + '<div class="appchips" style="justify-content:center">'
-    + ["GPay","PhonePe","Paytm","BHIM"].map((a,i)=>'<button type="button" class="appchip' + (i===0?" on":"") + '" data-app="' + a + '">' + a + "</button>").join("")
-    + '</div><img src="' + QR_IMG + '" alt="C Mart Canara Bank UPI QR code">'
+    + '<div class="payamt">' + inr(total) + '</div>'
+    + '<p class="note" style="margin-top:0">Scan this QR — <b>' + inr(total) + "</b> amount auto-fills in your UPI app. Order code <b>" + pendingCode + "</b>. No Cash on Delivery.</p>"
+    + dynamicQrHTML(total, pendingCode)
+    + '<a class="bigbtn paybtn" href="' + payload + '">' + ic("wallet") + "Pay " + inr(total) + " with UPI app</a>"
+    + '<p class="note">On mobile, tap the button above — GPay / PhonePe / Paytm opens with the amount filled. After paying, enter the UTR / transaction ID below.</p>'
     + '<div class="upirow"><span class="upiid">' + S.upiId + '</span><button type="button" class="copybtn" id="copyUpi">' + ic("copy") + "Copy UPI ID</button></div>"
     + '<div class="field" style="text-align:left"><label>UTR / Transaction ID *</label><input name="utr" required placeholder="12-digit UTR from your UPI app" autocomplete="off"></div>'
-    + '<p class="note">The shop verifies your payment against the UTR before dispatch. Cancellation after delivery: ₹99 deducted, balance refunded in 2 working days.</p>'
+    + '<p class="note">After you tap the button below, WhatsApp opens with your full order ready — just tap Send in WhatsApp. The shop verifies your payment against the UTR / bank before dispatch. Cancellation after delivery: ₹99 deducted, balance refunded in 2 working days.</p>'
     + "</div>";
-  h += '<button class="bigbtn gold" type="submit"' + (!st.open ? " disabled" : "") + ">" + ic("check") + "Place prepaid order · " + inr(sub+fee) + "</button>";
+  h += '<button class="bigbtn gold" type="submit"' + (!st.open ? " disabled" : "") + ">" + ic("check") + "Paid — Send order to shop · " + inr(total) + "</button>";
   if (!st.open) h += '<p class="note" style="text-align:center;margin-top:10px">Ordering is blocked while the store is closed.</p>';
   h += "</form></div>";
   return h;
@@ -1071,7 +1306,7 @@ function placeOrder(form){
   const sub = cartSubtotal();
   if (sub < S.minOrder) { toast("Minimum order is " + inr(S.minOrder)); return null; }
   const fee = deliveryFee(sub);
-  const code = "CM" + Math.random().toString(36).slice(2,7).toUpperCase();
+  const code = pendingCode || newOrderCode(); pendingCode=null; pendingSig="";
   const order = {code, phone:cust.phone, name:cust.name, address:cust.address, area:cust.area,
     landmark:cust.landmark, pincode:cust.pincode, note:cust.note, utr:cust.utr,
     items: ids.map(id=>({id:+id, name:byId[id].name, variant:byId[id].variant, price:byId[id].price, qty:cart[id]})),
@@ -1102,7 +1337,7 @@ function waLink(order){
   if (order.note) lines.push("Note: " + order.note);
   return "https://wa.me/" + S.whatsapp + "?text=" + encodeURIComponent(lines.join("\n"));
 }
-function confirmHTML(order){
+function confirmHTML(order, waOpened){
   let h = '<div class="wrap"><div class="ordercard"><span class="deco"></span><div class="tick">' + ic("check") + "</div>"
     + "<h2>Order placed, " + esc(order.name.split(" ")[0]) + "!</h2>"
     + "<p>Prepaid UPI order received. The shop will verify your UTR and confirm on WhatsApp. Delivery " + esc(S.deliveryText) + " within Raichur city limits.</p>"
@@ -1433,7 +1668,7 @@ function render(){
   else if (view.name==="product"){ const pp = byId[view.id]; if (!pp || pp.active===false){ main.innerHTML = homeHTML(); startBanner(); } else { main.innerHTML = productHTML(pp); bindProduct(); } }
   else if (view.name==="cart"){ main.innerHTML = cartHTML(); }
   else if (view.name==="checkout"){ main.innerHTML = checkoutHTML(); bindCheckout(); }
-  else if (view.name==="confirm"){ main.innerHTML = confirmHTML(view.order); }
+  else if (view.name==="confirm"){ main.innerHTML = confirmHTML(view.order, view.waOpened); }
   else if (view.name==="orders"){ main.innerHTML = ordersHTML(view.found); bindOrders(); }
   else if (view.name==="cats"){ main.innerHTML = catsHTML(); }
   else if (view.name==="admin"){ main.innerHTML = adminHTML(); bindAdmin(); }
@@ -1453,10 +1688,6 @@ function bindProduct(){
   });
 }
 function bindCheckout(){
-  document.querySelectorAll("[data-app]").forEach(b=>b.addEventListener("click", ()=>{
-    document.querySelectorAll("[data-app]").forEach(x=>x.classList.toggle("on", x===b));
-    toast("Pay with " + b.dataset.app + " — scan the QR below");
-  }));
   const copy = $("#copyUpi");
   if (copy) copy.addEventListener("click", async ()=>{
     try { await navigator.clipboard.writeText(S.upiId); toast("UPI ID copied"); }
@@ -1466,7 +1697,12 @@ function bindCheckout(){
   if (form) form.addEventListener("submit", e=>{
     e.preventDefault();
     const order = placeOrder(form);
-    if (order) go({name:"confirm", order});
+    if (order){
+      let w=null;
+      try { w = window.open(waLink(order), "_blank"); } catch(e){}
+      go({name:"confirm", order, waOpened: !!w});
+      toast(w ? "WhatsApp opened — tap Send to send your order to the shop" : "Order placed — tap the WhatsApp button to send it to the shop");
+    }
   });
 }
 function bindOrders(){
@@ -1772,7 +2008,7 @@ $("#chatForm").addEventListener("submit", e=>{
 });
 document.querySelectorAll("#quickChips .chip").forEach(c=>c.addEventListener("click", ()=>askAssistant(c.dataset.q)));
 setInterval(()=>{ renderHeader(); if (view.name==="home") render(); }, 60000);
-window.CMART = {assistantReply, checkPincode, storeState, cartSubtotal, deliveryFee, placeOrder, addToCart, PRODUCTS, CATS, adminData, saveAdminData, rebuildCatalog, waCustomerLink, getProducts:()=>PRODUCTS, getAllProducts:()=>ALL_PRODUCTS, getCats:()=>CATS, getSettings:()=>S};
+window.CMART = {upiPayload, dynamicQrHTML, waLink, QREnc, assistantReply, checkPincode, storeState, cartSubtotal, deliveryFee, placeOrder, addToCart, PRODUCTS, CATS, adminData, saveAdminData, rebuildCatalog, waCustomerLink, getProducts:()=>PRODUCTS, getAllProducts:()=>ALL_PRODUCTS, getCats:()=>CATS, getSettings:()=>S};
 render();
 </script>
 </body>
