@@ -613,6 +613,88 @@ nav.bottom button{min-height:52px;justify-content:center}
  *,*:before,*:after{transition:none!important;animation:none!important;scroll-behavior:auto!important}
 }
 </style>
+
+<style>
+/* ===== Blinkit-style live search suggestions + UI fit (2026-12-23) ===== */
+.searchbar{position:relative}
+.suggest{position:absolute;top:calc(100% + 8px);left:0;right:0;z-index:90;background:#fff;color:var(--ink);border:1px solid var(--line);border-radius:16px;box-shadow:0 18px 44px rgba(4,61,15,.28);max-height:min(68dvh,540px);overflow-y:auto;overscroll-behavior:contain;text-align:left;padding:6px}
+.suggest[hidden]{display:none}
+.sughead{font-size:11.5px;font-weight:800;letter-spacing:.5px;text-transform:uppercase;color:var(--mut);padding:9px 10px 5px}
+.sugitem{display:flex;align-items:center;gap:11px;width:100%;min-height:58px;padding:7px 9px;border-radius:12px;text-align:left}
+.sugitem:hover,.sugitem.active{background:#edf6e7}
+.sugitem:active{transform:none}
+.sugthumb{width:46px;height:46px;flex:none;border-radius:10px;background:#f2f6ef;border:1px solid var(--line);overflow:hidden;display:flex;align-items:center;justify-content:center}
+.sugthumb img{width:100%;height:100%;object-fit:contain}
+.sugthumb svg{width:22px;height:22px;color:var(--g700)}
+.sugmid{flex:1;min-width:0}
+.sugname{font-size:14.5px;font-weight:700;line-height:1.3;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;overflow-wrap:anywhere}
+.sugname mark{background:#cdeeb4;color:inherit;border-radius:3px;padding:0 1px}
+.sugsub{font-size:12px;color:var(--mut);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;margin-top:1px}
+.sugprice{flex:none;text-align:right}
+.sugprice b{font-size:15px;color:var(--g900)}
+.sugprice s{display:block;font-size:12px;color:var(--mut)}
+.sugoff{display:inline-block;background:#256fef;color:#fff;font-size:10px;font-weight:800;border-radius:5px;padding:2px 5px;margin-top:2px}
+.sugall{display:flex;align-items:center;justify-content:center;gap:7px;width:100%;min-height:46px;margin-top:4px;border-top:1px solid var(--line);border-radius:0 0 12px 12px;font-weight:800;color:var(--g700);font-size:14px;padding:10px}
+.sugall:hover{background:#edf6e7}
+.sugall svg{width:17px;height:17px}
+.sugchips{display:flex;flex-wrap:wrap;gap:8px;padding:4px 10px 12px}
+.sugchip{min-height:40px;padding:8px 14px;border:1.5px solid var(--line);border-radius:99px;background:#f6f8f4;font-weight:700;font-size:13.5px;color:var(--ink)}
+.sugchip:hover{border-color:var(--g700);background:#edf6e7}
+.sugempty{padding:16px 12px 18px;font-size:14px;color:var(--mut);text-align:center}
+.sugempty b{display:block;color:var(--ink);font-size:15px;margin-bottom:3px}
+/* UI fit: all views, mobile + desktop */
+html,body{max-width:100%;overflow-x:hidden}
+.col{width:100%}
+main,footer,header{min-width:0}
+.wrap{min-width:0}
+img,svg{max-width:100%}
+.card,.panel,.infocard,.ordercard,.empty{min-width:0}
+.pname,.sugname{overflow-wrap:anywhere}
+.prow{gap:8px}
+.pstack{min-width:0}
+.price{white-space:nowrap}
+.addbtn{flex:none}
+.stepper{flex:none}
+.bslide h2,.bslide p{overflow-wrap:anywhere}
+.frow>*{min-width:0}
+input,select,textarea{max-width:100%}
+.admincat{flex-wrap:wrap}
+.adminorder,.adminprod{min-width:0}
+.cinfo{min-width:0}
+footer{overflow-wrap:anywhere}
+.pstack{display:flex;flex-direction:column;align-items:flex-start}
+.pstack .mrp{margin-left:0}
+.catic{max-width:100%}
+header .wrap>*{min-width:0}
+.searchbar{min-width:0}
+@media(min-width:1024px){.catic{width:min(92px,100%);height:auto;aspect-ratio:1}}
+@media(max-width:430px){.stepper button{min-width:33px;padding:8px 6px}.stepper b{min-width:19px}}
+@media(max-width:430px){
+ .suggest{max-height:62dvh;border-radius:14px}
+ .sugitem{min-height:56px;padding:6px 7px;gap:9px}
+ .sugthumb{width:42px;height:42px}
+ .sugname{font-size:14px}
+ .searchbar button{padding:9px 13px}
+ .trust{grid-template-columns:repeat(3,minmax(0,1fr))}
+ .infocard{grid-template-columns:repeat(2,minmax(0,1fr))}
+}
+@media(max-width:380px){
+ .hrow{gap:7px}
+ .logopill{padding:4px 7px}
+ .deliv .lab{font-size:9.5px;gap:4px}
+ .pill{font-size:9px;padding:2px 6px}
+ .searchbar{padding-left:10px;gap:6px}
+ .searchbar button{padding:9px 11px;font-size:13.5px}
+ .card{height:266px}
+ .rail .card{width:160px;min-width:160px}
+ .prow .price{font-size:15px}
+ .addbtn{min-width:72px;padding:9px 12px}
+}
+@media(min-width:1024px){
+ .suggest{max-height:min(72vh,560px)}
+ .sugitem{min-height:60px}
+}
+</style>
 </head>
 <body>
 <div class="col" id="col">
@@ -629,8 +711,9 @@ nav.bottom button{min-height:52px;justify-content:center}
   </div>
   <form class="searchbar" id="searchForm">
    <span data-ic="search"></span>
-   <input id="searchInput" placeholder="Search atta, milk, soap…" autocomplete="off">
+   <input id="searchInput" placeholder="Search shampoo, soap, dove…" autocomplete="off" role="combobox" aria-expanded="false" aria-controls="searchSuggest" aria-autocomplete="list">
    <button type="submit">Search</button>
+   <div class="suggest" id="searchSuggest" role="listbox" hidden></div>
   </form>
   <nav class="topnav" aria-label="Main">
    <button data-act="home"><span data-ic="home"></span>Home</button>
@@ -896,13 +979,165 @@ function startBanner(){
   dots.forEach(d=>d.addEventListener("click", ev=>{ ev.stopPropagation(); show(+d.dataset.dot); }));
   function startBannerTimerOnly(showFn){ clearInterval(bannerTimer); bannerTimer = setInterval(()=>{ if (view.name==="home") showFn(bannerIdx+1); }, 3000); }
 }
+
+/* ===== Blinkit-style live search: instant suggestions, synonyms, typo-tolerant ===== */
+const SEARCH_SYN = {
+  shampoo:["shampo","shampoo","hair wash"], soap:["soap","bathing bar","bath soap"],
+  facewash:["facewash","face wash","cleanser","face cleanser"], sunscreen:["sunscreen","sun screen","spf","sun protect"],
+  moisturizer:["moisturizer","moisturiser","moisturizing","moisturising","body lotion","lotion"],
+  conditioner:["conditioner","hair conditioner"], hairoil:["hair oil","hairoil"],
+  wipes:["wipes","wet wipes","baby wipes"], showergel:["shower gel","body wash"],
+  handwash:["hand wash","handwash"], toothpaste:["toothpaste","paste"],
+  oil:["oil","tailam","taila"], powder:["powder","talc"], serum:["serum"],
+  cream:["cream","creme"], baby:["baby","infant"], iron:["iron box","iron"],
+  lamp:["lamp","light","led","torch"], freshener:["freshener","freshner","room freshener"],
+  phenyl:["phenyl","floor cleaner"], protein:["protein","whey"], honey:["honey"],
+  oats:["oats"], jaggery:["jaggery","gur"], salt:["salt","namak"],
+  earbuds:["earbuds","earphones","buds"], speaker:["speaker"], kettle:["kettle"],
+  fan:["fan"], towel:["towel"], belt:["belt"], bag:["bag","organizer"],
+  masher:["masher"], bottle:["bottle","tumbler"], steamer:["steamer"],
+  vacuum:["vacuum","vaccum"], massager:["massager","massage gun"]
+};
+const normSearch = t => String(t||"").toLowerCase().replace(/[^a-z0-9]+/g," ").trim();
+function lev(a,b){
+  if (Math.abs(a.length-b.length)>2) return 99;
+  const dp=Array.from({length:b.length+1},(_,i)=>i);
+  for(let i=1;i<=a.length;i++){ let prev=dp[0]; dp[0]=i;
+    for(let j=1;j<=b.length;j++){ const t=dp[j]; dp[j]=Math.min(dp[j]+1,dp[j-1]+1,prev+(a[i-1]===b[j-1]?0:1)); prev=t; } }
+  return dp[b.length];
+}
+function searchTokens(q){
+  const n = normSearch(q); if(!n) return [];
+  const toks = new Set(n.split(" ").filter(Boolean));
+  // compound joins: "face wash" -> facewash, "hair oil" -> hairoil
+  const joined = n.replace(/ /g,""); if (joined!==n) toks.add(joined);
+  Object.entries(SEARCH_SYN).forEach(([canon,aliases])=>{
+    aliases.forEach(al=>{
+      const a=normSearch(al);
+      if (n===a || n.includes(a) || toks.has(a) || toks.has(a.replace(/ /g,""))) { toks.add(canon); a.split(" ").forEach(w=>toks.add(w)); }
+    });
+    if (toks.has(canon)) aliases.forEach(al=>normSearch(al).split(" ").forEach(w=>toks.add(w)));
+  });
+  return [...toks];
+}
+function tokenScore(tok, name, nameWords, hay, hayWords){
+  if (!tok) return 0;
+  if (nameWords.includes(tok)) return 108;
+  if (name.startsWith(tok)) return 100;
+  if (nameWords.some(w=>w.startsWith(tok))) return 82;
+  if (name.includes(tok)) return 62;
+  if (hayWords.some(w=>w.startsWith(tok))) return 50;
+  if (hay.includes(tok)) return 38;
+  if (tok.length>=4){
+    let best=99; hayWords.forEach(w=>{ if (Math.abs(w.length-tok.length)<=2) best=Math.min(best,lev(tok,w)); });
+    if (best===1) return 34;
+    if (best===2 && tok.length>=7) return 24;
+  }
+  return 0;
+}
+function searchProducts(q, limit){
+  const nq = normSearch(q); if(!nq) return [];
+  const toks = searchTokens(q);
+  const scored = [];
+  PRODUCTS.forEach(p=>{
+    const cat = catById[p.cat] ? catById[p.cat].name : "";
+    const name = normSearch(p.name);
+    const hay = normSearch(p.name+" "+(p.variant||"")+" "+(p.desc||"")+" "+cat);
+    const nameWords = name.split(" "), hayWords = hay.split(" ");
+    let score = 0, matched = 0;
+    toks.forEach(t=>{ const sc = tokenScore(t,name,nameWords,hay,hayWords); if(sc>0){ score+=sc; matched++; } });
+    if (!score) return;
+    if (name.includes(nq)) score += 60;
+    if (matched===toks.length && toks.length>1) score += 30;
+    if (p.featured) score += 4;
+    score += Math.min(offPct(p),60)/20;
+    scored.push({p, score});
+  });
+  scored.sort((a,b)=>b.score-a.score || offPct(b.p)-offPct(a.p));
+  return scored.slice(0, limit||10);
+}
+function highlightName(name, q){
+  const toks = normSearch(q).split(" ").filter(t=>t.length>=2);
+  let out = esc(name);
+  for (const t of toks){
+    const i = out.toLowerCase().indexOf(t);
+    if (i>=0){ out = out.slice(0,i)+"<mark>"+out.slice(i,i+t.length)+"</mark>"+out.slice(i+t.length); break; }
+  }
+  return out;
+}
+let sugActive = -1, sugItems = [];
+function closeSuggest(){
+  const box = $("#searchSuggest"); if(!box) return;
+  box.hidden = true; box.innerHTML = ""; sugActive = -1; sugItems = [];
+  const inp = $("#searchInput"); if(inp) inp.setAttribute("aria-expanded","false");
+}
+function recentSearches(){ return store.get("recentSearches", []); }
+function saveRecent(q){
+  q = q.trim(); if(!q) return;
+  const list = [q, ...recentSearches().filter(x=>x.toLowerCase()!==q.toLowerCase())].slice(0,6);
+  store.set("recentSearches", list);
+}
+function renderSuggest(){
+  const inp = $("#searchInput"), box = $("#searchSuggest");
+  if(!inp || !box) return;
+  const q = inp.value.trim();
+  sugActive = -1;
+  if (!q){
+    const recent = recentSearches();
+    const trending = ["Shampoo","Soap","Face Wash","Sunscreen","Dove","Baby Wipes","Hair Oil","Moisturizer"];
+    box.innerHTML =
+      (recent.length ? '<div class="sughead">Recent searches</div><div class="sugchips">' + recent.map(r=>'<button type="button" class="sugchip" data-sugterm="' + esc(r) + '">' + esc(r) + "</button>").join("") + "</div>" : "")
+      + '<div class="sughead">Trending at C Mart</div><div class="sugchips">'
+      + trending.map(t=>'<button type="button" class="sugchip" data-sugterm="' + t + '">' + t + "</button>").join("") + "</div>";
+    sugItems = [];
+  } else {
+    const results = searchProducts(q, 10);
+    sugItems = results.map(x=>x.p);
+    if (!results.length){
+      box.innerHTML = '<div class="sugempty"><b>No match for "' + esc(q) + '"</b>Try shampoo, soap, dove, sunscreen…</div>';
+    } else {
+      box.innerHTML = '<div class="sughead">' + results.length + (results.length===1?" suggestion":" suggestions") + "</div>"
+        + results.map(({p},i)=>{
+            const off = offPct(p), cat = catById[p.cat] ? catById[p.cat].name : "";
+            return '<button type="button" class="sugitem" role="option" data-sug="' + p.id + '" data-sugidx="' + i + '">'
+              + '<span class="sugthumb">' + (p.img ? '<img src="' + p.img + '" alt="" loading="lazy">' : ic(CAT_ICON[p.cat]||"basket")) + "</span>"
+              + '<span class="sugmid"><span class="sugname">' + highlightName(p.name, q) + "</span>"
+              + '<span class="sugsub">' + esc(p.variant||"") + (cat ? " · " + esc(cat) : "") + "</span></span>"
+              + '<span class="sugprice"><b>' + inr(p.price) + "</b>"
+              + (p.mrp>p.price ? "<s>" + inr(p.mrp) + '</s><span class="sugoff">' + off + "% OFF</span>" : "")
+              + "</span></button>";
+          }).join("")
+        + '<button type="button" class="sugall" data-sugall="1">' + ic("search") + 'See all results for "' + esc(q) + '"</button>';
+    }
+  }
+  box.hidden = false;
+  inp.setAttribute("aria-expanded","true");
+}
+function setSugActive(idx){
+  const els = [...document.querySelectorAll("#searchSuggest .sugitem")];
+  if(!els.length) return;
+  sugActive = (idx + els.length) % els.length;
+  els.forEach((el,i)=>el.classList.toggle("active", i===sugActive));
+  els[sugActive].scrollIntoView({block:"nearest"});
+}
+function openSuggestion(p){
+  if(!p) return;
+  saveRecent($("#searchInput").value.trim() || p.name);
+  closeSuggest();
+  pdQty = 1; go({name:"product", id:p.id});
+}
+function submitSearch(){
+  const q = $("#searchInput").value.trim();
+  if (!q){ toast("Type a product name to search"); return; }
+  saveRecent(q); closeSuggest();
+  go({name:"list", kind:"search", q, title:'Results for "' + q + '"'});
+}
 /* listing */
 function listItems(){
   let items = PRODUCTS.slice();
   if (view.kind === "cat") items = items.filter(p=>p.cat===view.catId);
   else if (view.kind === "search"){
-    const q = view.q.toLowerCase();
-    items = items.filter(p=>(p.name+" "+p.variant+" "+(catById[p.cat]?catById[p.cat].name:"")).toLowerCase().includes(q));
+    items = searchProducts(view.q, 500).map(x=>x.p);
   }
   else if (view.kind === "wishlist") items = items.filter(p=>wish.includes(p.id));
   else if (view.kind === "deals") items = items.filter(p=>offPct(p)>0);
@@ -913,7 +1148,7 @@ function listItems(){
   if (s==="price-asc") items.sort((a,b)=>a.price-b.price);
   else if (s==="price-desc") items.sort((a,b)=>b.price-a.price);
   else if (s==="discount") items.sort((a,b)=>offPct(b)-offPct(a));
-  else items.sort((a,b)=>(b.featured-a.featured) || (offPct(b)-offPct(a)));
+  else if (view.kind !== "search") items.sort((a,b)=>(b.featured-a.featured) || (offPct(b)-offPct(a)));
   return items;
 }
 function listHTML(){
@@ -1993,9 +2228,27 @@ function refreshChatRows(){
 }
 $("#searchForm").addEventListener("submit", e=>{
   e.preventDefault();
-  const q = $("#searchInput").value.trim();
-  if (!q){ toast("Type a product name to search"); return; }
-  go({name:"list", kind:"search", q, title:'Results for "' + q + '"'});
+  if (sugActive>=0 && sugItems[sugActive]){ openSuggestion(sugItems[sugActive]); return; }
+  submitSearch();
+});
+const searchInputEl = $("#searchInput");
+searchInputEl.addEventListener("input", renderSuggest);
+searchInputEl.addEventListener("focus", renderSuggest);
+searchInputEl.addEventListener("keydown", e=>{
+  const box = $("#searchSuggest");
+  if (e.key==="ArrowDown"){ e.preventDefault(); if(box.hidden) renderSuggest(); setSugActive(sugActive+1); }
+  else if (e.key==="ArrowUp"){ e.preventDefault(); setSugActive(sugActive-1); }
+  else if (e.key==="Escape"){ closeSuggest(); }
+});
+$("#searchSuggest").addEventListener("click", e=>{
+  const term = e.target.closest("[data-sugterm]");
+  if (term){ searchInputEl.value = term.dataset.sugterm; renderSuggest(); searchInputEl.focus(); return; }
+  const item = e.target.closest("[data-sug]");
+  if (item){ openSuggestion(byId[+item.dataset.sug]); return; }
+  if (e.target.closest("[data-sugall]")) submitSearch();
+});
+document.addEventListener("click", e=>{
+  if (!e.target.closest("#searchForm")) closeSuggest();
 });
 $("#chatClose").addEventListener("click", ()=>$("#chatOverlay").classList.remove("on"));
 $("#chatOverlay").addEventListener("click", e=>{ if (e.target.id==="chatOverlay") e.target.classList.remove("on"); });
@@ -2006,7 +2259,7 @@ $("#chatForm").addEventListener("submit", e=>{
 });
 document.querySelectorAll("#quickChips .chip").forEach(c=>c.addEventListener("click", ()=>askAssistant(c.dataset.q)));
 setInterval(()=>{ renderHeader(); if (view.name==="home") render(); }, 60000);
-window.CMART = {upiPayload, dynamicQrHTML, waLink, QREnc, assistantReply, checkPincode, storeState, cartSubtotal, deliveryFee, placeOrder, addToCart, PRODUCTS, CATS, adminData, saveAdminData, rebuildCatalog, waCustomerLink, getProducts:()=>PRODUCTS, getAllProducts:()=>ALL_PRODUCTS, getCats:()=>CATS, getSettings:()=>S};
+window.CMART = {searchProducts, renderSuggest, closeSuggest, upiPayload, dynamicQrHTML, waLink, QREnc, assistantReply, checkPincode, storeState, cartSubtotal, deliveryFee, placeOrder, addToCart, PRODUCTS, CATS, adminData, saveAdminData, rebuildCatalog, waCustomerLink, getProducts:()=>PRODUCTS, getAllProducts:()=>ALL_PRODUCTS, getCats:()=>CATS, getSettings:()=>S};
 render();
 </script>
 </body>
