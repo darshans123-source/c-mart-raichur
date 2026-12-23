@@ -466,6 +466,151 @@ button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible,te
  .listmain .grid{grid-template-columns:repeat(5,1fr)}
 }
 </style>
+<style>
+/* ===== UI polish: mobile + desktop (2026-12-23) ===== */
+html{-webkit-text-size-adjust:100%}
+body{overflow-x:hidden;line-height:1.45}
+img{max-width:100%}
+::selection{background:rgba(255,201,51,.45)}
+.wrap{padding-left:16px;padding-right:16px}
+main{padding-bottom:28px}
+/* header compact + tap targets */
+.hrow{gap:9px;padding:10px 0 7px}
+.logopill{border-radius:13px}
+.deliv .where{font-size:14.5px}
+.hbtn{width:44px;height:44px;border-radius:13px}
+.searchbar{border-radius:15px;margin-bottom:12px}
+.searchbar input{font-size:16px;padding:9px 0}
+.searchbar button{min-height:42px;padding:9px 18px;border-radius:11px}
+/* sections + cards */
+.sec{margin-top:20px}
+.sechead{margin-bottom:11px}
+.sechead h2{font-size:18.5px;letter-spacing:-.2px}
+.seeall{min-height:40px;align-items:center;padding:8px 4px}
+.catstrip{gap:13px;padding:5px 2px 12px;scroll-snap-type:x proximity;-webkit-overflow-scrolling:touch}
+.catitem{scroll-snap-align:start;min-height:44px}
+.catic{width:66px;height:66px;border-radius:20px}
+.catitem span{font-size:11.5px}
+.banner{border-radius:19px}
+.bslide{min-height:140px;padding:20px 18px 32px}
+.bslide h2{font-size:24px}
+.bslide p{font-size:13px;line-height:1.45}
+.bslide .cta{min-height:40px;padding:9px 15px}
+.dots button{height:8px;min-width:8px}
+.rail{gap:11px;padding:3px 2px 14px;scroll-snap-type:x proximity;-webkit-overflow-scrolling:touch}
+.rail .card{scroll-snap-align:start}
+.card{border-radius:17px;padding:11px;height:270px}
+.grid{grid-template-columns:repeat(auto-fill,minmax(152px,1fr));gap:11px}
+.pimg{height:108px;border-radius:13px}
+.heart{width:40px;height:40px;top:5px;right:5px}
+.offbadge{top:8px;left:8px}
+.pname{font-size:13.5px;min-height:36px;margin-top:9px}
+.prow{align-items:center;min-height:42px}
+.addbtn{min-height:42px;min-width:80px;padding:9px 16px;border-radius:11px}
+.stepper{min-height:42px;border-radius:11px}
+.stepper button{min-width:38px;min-height:42px;align-items:center;justify-content:center;padding:8px}
+.stepper b{min-width:22px}
+.chip{min-height:42px;padding:9px 15px}
+.backbtn{width:42px;height:42px;border-radius:13px}
+.listhead{padding-top:16px}
+.infocard{border-radius:17px;padding:14px}
+.trust .tc{border-radius:17px}
+.panel{border-radius:19px;padding:17px}
+.field input,.field textarea,.field select{font-size:16px;padding:13px;border-radius:13px}
+.bigbtn{min-height:54px;border-radius:15px;padding:15px 18px}
+.appchip{min-height:42px;padding:9px 16px}
+.copybtn{min-height:44px}
+.pinrow input{font-size:16px;min-height:48px}
+.pinrow button{min-height:48px;border-radius:13px}
+.pdbar{bottom:calc(78px + env(safe-area-inset-bottom))}
+.pdbar button{min-height:54px;border-radius:15px}
+.bigstep button{min-width:44px;min-height:44px;align-items:center;justify-content:center}
+footer{padding-bottom:calc(128px + env(safe-area-inset-bottom))}
+.fbtns button,.fbtns a{min-height:42px}
+.cartbar{bottom:calc(84px + env(safe-area-inset-bottom))}
+.cartbar button{min-height:56px;border-radius:17px}
+nav.bottom{padding-top:8px}
+nav.bottom button{min-height:52px;justify-content:center}
+.toast{bottom:calc(158px + env(safe-area-inset-bottom));border-radius:16px;line-height:1.4}
+.sheet .close{width:42px;height:42px}
+.adminprodacts .chip{min-height:40px}
+.adminorder select{min-height:42px;font-size:15px}
+.empty{padding:52px 20px}
+@media(max-width:380px){
+ .wrap{padding-left:12px;padding-right:12px}
+ .logopill img{height:29px}
+ .deliv .lab{font-size:10px}
+ .deliv .where{font-size:13.5px}
+ .hbtn{width:41px;height:41px}
+ .grid{grid-template-columns:repeat(2,1fr);gap:9px}
+ .card{height:262px;padding:9px}
+ .rail .card{width:152px;min-width:152px}
+ .pimg{height:100px}
+ .bslide{min-height:132px;padding:17px 15px 30px}
+ .bslide h2{font-size:20.5px}
+ .bslide .bimg{width:82px;height:82px;right:9px}
+ .bslide h2,.bslide p,.bslide .tag,.bslide .cta{max-width:calc(100% - 96px)}
+ .infocard{grid-template-columns:1fr 1fr;gap:10px;padding:12px}
+ .trust{gap:8px}.trust .tc{padding:11px 7px}
+ .frow{grid-template-columns:1fr 1fr;gap:8px}
+}
+@media(min-width:640px){
+ .grid{grid-template-columns:repeat(3,1fr)}
+ .card{height:282px}.pimg{height:118px}
+}
+@media(min-width:768px){
+ .wrap{padding-left:24px;padding-right:24px}
+ .grid{grid-template-columns:repeat(4,1fr);gap:15px}
+ .rail .card,.grid .card{height:298px}
+ .pimg{height:132px}
+ .bslide{min-height:198px}
+ .catstrip{gap:16px}
+ .catic{width:74px;height:74px}
+ .pdbar{bottom:calc(84px + env(safe-area-inset-bottom))}
+ footer{padding-bottom:calc(132px + env(safe-area-inset-bottom))}
+ .toast{bottom:calc(164px + env(safe-area-inset-bottom))}
+}
+@media(min-width:1024px){
+ .wrap{padding-left:30px;padding-right:30px}
+ main{padding-bottom:44px}
+ header .wrap{padding-top:13px}
+ .searchbar{margin-bottom:0}
+ .searchbar input{font-size:15.5px}
+ .topnav{padding:11px 0 13px}
+ .topnav button{min-height:42px}
+ .sec{margin-top:30px}
+ .sechead h2{font-size:26px}
+ .catstrip{gap:16px 10px}
+ .catic{width:92px;height:92px;border-radius:25px}
+ .banner{margin-top:24px;border-radius:25px}
+ .bslide{min-height:256px;padding:42px 50px 50px}
+ .grid{grid-template-columns:repeat(5,1fr);gap:17px}
+ .rail{gap:15px;padding-bottom:18px}
+ .rail .card{width:208px;min-width:208px;height:312px}
+ .grid .card{height:312px}
+ .card{padding:13px;border-radius:19px}
+ .pimg{height:144px}
+ .listside{top:172px;border-radius:19px;padding:18px 15px}
+ .listmain .grid{grid-template-columns:repeat(4,1fr)}
+ .pdtop{top:158px}
+ .pdleft{top:220px}
+ .pdimg{height:536px;border-radius:25px}
+ .colside,.checkoutform>.panel:nth-child(2){top:172px}
+ .admintabs{top:172px;border-radius:19px}
+ .panel{padding:20px}
+ footer{padding:40px 0 38px}
+ .cartbar{bottom:26px}
+ .toast{bottom:36px}
+ .pdbar{bottom:auto}
+}
+@media(min-width:1280px){
+ .grid{grid-template-columns:repeat(6,1fr)}
+ .listmain .grid{grid-template-columns:repeat(5,1fr)}
+}
+@media(prefers-reduced-motion:reduce){
+ *,*:before,*:after{transition:none!important;animation:none!important;scroll-behavior:auto!important}
+}
+</style>
 </head>
 <body>
 <div class="col" id="col">
