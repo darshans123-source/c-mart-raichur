@@ -500,7 +500,6 @@ button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible,te
 </div>
 
 <div class="cartbar" id="cartBar"></div>
-<button class="askpill" id="askPill"><span data-ic="sparkles"></span>Ask C MART</button>
 <nav class="bottom" id="bottomNav">
  <button data-nav="home"><span data-ic="home"></span>Home</button>
  <button data-nav="cats"><span data-ic="grid"></span>Categories</button>
@@ -646,12 +645,11 @@ function renderBadges(){
     const el = $(sel); if(!el) return;
     el.textContent = v; el.style.display = v ? "flex" : "none";
   });
-  const bar = $("#cartBar"), ask = $("#askPill");
+  const bar = $("#cartBar");
   if (n > 0 && ["home","list","cats","product"].includes(view.name)){
     bar.className = "cartbar on";
     bar.innerHTML = '<button data-act="cart"><span>' + n + (n===1?" item":" items") + ' · <span class="amt">' + inr(cartSubtotal()) + '</span></span><span class="go">View cart ' + ic("right") + "</span></button>";
-    ask.classList.add("withcart");
-  } else { bar.className = "cartbar"; bar.innerHTML = ""; ask.classList.remove("withcart"); }
+  } else { bar.className = "cartbar"; bar.innerHTML = ""; }
   document.querySelectorAll("#bottomNav button").forEach(b=>{
     b.classList.toggle("on", b.dataset.nav === view.name || (b.dataset.nav==="home" && view.name==="product"));
   });
@@ -1620,7 +1618,6 @@ $("#searchForm").addEventListener("submit", e=>{
   if (!q){ toast("Type a product name to search"); return; }
   go({name:"list", kind:"search", q, title:'Results for "' + q + '"'});
 });
-$("#askPill").addEventListener("click", openChat);
 $("#chatClose").addEventListener("click", ()=>$("#chatOverlay").classList.remove("on"));
 $("#chatOverlay").addEventListener("click", e=>{ if (e.target.id==="chatOverlay") e.target.classList.remove("on"); });
 $("#chatForm").addEventListener("submit", e=>{
