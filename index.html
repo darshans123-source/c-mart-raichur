@@ -2008,6 +2008,11 @@ th{font-weight:800;color:#063b42;background:#ecfdf5}
 .seo details{background:rgba(255,255,255,.09);border:1px solid rgba(255,255,255,.18);border-radius:12px;padding:10px 13px;margin:8px 0}
 .seo summary{font-weight:700;font-size:14px;cursor:pointer;color:#fff}
 .seo details p{margin:8px 0 2px}
+/* no floating view-cart bar (Darshan 2026-12-24) */
+.cartbar{display:none!important}
+main{padding-bottom:calc(96px + env(safe-area-inset-bottom))}
+footer{padding-bottom:calc(104px + env(safe-area-inset-bottom))}
+@media(min-width:1024px){main{padding-bottom:44px}footer{padding-bottom:38px}}
 </style></noscript>
 <script>
 (function(){var el=document.getElementById('cmSplash');if(!el)return;
@@ -2056,7 +2061,6 @@ el.addEventListener('click',hide);el.addEventListener('touchstart',hide,{passive
 <footer id="footer"></footer>
 </div>
 
-<div class="cartbar" id="cartBar"></div>
 <nav class="bottom" id="bottomNav">
  <button data-nav="home"><span data-ic="home"></span>Home</button>
  <button data-nav="orders"><span data-ic="package"></span>Order Again</button>
@@ -2466,12 +2470,6 @@ function renderBadges(){
     const el = $(sel); if(!el) return;
     el.textContent = v; el.style.display = v ? "flex" : "none";
   });
-  const bar = $("#cartBar");
-  if (n > 0 && ["home","list","cats","product"].includes(view.name)){
-    bar.className = "cartbar on";
-    const firstItem = PRODUCTS.find(p=>cart[p.id]>0);
-    bar.innerHTML = '<button data-act="cart">' + (firstItem&&firstItem.img?'<img class="cbthumb" src="'+firstItem.img+'" alt="">':"") + '<span class="cbtext"><b>View cart</b><small>' + n + (n===1?" item":" items") + ' · ' + inr(cartSubtotal()) + '</small></span><span class="go">' + ic("right") + "</span></button>";
-  } else { bar.className = "cartbar"; bar.innerHTML = ""; }
   document.querySelectorAll("#bottomNav button").forEach(b=>{
     b.classList.toggle("on", b.dataset.nav === view.name || (b.dataset.nav==="home" && view.name==="product"));
   });
