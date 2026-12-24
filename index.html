@@ -1551,6 +1551,101 @@ nav.bottom{grid-template-columns:repeat(5,1fr)}
 .verifybox{border:2px solid rgba(34,197,94,.55)!important;text-align:center}
 .verifybox .vtotal{font-size:26px;font-weight:900;color:#063b42}
 </style>
+
+<style id="rich-gradient">
+/* rich-gradient: gradients are the hero (2026-12-24, Darshan "still simple colour" -> "Gradient")
+   Deep teal -> emerald -> mint + gold, colourful category tiles, gradient badges/buttons.
+   Cards stay solid (no backdrop-blur) for scroll performance. Not Swiggy orange. */
+body{background:radial-gradient(900px 440px at 88% -80px,rgba(16,185,129,.30),transparent 60%),radial-gradient(760px 420px at -12% 260px,rgba(233,188,69,.22),transparent 55%),radial-gradient(700px 500px at 110% 900px,rgba(14,165,233,.16),transparent 60%),linear-gradient(180deg,#e6f7ef,#f4faf6 420px,#eef7f1)}
+.col{background:radial-gradient(720px 430px at 94% -130px,rgba(52,211,153,.26),transparent 62%),radial-gradient(580px 450px at -150px 430px,rgba(233,188,69,.18),transparent 60%),radial-gradient(520px 380px at 108% 1180px,rgba(56,189,248,.16),transparent 60%),linear-gradient(180deg,#e2f5ec 0,#f2f8f6 380px,#e9f6ef 100%)}
+/* header + search: deep teal -> emerald gradient, gold edge */
+header,.searchstick{background:linear-gradient(120deg,rgba(3,32,38,.96),rgba(6,78,70,.94) 45%,rgba(5,120,85,.92) 78%,rgba(16,150,105,.90));border-bottom:1px solid rgba(233,188,69,.55)}
+.searchbar button{background:linear-gradient(135deg,#f6d365,#e9a13b);color:#3a2703;box-shadow:0 8px 18px -8px rgba(233,161,59,.85)}
+.loginbtn{background:linear-gradient(135deg,#f2cd63,#e0aa2e);color:#33260a;border:1px solid rgba(255,255,255,.5);box-shadow:0 8px 18px -8px rgba(224,170,46,.8)}
+.deliv .pill{background:linear-gradient(135deg,#34d399,#059669);color:#fff}
+/* banners: rich multi-stop gradients */
+.banner{box-shadow:0 30px 56px -24px rgba(3,60,50,.65),inset 0 1px 0 rgba(255,255,255,.45)}
+.b1{background:radial-gradient(520px 300px at 88% 8%,rgba(94,234,212,.45),transparent 60%),radial-gradient(420px 260px at 4% 105%,rgba(233,188,69,.35),transparent 58%),linear-gradient(125deg,#032830,#065f46 52%,#10b981)}
+.b2{background:radial-gradient(520px 300px at 88% 8%,rgba(125,211,252,.45),transparent 60%),radial-gradient(420px 260px at 4% 105%,rgba(167,139,250,.35),transparent 58%),linear-gradient(125deg,#082f49,#0e7490 52%,#14b8a6)}
+.b3{background:radial-gradient(520px 300px at 88% 8%,rgba(253,224,71,.40),transparent 60%),radial-gradient(420px 260px at 4% 105%,rgba(52,211,153,.40),transparent 58%),linear-gradient(125deg,#052e22,#047857 50%,#65a30d)}
+.bslide .tag{background:linear-gradient(135deg,#f6d365,#e9a13b);color:#3a2703}
+.bslide .cta{background:linear-gradient(135deg,#ffffff,#d1fae5);color:#065f46;box-shadow:0 10px 22px -10px rgba(0,0,0,.45)}
+.dots button.on{background:linear-gradient(90deg,#5eead4,#34d399)}
+/* info / deals / trust: gradient tints */
+.infocard{background:linear-gradient(140deg,rgba(255,255,255,.92),rgba(209,250,229,.85));border:1px solid rgba(52,211,153,.55)}
+.infocard .it:nth-child(3n+1) svg{color:#059669}.infocard .it:nth-child(3n+2) svg{color:#d97706}.infocard .it:nth-child(3n) svg{color:#0284c7}
+.deals{background:linear-gradient(140deg,rgba(209,250,229,.9),rgba(254,243,199,.85) 60%,rgba(224,242,254,.9));border:1px solid rgba(52,211,153,.6)}
+.trust .tc:nth-child(4n+1){background:linear-gradient(150deg,#fff,#d1fae5)}.trust .tc:nth-child(4n+2){background:linear-gradient(150deg,#fff,#fef3c7)}
+.trust .tc:nth-child(4n+3){background:linear-gradient(150deg,#fff,#e0f2fe)}.trust .tc:nth-child(4n){background:linear-gradient(150deg,#fff,#fae8ff)}
+/* section heads: gradient kicker + underline */
+.sechead .kicker,.kicker{background:linear-gradient(90deg,#059669,#0e948c,#d97706);-webkit-background-clip:text;background-clip:text;color:transparent}
+.sechead h2,.sec h2{color:#053b34}
+.seeall{background:linear-gradient(135deg,#ccfbf1,#a7f3d0);border:1px solid #5eead4;color:#065f46}
+.seeallpill{background:linear-gradient(135deg,#ffffff,#d1fae5);border:1px solid rgba(52,211,153,.6);color:#065f46}
+/* category tiles: each category its own vibrant gradient */
+.catitem .catic{border:1px solid rgba(255,255,255,.85);box-shadow:0 16px 28px -16px rgba(4,60,50,.55),inset 0 1px 0 rgba(255,255,255,.9)}
+.catitem .catic{padding:6px;box-sizing:border-box}.catitem .catic img{border-radius:14px;box-shadow:0 6px 14px -8px rgba(0,0,0,.45)}
+.catstrip .catitem:nth-child(6n+1) .catic,.catgrid .catitem:nth-child(6n+1) .catic{background:linear-gradient(150deg,#ccfbf1,#5eead4 55%,#14b8a6)}
+.catstrip .catitem:nth-child(6n+2) .catic,.catgrid .catitem:nth-child(6n+2) .catic{background:linear-gradient(150deg,#fef3c7,#fcd34d 55%,#f59e0b)}
+.catstrip .catitem:nth-child(6n+3) .catic,.catgrid .catitem:nth-child(6n+3) .catic{background:linear-gradient(150deg,#e0f2fe,#7dd3fc 55%,#0284c7)}
+.catstrip .catitem:nth-child(6n+4) .catic,.catgrid .catitem:nth-child(6n+4) .catic{background:linear-gradient(150deg,#d1fae5,#6ee7b7 55%,#059669)}
+.catstrip .catitem:nth-child(6n+5) .catic,.catgrid .catitem:nth-child(6n+5) .catic{background:linear-gradient(150deg,#fae8ff,#e879f9 55%,#a21caf)}
+.catstrip .catitem:nth-child(6n+6) .catic,.catgrid .catitem:nth-child(6n+6) .catic{background:linear-gradient(150deg,#ffe4e6,#fda4af 55%,#e11d48)}
+/* product cards: colourful image tints, gradient badge/price/ADD */
+.card{border:1px solid rgba(52,211,153,.4);box-shadow:0 14px 30px -20px rgba(4,60,50,.5)}
+.rail .card:nth-child(4n+1) .cbox,.grid .card:nth-child(4n+1) .cbox{background:linear-gradient(160deg,#f0fdf9,#ccfbf1)}
+.rail .card:nth-child(4n+2) .cbox,.grid .card:nth-child(4n+2) .cbox{background:linear-gradient(160deg,#fffbeb,#fef3c7)}
+.rail .card:nth-child(4n+3) .cbox,.grid .card:nth-child(4n+3) .cbox{background:linear-gradient(160deg,#f0f9ff,#e0f2fe)}
+.rail .card:nth-child(4n) .cbox,.grid .card:nth-child(4n) .cbox{background:linear-gradient(160deg,#fdf4ff,#fae8ff)}
+.offbadge{background:linear-gradient(135deg,#2563eb,#7c3aed);box-shadow:0 6px 14px -6px rgba(124,58,237,.7)}
+.cprice .price{background:linear-gradient(180deg,transparent 8%,#fde047 8%,#fbbf24 92%,transparent 92%);color:#111}
+.coffer{color:#1d4ed8;font-weight:800}
+.addbtn{background:linear-gradient(135deg,#10b981,#047857);border:1.5px solid #047857;color:#fff;box-shadow:0 10px 20px -12px rgba(4,120,87,.8)}
+.addbtn:hover{background:linear-gradient(135deg,#34d399,#059669);color:#fff}
+.stepper{background:linear-gradient(135deg,#14b8a6,#065f46);box-shadow:0 10px 20px -12px rgba(6,95,70,.8)}
+.heart.on{color:#e11d48}
+/* buttons / chips / bars */
+.bigbtn{background:linear-gradient(125deg,#0e948c,#059669 55%,#065f46);box-shadow:0 16px 30px -14px rgba(5,95,70,.7),inset 0 1px 0 rgba(255,255,255,.35)}
+.bigbtn.wa{background:linear-gradient(125deg,#22c55e,#128c3e)}
+.bigbtn.wa.paydone{background:linear-gradient(125deg,#4ade80,#16a34a 55%,#128c3e)}
+.bigbtn.gold{background:linear-gradient(125deg,#f6d365,#e9a13b);color:#3a2703}
+.fchip.on,.chip.on{background:linear-gradient(125deg,#0e948c,#065f46);border-color:#065f46;color:#fff}
+.chip.gold.on{background:linear-gradient(125deg,#f6d365,#e9a13b);color:#3a2703;border-color:#e9a13b}
+.sidecat.on{background:linear-gradient(120deg,#ccfbf1,#a7f3d0);box-shadow:inset 3px 0 0 #e9a13b,0 10px 20px -14px rgba(4,60,50,.45)}
+.progress i{background:linear-gradient(90deg,#14b8a6,#34d399,#e9bc45)}
+.pdbar .add{background:linear-gradient(125deg,#f6d365,#e9a13b);color:#3a2703}
+.pdbar .buy{background:linear-gradient(125deg,#0e948c,#065f46)}
+.gpsbtn{background:linear-gradient(125deg,#14b8a6,#059669)}
+.cartbar button{background:linear-gradient(125deg,rgba(4,47,46,.96),rgba(6,95,70,.95));border:1px solid rgba(233,188,69,.6)}
+.cartbar .amt{color:#fcd34d}
+/* bottom nav: gradient active pill */
+nav.bottom{background:rgba(255,255,255,.88);border-top:1px solid rgba(52,211,153,.55)}
+nav.bottom button.on{background:linear-gradient(135deg,#0e948c,#059669);color:#fff;box-shadow:0 10px 20px -12px rgba(5,95,70,.85)}
+nav.bottom button.on svg{color:#fff}
+nav.bottom button.on:before,nav.bottom button.on::after{background:linear-gradient(90deg,#f6d365,#e9a13b)}
+/* confirmation + footer + splash gradients */
+.ordercard{background:radial-gradient(420px 240px at 92% 0%,rgba(233,188,69,.4),transparent 60%),linear-gradient(130deg,#04282e,#065f46 60%,#10b981)}
+.ordercard .tick{background:linear-gradient(135deg,#f6d365,#e9a13b);color:#3a2703}
+footer{background:radial-gradient(700px 320px at 90% 0%,rgba(52,211,153,.28),transparent 60%),linear-gradient(160deg,#063b42,#065f46 60%,#04282e);border-top:3px solid #e9a13b}
+html body #cmSplash{background:radial-gradient(600px 400px at 20% 15%,rgba(52,211,153,.45),transparent 60%),radial-gradient(500px 380px at 85% 85%,rgba(233,188,69,.35),transparent 60%),radial-gradient(460px 360px at 85% 10%,rgba(56,189,248,.30),transparent 60%),linear-gradient(155deg,#04282e,#065f46 58%,#047857)}
+html body #cmSplash .cm-bar i{background:linear-gradient(90deg,#5eead4,#34d399,#e9bc45)}
+/* ===== payment success animation ===== */
+#paySuccess{position:fixed;inset:0;z-index:10000;display:flex;align-items:center;justify-content:center;padding:20px;background:radial-gradient(640px 420px at 18% 12%,rgba(52,211,153,.5),transparent 60%),radial-gradient(520px 380px at 88% 88%,rgba(233,188,69,.38),transparent 60%),radial-gradient(460px 340px at 88% 8%,rgba(56,189,248,.32),transparent 60%),linear-gradient(155deg,rgba(4,40,46,.97),rgba(6,95,70,.96) 58%,rgba(4,120,87,.96));opacity:0;transition:opacity .35s ease;cursor:pointer}
+#paySuccess.on{opacity:1}
+#paySuccess.hide{opacity:0;pointer-events:none}
+#paySuccess canvas{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
+#paySuccess .ps-card{position:relative;text-align:center;color:#fff;max-width:min(88vw,380px);padding:34px 30px 26px;border-radius:28px;background:rgba(255,255,255,.10);border:1px solid rgba(255,255,255,.28);box-shadow:0 30px 70px -22px rgba(0,0,0,.6),inset 0 1px 0 rgba(255,255,255,.4);animation:psIn .55s cubic-bezier(.2,.9,.3,1.25) both}
+@keyframes psIn{from{opacity:0;transform:translateY(22px) scale(.94)}to{opacity:1;transform:none}}
+#paySuccess .ps-check{width:104px;height:104px;margin:0 auto 14px;display:block;filter:drop-shadow(0 14px 26px rgba(0,0,0,.35))}
+#paySuccess .ps-ring{fill:none;stroke:url(#psGrad);stroke-width:5;stroke-linecap:round;stroke-dasharray:302;stroke-dashoffset:302;transform:rotate(-90deg);transform-origin:center;animation:psDraw .7s ease forwards}
+#paySuccess .ps-tick{fill:none;stroke:#fff;stroke-width:7;stroke-linecap:round;stroke-linejoin:round;stroke-dasharray:64;stroke-dashoffset:64;animation:psDraw .45s ease .55s forwards}
+@keyframes psDraw{to{stroke-dashoffset:0}}
+#paySuccess h2{margin:0 0 6px;font-size:26px;font-weight:900;letter-spacing:.2px}
+#paySuccess p{margin:0;font-size:14.5px;line-height:1.55;color:#d1fae5}
+#paySuccess .ps-code{display:inline-block;margin-top:14px;background:linear-gradient(135deg,#f6d365,#e9a13b);color:#3a2703;font-weight:900;letter-spacing:.6px;border-radius:12px;padding:8px 16px;font-size:15px;box-shadow:0 10px 22px -10px rgba(233,161,59,.9)}
+#paySuccess .ps-tap{margin-top:16px;font-size:12px;color:rgba(255,255,255,.75);font-weight:700}
+@media(prefers-reduced-motion:reduce){#paySuccess{transition:none}#paySuccess .ps-card{animation:none}#paySuccess .ps-ring,#paySuccess .ps-tick{animation:none;stroke-dashoffset:0}}
+</style>
 </head>
 
 <body>
@@ -1860,7 +1955,15 @@ function renderLoginUI(){
   if (bl) bl.textContent = c ? "Profile" : "Login";
   if (btn) btn.title = c ? (c.name + " · " + c.phone) : "Login with mobile number";
 }
-function openLogin(){
+let loginNextCheckout = false;
+function requireLoginForCheckout(){
+  if (customerSession()) return true;
+  loginNextCheckout = true;
+  openLogin("checkout");
+  toast("Login with phone number to continue");
+  return false;
+}
+function openLogin(reason){
   const c = customerSession(), saved = store.get("customer", {}) || {};
   const body = $("#loginSheetBody");
   if (c){
@@ -1875,7 +1978,9 @@ function openLogin(){
       renderLoginUI(); closeLogin(); toast("Logged out"); render();
     });
   } else {
-    body.innerHTML = '<h3>Login with mobile number</h3><p class="sub">Enter your name and mobile number for faster checkout and easy order tracking. No OTP, no password.</p>'
+    body.innerHTML = (reason === "checkout"
+      ? '<h3>Login with phone number to continue</h3><p class="sub">Payment page opens after login. Enter your name and mobile number — no OTP, no password. After login you go straight to checkout.</p>'
+      : '<h3>Login with mobile number</h3><p class="sub">Enter your name and mobile number for faster checkout and easy order tracking. No OTP, no password.</p>')
       + '<div class="loginerr" id="loginErr"></div>'
       + '<form id="loginForm"><div class="field"><label>Your name *</label><input name="name" required value="' + esc(saved.name||"") + '" placeholder="Full name" autocomplete="name"></div>'
       + '<div class="field"><label>Mobile number *</label><input name="phone" required inputmode="numeric" maxlength="10" value="' + esc(saved.phone||"") + '" placeholder="10-digit mobile" autocomplete="tel"></div>'
@@ -1891,8 +1996,10 @@ function openLogin(){
       if (name.length < 2) return bad("Please enter your name");
       if (!/^[6-9]\d{9}$/.test(phone)) return bad("Enter a valid 10-digit mobile number");
       saveCustomer({name, phone, loggedIn:true, loginAt:new Date().toISOString()});
+      const nextCheckout = loginNextCheckout; loginNextCheckout = false;
       renderLoginUI(); closeLogin(); toast("Welcome, " + name.split(" ")[0] + "!");
-      if (view.name==="orders" || view.name==="checkout") render();
+      if (nextCheckout) go({name:"checkout"});
+      else if (view.name==="orders" || view.name==="checkout") render();
     });
   }
   renderGpsStatus();
@@ -3002,11 +3109,16 @@ function render(){
   else if (view.name==="list"){ main.innerHTML = listHTML(); }
   else if (view.name==="product"){ const pp = byId[view.id]; if (!pp || pp.active===false){ main.innerHTML = homeHTML(); startBanner(); } else { main.innerHTML = productHTML(pp); bindProduct(); } }
   else if (view.name==="cart"){ main.innerHTML = cartHTML(); }
-  else if (view.name==="checkout"){ main.innerHTML = checkoutHTML(); bindCheckout(); }
+  else if (view.name==="checkout"){
+    if (!customerSession()){
+      loginNextCheckout = true;
+      main.innerHTML = '<div class="wrap"><div class="panel" style="text-align:center;padding:28px 20px"><h3 style="justify-content:center">Login with phone number to continue</h3><p class="note" style="font-size:14px;margin:8px 0 16px">Payment page opens only after phone-number login. Browsing and adding to cart works without login.</p><button class="bigbtn" data-act="login">Login with phone number</button><button class="bigbtn ghost" data-act="cart" style="margin-top:10px">Back to cart</button></div></div>';
+    } else { main.innerHTML = checkoutHTML(); bindCheckout(); }
+  }
   else if (view.name==="confirm"){ main.innerHTML = confirmHTML(view.order, view.waOpened); const wb=$("#waSendBtn"); if (wb) wb.addEventListener("click", (ev)=>{
     const markPaid = ()=>{ try{localStorage.removeItem("cmart_pending_wa");}catch(e){} if (pendingWa) pendingWa.sent=true; const os=store.get("orders",[]); const oo=os.find(x=>x.code===view.order.code); if (oo && oo.paymentStatus==="Payment pending"){ oo.paymentStatus="Payment to verify"; store.set("orders",os); view.order.paymentStatus="Payment to verify"; } };
     if (view.waOpened==="waiting"){
-      ev.preventDefault(); markPaid(); wb.textContent = "Sending order to shop…";
+      ev.preventDefault(); markPaid(); showPaySuccess(view.order); wb.textContent = "Sending order to shop…";
       notifyShop(view.order).then(auto=>{
         if (auto){ toast("Order sent to shop automatically"); go({name:"confirm",order:view.order,waOpened:"auto"},true); }
         else { const w = window.open(waLink(view.order), "_blank"); if (!w) location.href = waLink(view.order); go({name:"confirm",order:view.order,waOpened:true},true); }
@@ -3044,7 +3156,67 @@ function pendingWaOrder(){
   const order = store.get("orders", []).find(o=>o.code===pw.code);
   return order ? {pw, order} : null;
 }
+
+/* Payment success animation: gradient overlay, animated check + confetti.
+   Never blocks notify POST / WhatsApp open; tap or ~2.5s auto-dismiss. */
+let paySuccessAt = 0;
+function showPaySuccess(order){
+  try {
+    if (!order) return;
+    const now = Date.now();
+    if (now - paySuccessAt < 1500 && document.getElementById("paySuccess")) return;
+    paySuccessAt = now;
+    const old = document.getElementById("paySuccess"); if (old) old.remove();
+    const reduced = window.matchMedia && matchMedia("(prefers-reduced-motion: reduce)").matches;
+    const el = document.createElement("div");
+    el.id = "paySuccess"; el.setAttribute("role","status"); el.setAttribute("aria-label","Payment done, order sent");
+    el.innerHTML = '<canvas></canvas><div class="ps-card">'
+      + '<svg class="ps-check" viewBox="0 0 104 104" aria-hidden="true"><defs><linearGradient id="psGrad" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#5eead4"/><stop offset=".55" stop-color="#34d399"/><stop offset="1" stop-color="#e9bc45"/></linearGradient></defs>'
+      + '<circle cx="52" cy="52" r="48" fill="rgba(255,255,255,.10)"/><circle class="ps-ring" cx="52" cy="52" r="48"/><path class="ps-tick" d="M32 54 L46 68 L74 38"/></svg>'
+      + "<h2>Payment Done ✓</h2><p>Order sent to C Mart on WhatsApp.<br>The shop will verify your payment and confirm.</p>"
+      + '<span class="ps-code">' + esc(order.code) + " · " + inr(order.total) + "</span>"
+      + '<div class="ps-tap">Tap to continue</div></div>';
+    document.body.appendChild(el);
+    requestAnimationFrame(()=>el.classList.add("on"));
+    let raf = 0, gone = false;
+    const dismiss = ()=>{
+      if (gone) return;
+      if (document.hidden){ setTimeout(dismiss, 900); return; }
+      gone = true; cancelAnimationFrame(raf);
+      el.classList.add("hide"); setTimeout(()=>el.remove(), 380);
+    };
+    el.addEventListener("click", dismiss);
+    setTimeout(dismiss, reduced ? 1400 : 2600);
+    if (reduced) return;
+    const cv = el.querySelector("canvas"), ctx = cv.getContext("2d");
+    if (!ctx) return;
+    const dpr = Math.min(2, window.devicePixelRatio || 1);
+    const W = cv.width = Math.floor(innerWidth * dpr), H = cv.height = Math.floor(innerHeight * dpr);
+    const cols = ["#5eead4","#34d399","#e9bc45","#f472b6","#38bdf8","#a78bfa","#fde047"];
+    const parts = Array.from({length:110}, ()=>({
+      x: W/2 + (Math.random()-.5)*W*.35, y: H*.42 + (Math.random()-.5)*H*.12,
+      vx: (Math.random()-.5)*11*dpr, vy: -(4+Math.random()*8)*dpr,
+      w: (5+Math.random()*7)*dpr, h: (3+Math.random()*5)*dpr,
+      r: Math.random()*Math.PI, vr: (Math.random()-.5)*.3,
+      c: cols[(Math.random()*cols.length)|0], life: 1, decay: .006+Math.random()*.008
+    }));
+    const tick = ()=>{
+      ctx.clearRect(0,0,W,H);
+      let alive = false;
+      for (const q of parts){
+        if (q.life <= 0) continue; alive = true;
+        q.x += q.vx; q.y += q.vy; q.vy += .22*dpr; q.vx *= .99; q.r += q.vr; q.life -= q.decay;
+        ctx.save(); ctx.translate(q.x,q.y); ctx.rotate(q.r);
+        ctx.globalAlpha = Math.max(0, Math.min(1, q.life));
+        ctx.fillStyle = q.c; ctx.fillRect(-q.w/2,-q.h/2,q.w,q.h); ctx.restore();
+      }
+      if (alive && !gone) raf = requestAnimationFrame(tick); else ctx.clearRect(0,0,W,H);
+    };
+    raf = requestAnimationFrame(tick);
+  } catch(e){}
+}
 function openWhatsAppForOrder(order){
+  showPaySuccess(order);
   notifyShop(order).then(auto=>{
     if (auto){
       if (pendingWa) pendingWa.sent = true;
@@ -3101,6 +3273,7 @@ function bindCheckout(){
   const form = $("#checkoutForm");
   if (form) form.addEventListener("submit", e=>{
     e.preventDefault();
+    if (!requireLoginForCheckout()) return;
     const mode = (e.submitter && e.submitter.value) || (document.activeElement && document.activeElement.value) || "upi";
     const order = placeOrder(form);
     if (order && mode === "qr"){
@@ -3373,7 +3546,7 @@ document.addEventListener("click", e=>{
     if (p.stock<=0){ toast("Out of stock"); return; }
     cart[id] = Math.min(p.stock, (cart[id]||0)+pdQty); saveCart();
     if (!minOrderOk(cartSubtotal())){ toast("Minimum order is " + inr(S.minOrder) + " — add a little more"); go({name:"cart"}); }
-    else go({name:"checkout"});
+    else if (requireLoginForCheckout()) go({name:"checkout"});
     return; }
   if (d.track){ const [code, phone] = d.track.split("|");
     const found = store.get("orders", []).find(o=>o.code===code && o.phone===phone) || null;
@@ -3391,6 +3564,7 @@ document.addEventListener("click", e=>{
     const st = storeState();
     if (!st.open){ toast("Store is closed — ordering opens at " + st.opensLabel); return; }
     if (!minOrderOk(cartSubtotal())){ toast("Minimum order is " + inr(S.minOrder)); return; }
+    if (!requireLoginForCheckout()) return;
     go({name:"checkout"});
   }
   else if (act==="back") go(lastListView.name==="list" ? lastListView : {name:"home"});
