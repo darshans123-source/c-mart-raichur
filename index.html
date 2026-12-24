@@ -3156,7 +3156,7 @@ function productFormHTML(p){
     + '<div class="field"><label>Product photo</label>'
     + '<div class="adminphoto" id="adminPhotoPreview">' + (curImg?'<img src="' + curImg + '" alt="Product photo">':"<span>No photo — category tile will show</span>") + "</div>"
     + '<input type="file" id="adminPhotoFile" accept="image/*">'
-    + '<p class="note">Image limit 1 MB — upload a photo, it auto-compresses under 1 MB (target under 300 KB for fast live), or pick an existing product photo below.</p><p class="note" id="adminPhotoSize"></p>'
+    + '<p class="note">Image limit 1 MB — upload a photo, it auto-compresses well under 1 MB (target under 200 KB, max 800px, for fast live), or pick an existing product photo below.</p><p class="note" id="adminPhotoSize"></p>'
     + '<select id="adminPhotoPick"><option value="">Pick existing photo…</option>'
     + ALL_PRODUCTS.filter(x=>x.img && (!p.id || x.id!==p.id)).map(x=>'<option value="' + x.id + '">' + esc(x.name) + "</option>").join("")
     + '</select> <button type="button" class="chip danger" id="adminPhotoRemove">Remove photo</button></div>'
@@ -3719,18 +3719,23 @@ function bindAdmin(){
       reader.onload = ()=>{
         const im = new Image();
         im.onload = ()=>{
-          const LIMIT = 1048576, TARGET = 307200;
+          const LIMIT = 1048576, TARGET = 204800;
           let best = null;
-          for (const maxDim of [1000,800,600,480,360,280]){
+          for (const maxDim of [800,700,600,480,360,280]){
             const scale = Math.min(1, maxDim/Math.max(im.width, im.height));
             const cv = document.createElement("canvas");
             cv.width = Math.max(1,Math.round(im.width*scale)); cv.height = Math.max(1,Math.round(im.height*scale));
             const cx = cv.getContext("2d"); cx.fillStyle = "#ffffff"; cx.fillRect(0,0,cv.width,cv.height);
             cx.drawImage(im, 0, 0, cv.width, cv.height);
-            for (const q of [0.85,0.75,0.65,0.55,0.45,0.35]){
-              const url = cv.toDataURL("image/jpeg", q), bytes = dataUrlBytes(url);
-              if (!best || bytes < best.bytes) best = {url, bytes};
-              if (bytes <= TARGET){ best = {url, bytes}; break; }
+            for (const q of [0.82,0.72,0.62,0.52,0.42,0.32]){
+              for (const fmt of ["image/webp","image/jpeg"]){
+                const url = cv.toDataURL(fmt, q);
+                if (url.indexOf("data:"+fmt) !== 0) continue;
+                const bytes = dataUrlBytes(url);
+                if (!best || bytes < best.bytes) best = {url, bytes};
+                if (bytes <= TARGET) break;
+              }
+              if (best && best.bytes <= TARGET) break;
             }
             if (best && best.bytes <= TARGET) break;
           }
