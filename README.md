@@ -50,3 +50,29 @@ Designed by Darshan — AI Developer · Contact 63621 53234
 Ultra-smooth scrolling: momentum rails with proximity snap, GPU sticky glass header/bottom nav, lighter backdrop blur for less repaint jank, independent category sidebar scroll, reduced-motion respected.
 
 Payment verification: after Pay (UPI app) or QR scan, customer taps the big green "✓ Payment Done — Send on WhatsApp" button (also under the checkout QR); order + GPS Maps link go to owner WhatsApp, status "Payment to verify" (shop verifies in bank, no UTR).
+
+## Free automatic order message (CallMeBot + ntfy)
+
+After the customer taps **Payment Done**, the site posts the order to `/api/notify`
+(Vercel serverless function). If a free channel is configured, the order reaches
+the shop automatically and WhatsApp becomes only an optional fallback button.
+If nothing is configured, the normal WhatsApp open flow works unchanged.
+**Keys live only in Vercel environment variables — never in code or chat.**
+
+### Option A — CallMeBot free WhatsApp (owner number)
+1. On callmebot.com open the WhatsApp API page and note the current bot number
+   (slots are limited; if the number is hidden/full, wait and retry later).
+2. Owner (7676523515) saves that bot number in contacts and sends it on WhatsApp:
+   `I allow callmebot to send me messages`
+3. The bot replies with an **APIKEY**. Do not share it in chat/code.
+4. Vercel → project c-mart-raichur → Settings → Environment Variables:
+   add `CALLMEBOT_APIKEY` = that key (Production), optionally
+   `OWNER_WHATSAPP` = `917676523515`. Redeploy.
+
+### Option B — ntfy free push notification (backup)
+1. Pick a long random topic name (it acts like a password), e.g. `cmart-orders-<random>`.
+2. Owner installs the free **ntfy** app (Play Store) and subscribes to that topic.
+3. Vercel env: add `NTFY_TOPIC` = the topic. Redeploy.
+
+Both can be on together. Test: place a small order, pay, tap Payment Done —
+confirmation shows "order sent to the shop automatically".
