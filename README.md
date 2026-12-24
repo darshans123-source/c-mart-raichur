@@ -48,3 +48,5 @@ Use the in-site Admin (footer → Admin login) to add/edit products, categories 
 Designed by Darshan — AI Developer · Contact 63621 53234
 
 Ultra-smooth scrolling: momentum rails with proximity snap, GPU sticky glass header/bottom nav, lighter backdrop blur for less repaint jank, independent category sidebar scroll, reduced-motion respected.
+
+Payment verification: after Pay (UPI app) or QR scan, customer taps the big green "✓ Payment Done — Send on WhatsApp" button (also under the checkout QR); order + GPS Maps link go to owner WhatsApp, status "Payment to verify" (shop verifies in bank, no UTR).
