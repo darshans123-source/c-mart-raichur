@@ -42,7 +42,7 @@ Blinkit/Flipkart-style single-store ordering website for **C Mart, Raichur** (Sh
   - Settings: shop phone, WhatsApp number, UPI ID, delivery fee, free-delivery threshold, minimum order, delivery timing text, shop open/close hours — applied across storefront, cart, checkout, assistant and WhatsApp links
   - Catalog backup: export/import Admin edits as JSON, reset to original catalog
   - Admin edits save in that device's localStorage until a database (Supabase) is connected — export/import moves them between phones
-- SEO meta + LocalBusiness structured data
+- Full SEO + GEO (2026-12-24): keyword title/description (C Mart, cmart, cmartonline.in, online shopping/grocery/supermarket/kirana/general store Raichur, all 19 categories, product types, Kannada script + transliteration), geo meta (IN-KA, Raichur 16.2076,77.3463 area-level), hreflang en-in/kn-in, OG/Twitter, canonical www.cmartonline.in, JSON-LD @graph (Store/LocalBusiness/GroceryStore with geo, hours 10:00–21:30, telephone, areaServed Raichur, departments; WebSite+SearchAction `?q=`; WebPage; BreadcrumbList; category ItemList; FAQPage), visible keyword content + FAQ section on home, `robots.txt` + `sitemap.xml`. Indexing/ranking is Google's decision — submit sitemap in Google Search Console for cmartonline.in as next step.
 
 ## Shop details
 
