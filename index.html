@@ -1569,6 +1569,32 @@ nav.bottom{grid-template-columns:repeat(5,1fr)}
 .verifybox .vtotal{font-size:26px;font-weight:900;color:#063b42}
 </style>
 
+<style id="realqr-tomorrow">
+/* Real UPI QR stand feel + after-hours tomorrow delivery (2026-12-24) */
+.closedbanner{background:linear-gradient(120deg,#92400e,#b45309)}
+.realqr{max-width:360px;margin:14px auto;background:#fff;border:1px solid #d7e3dc;border-radius:22px;padding:18px 18px 14px;box-shadow:0 22px 44px -22px rgba(4,40,46,.45),inset 0 0 0 1px #fff;text-align:center;position:relative;overflow:hidden}
+.realqr:before{content:"";position:absolute;inset:0 0 auto;height:7px;background:linear-gradient(90deg,#063b42,#0b7a75,#5eead4,#e9bc45)}
+.realqr .rq-logo{display:flex;justify-content:center;margin:4px 0 2px}
+.realqr .rq-logo img{height:46px;width:auto;max-width:210px;object-fit:contain}
+.realqr .rq-name{font-size:21px;font-weight:950;letter-spacing:.4px;color:#063b42;line-height:1.1}
+.realqr .rq-tag{font-size:11.5px;font-weight:800;letter-spacing:1.6px;text-transform:uppercase;color:#0b7a75;margin-top:2px}
+.realqr .rq-amt{font-size:38px;font-weight:950;color:#04282e;margin:10px 0 2px;letter-spacing:-.02em}
+.realqr .rq-scan{font-size:13.5px;font-weight:750;color:#475569;margin-bottom:10px}
+.realqr .rq-code{display:flex;justify-content:center}
+.realqr .rq-code .dynqr{display:flex;justify-content:center}
+.realqr .rq-code .dynqr svg{width:min(264px,74vw);height:auto;background:#fff;border:1px solid #e2e8f0;border-radius:14px;padding:10px;box-sizing:border-box}
+.realqr .rq-code img{width:min(264px,74vw);height:auto;border:1px solid #e2e8f0;border-radius:14px}
+.realqr .rq-apps{display:flex;justify-content:center;gap:7px;flex-wrap:wrap;margin-top:12px}
+.realqr .rq-apps span{font-size:12px;font-weight:900;padding:6px 11px;border-radius:99px;border:1.5px solid}
+.realqr .rq-apps .gpay{color:#1d4ed8;border-color:#93c5fd;background:#eff6ff}
+.realqr .rq-apps .phonepe{color:#5f259f;border-color:#c4b5fd;background:#f5f3ff}
+.realqr .rq-apps .paytm{color:#0369a1;border-color:#7dd3fc;background:#f0f9ff}
+.realqr .rq-apps .bhim{color:#065f46;border-color:#6ee7b7;background:#ecfdf5}
+.realqr .rq-meta{margin-top:11px;padding-top:10px;border-top:1px dashed #cbd5e1;font-size:12.5px;color:#475569;line-height:1.55;word-break:break-all}
+.realqr .rq-meta b{color:#063b42}
+.tmrnote{display:flex;gap:9px;align-items:flex-start;background:#fff7e0;color:#6d4c00;border:1.5px solid #e9bc45;border-radius:14px;padding:12px 13px;font-size:13.5px;font-weight:700;line-height:1.45;margin:12px 0;text-align:left}
+.tmrnote svg{width:20px;height:20px;flex:none;margin-top:1px}
+</style>
 <style id="rich-gradient">
 /* rich-gradient: gradients are the hero (2026-12-24, Darshan "still simple colour" -> "Gradient")
    Deep teal -> emerald -> mint + gold, colourful category tiles, gradient badges/buttons.
@@ -2217,11 +2243,20 @@ function istNow(){
   if (window.__CMART_NOW__) return new Date(window.__CMART_NOW__);
   return new Date(new Date().toLocaleString("en-US", {timeZone:"Asia/Kolkata"}));
 }
+function tomorrowLabel(now){
+  const d = new Date(now || istNow());
+  d.setDate(d.getDate() + 1);
+  return d.toLocaleDateString("en-IN", {weekday:"short", day:"numeric", month:"short"});
+}
 function storeState(now){
   now = now || istNow();
   const mins = now.getHours()*60 + now.getMinutes();
   const open = mins >= S.openHour*60 && mins < S.closeHour*60;
-  return {open, closeLabel: hourLabel(S.closeHour), opensLabel: hourLabel(S.openHour)};
+  return {open, closeLabel: hourLabel(S.closeHour), opensLabel: hourLabel(S.openHour), tomorrow: tomorrowLabel(now)};
+}
+function tomorrowNoteHTML(st){
+  if (st.open) return "";
+  return '<div class="tmrnote">' + ic("clock") + "<div><b>Shop closed now — order accepted, delivery tomorrow.</b><br>Pay now to confirm your order. Delivery tomorrow (" + st.tomorrow + "), " + esc(S.deliveryText) + ", Raichur city limits. Shop opens " + st.opensLabel + ".</div></div>";
 }
 function renderHeader(){
   const st = storeState();
@@ -2301,7 +2336,7 @@ function homeHTML(){
   const deals = PRODUCTS.filter(p=>offPct(p)>0).sort((a,b)=>offPct(b)-offPct(a)).slice(0,10);
   const best = PRODUCTS.filter(p=>p.featured);
   let h = '<div class="wrap">';
-  if (!st.open) h += '<div class="closedbanner">' + ic("clock") + "<div>Store is closed now. We open at " + st.opensLabel + " — you can browse and add items, ordering opens with the store.</div></div>";
+  if (!st.open) h += '<div class="closedbanner">' + ic("clock") + "<div><b>Shop closed now — order accepted, delivery tomorrow (" + st.tomorrow + ").</b> Pay now, delivery tomorrow " + esc(S.deliveryText) + ". Shop opens " + st.opensLabel + ".</div></div>";
   h += '<div class="banner" id="banner"><div class="btrack" id="btrack">'
     + BANNERS.map(b=>{const bp=PRODUCTS.find(p=>p.id===b.img);const bh=b.cls==="b2"?"FREE delivery "+inr(S.freeAbove)+"+":b.h;const bpTxt=b.cls==="b2"?"Below "+inr(S.freeAbove)+", delivery fee is "+inr(S.deliveryFee)+". Delivery "+S.deliveryText+" in Raichur city limits.":b.p;return '<button class="bslide ' + b.cls + '" data-banner="' + b.act + '"><span class="deco"></span><span class="deco2"></span>' + (bp&&bp.img?'<img class="bimg" src="'+bp.img+'" alt="C Mart Raichur online shopping offer — grocery and daily needs home delivery" loading="lazy" decoding="async">':"") + '<span class="tag">' + b.tag + "</span><h2>" + bh + "</h2><p>" + bpTxt + '</p><span class="cta">' + b.cta + " " + ic("right") + "</span></button>";}).join("")
     + '</div><div class="dots" id="bdots">' + BANNERS.map((_,i)=>'<button data-dot="' + i + '" aria-label="Banner ' + (i+1) + '"></button>').join("") + "</div></div>";
@@ -2651,9 +2686,9 @@ function cartHTML(){
   h += '<div class="panel"><h3>' + ic("rupee") + "Bill details</h3>" + billHTML(sub) + "</div>";
   const sess = customerSession();
   if (sess) h += '<div class="notice">' + ic("check") + "<div>Logged in as <b>" + esc(sess.name) + "</b> · +91 " + esc(sess.phone) + " — details auto-filled below.</div></div>";
-  if (!st.open) h += '<div class="notice red">' + ic("clock") + "<div>Store is closed now — ordering opens at " + st.opensLabel + ". Your cart is saved on this phone.</div></div>";
+  if (!st.open) h += tomorrowNoteHTML(st);
   else if (!minOrderOk(sub)) h += '<div class="notice amber">' + ic("info") + "<div>Minimum order is " + inr(S.minOrder) + ". Add " + inr(S.minOrder-sub) + " more to checkout.</div></div>";
-  h += '<button class="bigbtn" data-act="checkout"' + ((!st.open || !minOrderOk(sub)) ? " disabled" : "") + ">Proceed to checkout " + ic("right") + "</button>";
+  h += '<button class="bigbtn" data-act="checkout"' + (!minOrderOk(sub) ? " disabled" : "") + ">" + (st.open ? "Proceed to checkout " : "Order now · Delivery tomorrow ") + ic("right") + "</button>";
   h += '<button class="bigbtn ghost" data-act="home" style="margin-top:10px">Continue shopping</button></div></div></div>';
   return h;
 }
@@ -2897,8 +2932,18 @@ function upiAppBtnsHTML(total, code, submit){
     + "</div>";
 }
 function dynamicQrHTML(total, code){
-  try { const svg=QREnc.svg(upiPayload(total,code),280); if (svg) return '<div class="dynqr">'+svg+"</div>"; } catch(e){}
-  return '<img src="'+QR_IMG+'" alt="C Mart Canara Bank UPI QR code">';
+  let qr = "";
+  try { const svg=QREnc.svg(upiPayload(total,code),280); if (svg) qr = '<div class="dynqr">'+svg+"</div>"; } catch(e){}
+  if (!qr) qr = '<img src="'+QR_IMG+'" alt="C Mart Canara Bank UPI QR code">';
+  let logo = "";
+  try { const li = document.querySelector(".logopill img, #cmSplash .cm-logo img"); if (li && li.src) logo = '<div class="rq-logo"><img src="' + li.src + '" alt="C MART"></div>'; } catch(e){}
+  return '<div class="realqr">' + logo
+    + '<div class="rq-name">C MART</div><div class="rq-tag">Shop Smart · Save More</div>'
+    + '<div class="rq-amt">' + inr(total) + '</div>'
+    + '<div class="rq-scan">Scan with any UPI app to pay</div>'
+    + '<div class="rq-code">' + qr + "</div>"
+    + '<div class="rq-apps"><span class="gpay">Google Pay</span><span class="phonepe">PhonePe</span><span class="paytm">Paytm</span><span class="bhim">BHIM UPI</span></div>'
+    + '<div class="rq-meta">Order code <b>' + esc(code) + '</b><br>UPI ID <b>' + esc(S.upiId) + '</b><br>C Mart · Raichur · ' + esc(S.phone) + "</div></div>";
 }
 function checkoutHTML(){
   const sub = cartSubtotal(), fee = deliveryFee(sub), st = storeState();
@@ -2907,8 +2952,8 @@ function checkoutHTML(){
   const total = sub+fee, payload = upiPayload(total, pendingCode);
   const saved = store.get("customer", {});
   let h = '<div class="wrap"><div class="listhead"><button class="backbtn" data-act="cart" aria-label="Back">' + ic("left") + "</button><div><h2>Checkout</h2>"
-    + '<div class="cnt">Prepaid UPI order · Delivery ' + esc(S.deliveryText) + '</div></div></div>';
-  if (!st.open) h += '<div class="notice red">' + ic("clock") + "<div><b>Store is closed.</b> Orders open at " + st.opensLabel + " (" + hoursLabel() + "). Please come back then — do not pay now.</div></div>";
+    + '<div class="cnt">Prepaid UPI order · Delivery ' + (st.open ? esc(S.deliveryText) + " today" : "tomorrow (" + st.tomorrow + "), " + esc(S.deliveryText)) + '</div></div></div>';
+  if (!st.open) h += tomorrowNoteHTML(st);
   h += '<form id="checkoutForm" class="checkoutform"><div class="panel"><h3>' + ic("pin") + "Delivery details</h3>" + gpsBoxHTML()
     + '<div class="field"><label>Your name *</label><input name="name" required value="' + esc(saved.name||"") + '" placeholder="Full name"></div>'
     + '<div class="field"><label>Mobile number *</label><input name="phone" required inputmode="numeric" maxlength="10" value="' + esc(saved.phone||"") + '" placeholder="10-digit mobile"></div>'
@@ -2921,24 +2966,23 @@ function checkoutHTML(){
   h += '<div class="panel"><h3>' + ic("rupee") + "Bill details</h3>" + billHTML(sub) + "</div>";
   h += '<div class="panel qrbox"><h3 style="justify-content:center">' + ic("wallet") + "Pay by UPI — prepaid only</h3>"
     + '<div class="payamt">' + inr(total) + '</div>'
-    + '<p class="note" style="margin-top:0">Scan this QR — <b>' + inr(total) + "</b> amount auto-fills in your UPI app. Order code <b>" + pendingCode + "</b>. No Cash on Delivery.</p>"
+    + '<p class="note" style="margin-top:0">Scan this QR like a shop QR stand — <b>' + inr(total) + "</b> amount auto-fills in your UPI app. No Cash on Delivery.</p>"
     + dynamicQrHTML(total, pendingCode)
-    + '<div class="paysteps"><span>1 · Pay ' + inr(total) + ' by QR scan or Pay button</span><span>2 · Tap Payment Done below</span></div>'
-    + '<button class="bigbtn wa paydone" type="submit" name="payMode" value="qr"' + (!st.open ? " disabled" : "") + '>✓ Paid by QR? Tap Payment Done — Send on WhatsApp</button>'
-    + '<p class="note">Or tap <b>Pay</b> below — your UPI app opens with <b>' + inr(total) + '</b> filled. <b>After payment, tap the green Payment Done button and your order goes direct to the shop on WhatsApp.</b></p>'
+    + '<div class="paysteps"><span>1 · Pay ' + inr(total) + ' by QR scan or Pay button</span><span>2 · Tap Verify Payment below</span></div>'
+    + '<button class="bigbtn wa paydone" type="submit" name="payMode" value="qr">✓ Verify Payment — Send on WhatsApp</button>'
+    + '<p class="note">Or tap <b>Pay</b> below — your UPI app opens with <b>' + inr(total) + '</b> filled. <b>After payment, tap the green Verify Payment button and your order goes direct to the shop on WhatsApp.</b></p>'
     + '<div class="upirow"><span class="upiid">' + S.upiId + '</span><button type="button" class="copybtn" id="copyUpi">' + ic("copy") + "Copy UPI ID</button></div>"
     + upiAppBtnsHTML(total, pendingCode, true)
     + '<p class="note">Payment first, then WhatsApp — no separate order step. In WhatsApp, tap Send to finish. The shop verifies your payment in the bank before delivery. Cancellation after delivery: ₹99 deducted, balance refunded in 2 working days.</p>'
     + "</div>";
-  h += '<button class="bigbtn gold" type="submit" name="payMode" value="upi"' + (!st.open ? " disabled" : "") + ">" + ic("wallet") + "Pay " + inr(total) + "</button>";
-  if (!st.open) h += '<p class="note" style="text-align:center;margin-top:10px">Ordering is blocked while the store is closed.</p>';
+  h += '<button class="bigbtn gold" type="submit" name="payMode" value="upi">' + ic("wallet") + "Pay " + inr(total) + (st.open ? "" : " · Delivery tomorrow") + "</button>";
+  if (!st.open) h += '<p class="note" style="text-align:center;margin-top:10px">Shop closed now — payment accepted, delivery tomorrow (' + st.tomorrow + '), ' + esc(S.deliveryText) + '.</p>';
   h += "</form></div>";
   return h;
 }
 const PAY_METHODS = {qr:"QR scan", gpay:"Google Pay", phonepe:"PhonePe", paytm:"Paytm", upi:"UPI app (normal Pay)"};
 function placeOrder(form, mode){
   const st = storeState();
-  if (!st.open){ toast("Store is closed — ordering opens at " + st.opensLabel); return null; }
   const fd = new FormData(form);
   const cust = {name:(fd.get("name")||"").trim(), phone:(fd.get("phone")||"").trim(),
     address:(fd.get("address")||"").trim(), area:(fd.get("area")||"").trim(),
@@ -2957,7 +3001,8 @@ function placeOrder(form, mode){
   const order = {code, phone:cust.phone, name:cust.name, address:cust.address, area:cust.area,
     landmark:cust.landmark, pincode:cust.pincode, note:cust.note, paymentStatus:"Payment pending", paymentMode:(mode||"upi"), paymentMethod:(PAY_METHODS[mode]||PAY_METHODS.upi),
     items: ids.map(id=>({id:+id, name:byId[id].name, variant:byId[id].variant, price:byId[id].price, qty:cart[id]})),
-    subtotal:sub, fee, total:sub+fee, status:0, placedAt:new Date().toISOString(), location: savedLocation()};
+    subtotal:sub, fee, total:sub+fee, status:0, placedAt:new Date().toISOString(), location: savedLocation(),
+    deliveryTomorrow: !st.open, deliveryDate: st.open ? "" : st.tomorrow};
   const orders = store.get("orders", []); orders.unshift(order); store.set("orders", orders);
   try { if (window.CMART_DB.saveOrder) window.CMART_DB.saveOrder(order); } catch(e){}
   const sess = customerSession();
@@ -2981,7 +3026,8 @@ function orderMessage(order){
   lines.push("", "Item total: " + inr(order.subtotal),
     "Delivery: " + (order.fee===0 ? (order.items.every(it=>it.id===9999) ? "FREE (test)" : "FREE") : inr(order.fee)),
     "Total: " + inr(order.total) + " (UPI payment)",
-    "Payment done via " + (order.paymentMethod || "UPI") + " — please verify in bank", "",
+    "Payment done via " + (order.paymentMethod || "UPI") + " — please verify in bank",
+    ...(order.deliveryTomorrow ? ["Delivery tomorrow (" + (order.deliveryDate || tomorrowLabel()) + "), " + S.deliveryText + " (shop closed now)"] : []), "",
     "Name: " + order.name, "Mobile: " + order.phone,
     "Address: " + order.address + ", " + order.area + (order.landmark?", near "+order.landmark:"") + " — " + order.pincode);
   if (order.location) lines.push("Location: " + mapsLink(order.location) + (order.location.inRange ? "" : " (outside Raichur city limits)"));
@@ -3012,13 +3058,14 @@ function confirmHTML(order, waOpened){
   let h = '<div class="wrap"><div class="ordercard"><span class="deco"></span><div class="tick">' + ic(waiting ? "wallet" : "check") + "</div>"
     + "<h2>" + (waiting ? "Pay " + inr(order.total) + " in your UPI app" : "Order placed, " + esc(order.name.split(" ")[0]) + "!") + "</h2>"
     + "<p>" + (waiting
-        ? "<b>Step 1:</b> Pay " + inr(order.total) + " in your UPI app or by QR scan. <b>Step 2:</b> Tap the big green <b>Payment Done</b> button below — your order goes direct to the shop on WhatsApp."
-        : auto ? "Payment done — <b>order sent to the shop automatically</b>. No need to send anything. The shop will verify your payment in the bank and confirm before delivery. Delivery " + esc(S.deliveryText) + " within Raichur city limits."
-        : "Payment done — your order has gone direct to the shop on WhatsApp. The shop will verify your payment in the bank and confirm before delivery. Delivery " + esc(S.deliveryText) + " within Raichur city limits.") + "</p>"
+        ? "<b>Step 1:</b> Pay " + inr(order.total) + " in your UPI app or by QR scan. <b>Step 2:</b> Tap the big green <b>Verify Payment</b> button below — your order goes direct to the shop on WhatsApp." + (order.deliveryTomorrow ? "<br><b>Shop closed now — delivery tomorrow (" + esc(order.deliveryDate || "") + "), " + esc(S.deliveryText) + ".</b>" : "")
+        : auto ? "Payment done — <b>order sent to the shop automatically</b>. No need to send anything. The shop will verify your payment in the bank and confirm before delivery. " + (order.deliveryTomorrow ? "<b>Delivery tomorrow (" + esc(order.deliveryDate || "") + "), " + esc(S.deliveryText) + "</b>" : "Delivery " + esc(S.deliveryText)) + " within Raichur city limits."
+        : "Payment done — your order has gone direct to the shop on WhatsApp. The shop will verify your payment in the bank and confirm before delivery. " + (order.deliveryTomorrow ? "<b>Delivery tomorrow (" + esc(order.deliveryDate || "") + "), " + esc(S.deliveryText) + "</b>" : "Delivery " + esc(S.deliveryText)) + " within Raichur city limits.") + "</p>"
     + '<span class="code">Order code: ' + order.code + "</span></div>";
   if (waiting) h += '<div class="panel verifybox"><div class="paysteps"><span>1 · Pay ' + inr(order.total) + '</span><span>2 · Tap below</span></div>'
     + '<div class="vtotal">' + inr(order.total) + '</div><p class="note" style="margin:2px 0 4px">Order code <b>' + order.code + '</b> · Payment verification</p>'
-    + '<a class="bigbtn wa paydone" id="waSendBtn" href="' + waLink(order) + '" target="_blank" rel="noopener">✓ Payment Done — Send on WhatsApp</a>'
+    + dynamicQrHTML(order.total, order.code)
+    + '<a class="bigbtn wa paydone" id="waSendBtn" href="' + waLink(order) + '" target="_blank" rel="noopener">✓ Verify Payment — Send on WhatsApp</a>'
     + '<p class="note" style="margin:0">In WhatsApp, tap Send to finish. The shop verifies your payment in the bank before delivery.</p>'
     + upiAppBtnsHTML(order.total, order.code, false)
     + '<div class="upirow"><span class="upiid">' + S.upiId + '</span><button type="button" class="copybtn" data-copy-upi="1">' + ic("copy") + 'Copy UPI ID</button></div></div>';
@@ -3030,7 +3077,7 @@ function confirmHTML(order, waOpened){
     + '<p class="note">Payment to verify by the shop · Keep your order code <b>' + order.code + "</b> safe.</p></div>";
   h += (waiting ? "" : '<a class="bigbtn wa" id="waSendBtn" href="' + waLink(order) + '" target="_blank" rel="noopener">' + ic("msg") + (auto ? "Open WhatsApp order (optional)" : "Open WhatsApp order again") + "</a>")
     + '<a class="bigbtn gold" href="' + upiPayload(order.total, order.code) + '">' + ic("wallet") + (waiting ? "Open UPI payment again · " : "Open UPI payment · ") + inr(order.total) + "</a>"
-    + '<p class="note" style="text-align:center;margin:10px 0">' + (waiting ? "Returning from your UPI app may send the order automatically — or tap the big green Payment Done button above." : auto ? "The shop already received your order automatically. The WhatsApp button above is optional." : "Only if WhatsApp did not open automatically, use the green button above. In WhatsApp, tap Send to finish.") + "</p>"
+    + '<p class="note" style="text-align:center;margin:10px 0">' + (waiting ? "Returning from your UPI app may send the order automatically — or tap the big green Verify Payment button above." : auto ? "The shop already received your order automatically. The WhatsApp button above is optional." : "Only if WhatsApp did not open automatically, use the green button above. In WhatsApp, tap Send to finish.") + "</p>"
     + '<div class="notice amber">' + ic("info") + "<div>Order tracking works on this same phone/browser. Save your order code and mobile number to check status in Orders.</div></div>"
     + '<button class="bigbtn ghost" data-act="home">Continue shopping</button></div>';
   return h;
@@ -3534,7 +3581,7 @@ function showPaySuccess(order){
     el.innerHTML = '<canvas></canvas><div class="ps-card">'
       + '<svg class="ps-check" viewBox="0 0 104 104" aria-hidden="true"><defs><linearGradient id="psGrad" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#5eead4"/><stop offset=".55" stop-color="#34d399"/><stop offset="1" stop-color="#e9bc45"/></linearGradient></defs>'
       + '<circle cx="52" cy="52" r="48" fill="rgba(255,255,255,.10)"/><circle class="ps-ring" cx="52" cy="52" r="48"/><path class="ps-tick" d="M32 54 L46 68 L74 38"/></svg>'
-      + "<h2>Payment Done ✓</h2><p>Order sent to C Mart on WhatsApp.<br>The shop will verify your payment and confirm.</p>"
+      + "<h2>Payment Done ✓</h2><p>Order sent to C Mart on WhatsApp.<br>The shop will verify your payment and confirm." + (order.deliveryTomorrow ? "<br><b>Delivery tomorrow (" + esc(order.deliveryDate || "") + ")</b>" : "") + "</p>"
       + '<span class="ps-code">' + esc(order.code) + " · " + inr(order.total) + "</span>"
       + '<div class="ps-tap">Tap to continue</div></div>';
     document.body.appendChild(el);
@@ -3645,7 +3692,7 @@ function bindCheckout(){
     } else if (order){
       armWhatsAppAfterPayment(order);
       go({name:"confirm", order, waOpened:"waiting"});
-      toast("Pay " + inr(order.total) + " — then tap Payment Done");
+      toast("Pay " + inr(order.total) + " — then tap Verify Payment");
       const payUrl = ["gpay","phonepe","paytm"].includes(mode) ? upiAppLink(mode, order.total, order.code) : upiPayload(order.total, order.code);
       setTimeout(()=>{ try { window.location.href = payUrl; } catch(e){} }, 500);
     }
@@ -3990,8 +4037,6 @@ document.addEventListener("click", e=>{
   else if (act==="deals") go({name:"list", kind:"deals", title:"Deals of the day"});
   else if (act==="bestsellers") go({name:"list", kind:"bestsellers", title:"Best sellers"});
   else if (act==="checkout"){
-    const st = storeState();
-    if (!st.open){ toast("Store is closed — ordering opens at " + st.opensLabel); return; }
     if (!minOrderOk(cartSubtotal())){ toast("Minimum order is " + inr(S.minOrder)); return; }
     if (!requireLoginForCheckout()) return;
     go({name:"checkout"});
@@ -4045,7 +4090,7 @@ $("#chatForm").addEventListener("submit", e=>{
 document.querySelectorAll("#quickChips .chip").forEach(c=>c.addEventListener("click", ()=>askAssistant(c.dataset.q)));
 let lastOpenState = storeState().open;
 setInterval(()=>{ renderHeader(); const o = storeState().open; if (o !== lastOpenState){ lastOpenState = o; if (view.name==="home") render(); } }, 60000);
-window.CMART = {searchProducts, renderSuggest, closeSuggest, upiPayload, dynamicQrHTML, waLink, orderMessage, notifyShop, QREnc, assistantReply, checkPincode, storeState, cartSubtotal, deliveryFee, placeOrder, addToCart, PRODUCTS, CATS, adminData, saveAdminData, rebuildCatalog, waCustomerLink, getProducts:()=>PRODUCTS, getAllProducts:()=>ALL_PRODUCTS, getCats:()=>CATS, getSettings:()=>S, customerSession, saveCustomer, openLogin, useMyLocation, haversineKm, mapsLink, savedLocation, gpsStatusHTML, mergedOrders, loadRemoteOrders, mergedCustomers, loadRemoteCustomers, adminCustomersHTML};
+window.CMART = {tomorrowLabel, tomorrowNoteHTML, searchProducts, renderSuggest, closeSuggest, upiPayload, dynamicQrHTML, waLink, orderMessage, notifyShop, QREnc, assistantReply, checkPincode, storeState, cartSubtotal, deliveryFee, placeOrder, addToCart, PRODUCTS, CATS, adminData, saveAdminData, rebuildCatalog, waCustomerLink, getProducts:()=>PRODUCTS, getAllProducts:()=>ALL_PRODUCTS, getCats:()=>CATS, getSettings:()=>S, customerSession, saveCustomer, openLogin, useMyLocation, haversineKm, mapsLink, savedLocation, gpsStatusHTML, mergedOrders, loadRemoteOrders, mergedCustomers, loadRemoteCustomers, adminCustomersHTML};
 render();
 </script>
 

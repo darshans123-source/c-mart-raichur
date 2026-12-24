@@ -27,7 +27,7 @@ Blinkit/Flipkart-style single-store ordering website for **C Mart, Raichur** (Sh
 - Product pages with offers, quantity, Add to Cart / Buy Now, similar products
 - Cart with bill details, free-delivery progress (₹99 fee below ₹999, FREE at ₹999+, minimum order ₹99)
 - **₹1 Test Product** (search "test", Grocery & Staples) for payment testing: test-only cart has FREE delivery and no minimum order (total ₹1 × qty); mixed carts use normal fee rules
-- **Prepaid UPI checkout only** — dynamic QR with total amount auto-filled, UPI ID copy; payment FIRST: one tap "Pay ₹X" saves the order (Payment pending) and opens the UPI app with the exact total; when the customer returns to the site after payment, WhatsApp opens direct to the shop with the full order automatically (big "Payment done → Send order on WhatsApp" fallback button for QR-scan/popup-blocked; no UTR entry; customer taps Send in WhatsApp; shop verifies payment in bank — website cannot detect UPI success without a gateway); ordering is blocked while the store is closed
+- **Prepaid UPI checkout only** — real UPI QR-stand card (white card, C MART logo/name, big amount, QR centre, Scan with any UPI app, Google Pay/PhonePe/Paytm/BHIM labels, order code + UPI ID) with total amount auto-filled, UPI ID copy; payment FIRST: one tap "Pay ₹X" saves the order (Payment pending) and opens the UPI app with the exact total; when the customer returns to the site after payment, WhatsApp opens direct to the shop with the full order automatically (big "✓ Verify Payment — Send on WhatsApp" button for QR-scan/popup-blocked; no UTR entry; customer taps Send in WhatsApp; shop verifies payment in bank — website cannot detect UPI success without a gateway); after-hours (closed after 9:30 pm / before 10 am IST) orders + payment are still accepted with "Shop closed now — order accepted, delivery tomorrow" note (tomorrow date, delivery 11 am–7 pm; WhatsApp message + order record carry deliveryTomorrow)
 - Orders saved to the **free Supabase database** (orders table) + on the customer's phone (localStorage backup) with order code + My Orders lookup (phone + code); Admin Orders loads database orders merged with this device, status changes sync back
 - **Customer login through mobile number** (header Login / bottom Profile): name + 10-digit mobile, no OTP/password; session saved on device (`cmart_customer`), checkout auto-fills name/phone/address, My Orders shows that number's orders, logout in Profile; customer name + phone only sync to Supabase customers table (address/GPS stay in order record + device) via `window.CMART_DB.saveCustomer/saveOrder` (anon public key + RLS, graceful offline fallback to localStorage)
 - **GPS location with permission** ("Use my location" in header delivery area, checkout and login/profile): browser permission prompt, reverse-geocoded area/city/pincode auto-fill, saved on device + in the order record, Google Maps link included in the WhatsApp order; within ~15 km of Raichur shows delivery available, outside warns to call the store (manual address always works; location used only for delivery)
@@ -63,11 +63,11 @@ Designed by Darshan — AI Developer · Contact 63621 53234
 
 Ultra-smooth scrolling: momentum rails with proximity snap, GPU sticky glass header/bottom nav, lighter backdrop blur for less repaint jank, independent category sidebar scroll, reduced-motion respected.
 
-Payment verification: after Pay (UPI app) or QR scan, customer taps the big green "✓ Payment Done — Send on WhatsApp" button (also under the checkout QR); order + GPS Maps link go to owner WhatsApp, status "Payment to verify" (shop verifies in bank, no UTR).
+Payment verification: after Pay (UPI app) or QR scan, customer taps the big green "✓ Verify Payment — Send on WhatsApp" button (under the checkout QR stand card and on the waiting screen with the QR card again); order + GPS Maps link + tomorrow-delivery note (if closed) go to owner WhatsApp, status "Payment to verify" (shop verifies in bank, no UTR).
 
 ## Free automatic order message (CallMeBot + ntfy)
 
-After the customer taps **Payment Done**, the site posts the order to `/api/notify`
+After the customer taps **Verify Payment**, the site posts the order to `/api/notify`
 (Vercel serverless function). If a free channel is configured, the order reaches
 the shop automatically and WhatsApp becomes only an optional fallback button.
 If nothing is configured, the normal WhatsApp open flow works unchanged.
