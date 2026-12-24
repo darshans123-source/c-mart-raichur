@@ -1653,6 +1653,112 @@ html body #cmSplash .cm-bar i{background:linear-gradient(90deg,#5eead4,#34d399,#
 .reorderbtn{background:linear-gradient(125deg,#0e948c,#059669);color:#fff;font-weight:900;border-radius:12px;padding:11px 18px;min-height:44px;box-shadow:0 10px 20px -14px rgba(5,95,70,.8)}
 @media(prefers-reduced-motion:reduce){#paySuccess{transition:none}#paySuccess .ps-card{animation:none}#paySuccess .ps-ring,#paySuccess .ps-tick{animation:none;stroke-dashoffset:0}}
 </style>
+<style id="premium-buttons">
+/* ===== Premium button system (all buttons) ===== */
+button,a.appbtn{-webkit-tap-highlight-color:transparent;transition:transform .14s cubic-bezier(.34,1.56,.64,1),box-shadow .2s ease,filter .2s ease,background .25s ease}
+button:active,a.appbtn:active{transform:scale(.93)}
+button:focus-visible,a.appbtn:focus-visible{outline:3px solid rgba(94,234,212,.75);outline-offset:2px}
+@media(hover:hover){button:hover,a.appbtn:hover{filter:brightness(1.07)}button:active,a.appbtn:active{transform:scale(.95)}}
+
+/* Primary / big buttons: glossy 3D gradient + shine sweep */
+.bigbtn{position:relative;overflow:hidden;isolation:isolate;min-height:56px;border-radius:18px;font-size:16px;font-weight:900;letter-spacing:.2px;color:#fff;
+background:linear-gradient(125deg,#14b8a6,#0e948c 35%,#059669 65%,#065f46);background-size:180% 180%;
+border:1px solid rgba(255,255,255,.35);
+box-shadow:0 14px 28px -10px rgba(5,95,70,.75),0 4px 0 #04402e,inset 0 1px 0 rgba(255,255,255,.55),inset 0 -10px 18px rgba(0,0,0,.14)}
+.bigbtn::before{content:"";position:absolute;inset:0;z-index:-1;background:linear-gradient(180deg,rgba(255,255,255,.34),rgba(255,255,255,0) 46%)}
+.bigbtn::after{content:"";position:absolute;top:-60%;bottom:-60%;left:-30%;width:34%;z-index:0;pointer-events:none;
+background:linear-gradient(100deg,transparent,rgba(255,255,255,.55),transparent);transform:skewX(-22deg);animation:btnShine 3.4s ease-in-out infinite}
+@keyframes btnShine{0%,55%{left:-35%}85%,100%{left:115%}}
+.bigbtn:active{box-shadow:0 6px 16px -8px rgba(5,95,70,.7),0 1px 0 #04402e,inset 0 1px 0 rgba(255,255,255,.4)}
+.bigbtn.gold{background:linear-gradient(125deg,#fde68a,#f6c453 40%,#e9a13b 75%,#b45309);background-size:180% 180%;color:#3a2703;border-color:rgba(255,255,255,.65);
+box-shadow:0 14px 28px -10px rgba(217,119,6,.8),0 4px 0 #92400e,inset 0 1px 0 rgba(255,255,255,.8),inset 0 -10px 18px rgba(146,64,14,.18)}
+.bigbtn.wa,.bigbtn.paydone{background:linear-gradient(125deg,#4ade80,#22c55e 45%,#128c3e 80%,#0b6b2f);background-size:180% 180%;
+box-shadow:0 14px 28px -10px rgba(18,140,62,.8),0 4px 0 #075e26,inset 0 1px 0 rgba(255,255,255,.6),inset 0 -10px 18px rgba(0,0,0,.14)}
+.bigbtn.danger{background:linear-gradient(125deg,#fb7185,#e11d48 60%,#9f1239);color:#fff;border-color:rgba(255,255,255,.4);
+box-shadow:0 14px 28px -10px rgba(190,18,60,.75),0 4px 0 #6d0a26,inset 0 1px 0 rgba(255,255,255,.5)}
+.bigbtn.ghost{background:linear-gradient(135deg,#ecfdf5,#ccfbf1);color:#065f46;border:2px solid #14b8a6;
+box-shadow:0 10px 22px -14px rgba(13,148,136,.65),0 3px 0 #0f766e,inset 0 1px 0 #fff}
+.bigbtn.ghost::after{display:none}
+.bigbtn:disabled{filter:grayscale(.5);opacity:.55;box-shadow:none}
+.bigbtn svg{width:20px;height:20px;flex:none}
+
+/* ADD + stepper */
+.addbtn{position:relative;overflow:hidden;min-height:40px;padding:9px 20px;border-radius:13px;font-size:14px;font-weight:900;letter-spacing:.8px;color:#fff;
+background:linear-gradient(135deg,#2dd4bf,#0e948c 45%,#047857);border:1px solid rgba(255,255,255,.45);
+box-shadow:0 10px 20px -9px rgba(4,120,87,.85),0 3px 0 #04402e,inset 0 1px 0 rgba(255,255,255,.6)}
+.addbtn::after{content:"+";margin-left:5px;font-size:16px;font-weight:900;color:#fde68a}
+.addbtn:disabled{background:linear-gradient(135deg,#cbd5e1,#94a3b8);box-shadow:none;border-color:#cbd5e1}
+.addbtn:disabled::after{content:""}
+.stepper{border-radius:13px;min-height:40px;background:linear-gradient(135deg,#14b8a6,#059669 55%,#065f46);border:1px solid rgba(255,255,255,.4);
+box-shadow:0 10px 20px -9px rgba(4,120,87,.85),0 3px 0 #04402e,inset 0 1px 0 rgba(255,255,255,.55)}
+.stepper button{min-width:38px;min-height:40px;font-size:17px;font-weight:900;color:#fff;display:flex;align-items:center;justify-content:center}
+.stepper button:active{transform:scale(.85);background:rgba(255,255,255,.18)}
+.stepper b{min-width:26px;font-size:15px;font-weight:900;color:#fef9c3}
+
+/* Chips / category / filters */
+.chip,.fchip,.sugchip{min-height:44px;padding:10px 17px;border-radius:99px;font-weight:800;font-size:13.5px;color:#065f46;
+background:linear-gradient(135deg,#ffffff,#ecfdf5);border:1.5px solid #99f6e4;
+box-shadow:0 8px 18px -12px rgba(13,148,136,.7),inset 0 1px 0 #fff}
+.chip.on,.fchip.on{background:linear-gradient(125deg,#14b8a6,#0e948c 50%,#065f46);color:#fff;border-color:rgba(255,255,255,.4);
+box-shadow:0 12px 22px -10px rgba(5,95,70,.85),0 3px 0 #04402e,inset 0 1px 0 rgba(255,255,255,.55)}
+.chip.gold.on{background:linear-gradient(125deg,#fde68a,#e9a13b);color:#3a2703;border-color:#f59e0b;box-shadow:0 12px 22px -10px rgba(217,119,6,.8),0 3px 0 #92400e}
+.catitem{border-radius:20px}
+.catitem:active .catic{transform:scale(.92)}
+.catic{transition:transform .16s cubic-bezier(.34,1.56,.64,1);box-shadow:0 12px 22px -12px rgba(4,61,46,.55),inset 0 1px 0 rgba(255,255,255,.7)}
+.sidecat{min-height:48px;border-radius:14px;font-weight:800;padding:10px 14px}
+.sidecat.on{background:linear-gradient(125deg,#14b8a6,#065f46);color:#fff;box-shadow:0 12px 22px -12px rgba(5,95,70,.85),inset 0 1px 0 rgba(255,255,255,.5)}
+.seeall,.seeallpill{min-height:40px;padding:9px 16px;border-radius:99px;font-weight:900;color:#065f46;
+background:linear-gradient(135deg,#fef9c3,#fde68a);border:1.5px solid #f6c453;box-shadow:0 10px 20px -12px rgba(217,119,6,.75),inset 0 1px 0 #fff}
+
+/* Header: login, icon, search */
+.loginbtn{min-height:44px;padding:10px 14px;border-radius:99px;font-weight:900;font-size:14px;color:#3a2703;
+background:linear-gradient(125deg,#fde68a,#f6c453 55%,#e9a13b);border:1px solid rgba(255,255,255,.7);
+box-shadow:0 12px 24px -10px rgba(217,119,6,.9),0 3px 0 #92400e,inset 0 1px 0 rgba(255,255,255,.85)}
+.hbtn{width:43px;height:43px;border-radius:15px;color:#fff;background:linear-gradient(145deg,rgba(255,255,255,.32),rgba(255,255,255,.10));
+border:1px solid rgba(255,255,255,.5);box-shadow:0 10px 20px -10px rgba(0,0,0,.55),inset 0 1px 0 rgba(255,255,255,.6)}
+.searchbar{border-radius:17px;box-shadow:0 14px 30px -12px rgba(0,0,0,.45),inset 0 1px 0 #fff}
+.searchbar button{min-height:44px;padding:10px 20px;border-radius:13px;font-weight:900;color:#3a2703;
+background:linear-gradient(125deg,#fde68a,#f6c453 55%,#e9a13b);box-shadow:0 10px 20px -10px rgba(217,119,6,.85),0 3px 0 #92400e,inset 0 1px 0 rgba(255,255,255,.85)}
+.sugitem{border-radius:14px}
+.sugitem:active{background:linear-gradient(135deg,#ecfdf5,#ccfbf1)}
+
+/* Cart bar + bottom nav */
+.cartbar button{position:relative;overflow:hidden;border-radius:19px;min-height:60px;font-weight:900;
+background:linear-gradient(125deg,#042f2e,#065f46 55%,#0e948c);border:1.5px solid rgba(246,196,83,.75);
+box-shadow:0 20px 38px -14px rgba(4,47,46,.9),0 4px 0 #02201d,inset 0 1px 0 rgba(255,255,255,.4)}
+nav.bottom button{border-radius:16px;min-height:56px;font-weight:800;transition:transform .14s cubic-bezier(.34,1.56,.64,1),background .25s ease,color .2s ease}
+nav.bottom button svg{width:23px;height:23px;transition:transform .18s cubic-bezier(.34,1.56,.64,1)}
+nav.bottom button:active svg{transform:scale(1.25) translateY(-2px)}
+nav.bottom button.on{background:linear-gradient(135deg,#14b8a6,#059669 60%,#065f46);color:#fff;
+box-shadow:0 14px 26px -12px rgba(5,95,70,.9),inset 0 1px 0 rgba(255,255,255,.55)}
+.topnav button,.topnav a{border-radius:99px;font-weight:800;padding:9px 16px}
+.topnav button.on,.topnav a.on{background:linear-gradient(125deg,#14b8a6,#065f46);color:#fff;box-shadow:0 10px 20px -12px rgba(5,95,70,.85)}
+
+/* UPI apps / GPS / copy / reorder / wishlist / misc */
+.appbtn{min-height:56px;border-radius:16px;font-size:15px;font-weight:900;position:relative;overflow:hidden;
+box-shadow:0 14px 26px -13px rgba(0,0,0,.65),inset 0 1px 0 rgba(255,255,255,.65)}
+.appbtn.gpay{background:linear-gradient(135deg,#ffffff,#dbeafe 60%,#bfdbfe);color:#1d4ed8;border:1.5px solid #93c5fd}
+.appbtn.phonepe{background:linear-gradient(135deg,#a78bfa,#7c3aed 55%,#4c1d95);color:#fff}
+.appbtn.paytm{background:linear-gradient(135deg,#38bdf8,#0284c7 55%,#1e3a8a);color:#fff}
+.gpsbtn{background:linear-gradient(125deg,#38bdf8,#0284c7 60%,#075985)!important;box-shadow:0 14px 28px -11px rgba(2,132,199,.85),0 4px 0 #0c4a6e,inset 0 1px 0 rgba(255,255,255,.6)!important}
+.copybtn{background:linear-gradient(125deg,#c4b5fd,#8b5cf6 60%,#6d28d9)!important;color:#fff!important;border-color:rgba(255,255,255,.45)!important;
+box-shadow:0 14px 28px -11px rgba(109,40,217,.8),0 4px 0 #4c1d95,inset 0 1px 0 rgba(255,255,255,.6)!important}
+.reorderbtn{min-height:50px;border-radius:15px;padding:12px 20px;font-weight:900;color:#fff;
+background:linear-gradient(125deg,#2dd4bf,#0e948c 55%,#065f46);border:1px solid rgba(255,255,255,.4);
+box-shadow:0 14px 26px -11px rgba(5,95,70,.85),0 3px 0 #04402e,inset 0 1px 0 rgba(255,255,255,.55)}
+.heart,.heart2{width:38px;height:38px;border-radius:99px;background:linear-gradient(145deg,#ffffff,#ffe4e6);border:1px solid #fecdd3;
+box-shadow:0 10px 20px -10px rgba(190,18,60,.55),inset 0 1px 0 #fff;color:#e11d48}
+.heart:active,.heart2:active{transform:scale(.82)}
+.heart.on,.heart2.on{background:linear-gradient(145deg,#fb7185,#e11d48);color:#fff}
+.heart.on svg,.heart2.on svg{fill:#fff}
+.backbtn,.close{width:44px;height:44px;border-radius:15px;color:#065f46;background:linear-gradient(145deg,#ffffff,#ccfbf1);
+border:1.5px solid #99f6e4;box-shadow:0 10px 20px -12px rgba(13,148,136,.7),inset 0 1px 0 #fff}
+.dots button{height:9px;border-radius:99px;box-shadow:0 2px 8px rgba(0,0,0,.35)}
+.dots button.on{background:linear-gradient(90deg,#fde68a,#e9a13b);width:26px}
+/* Admin + any remaining plain buttons inside panels */
+.adminwrap button,.admin button,.panel button,.sheet button,.modal button{border-radius:13px;font-weight:800}
+@media(prefers-reduced-motion:reduce){.bigbtn::after{animation:none;display:none}button,a.appbtn{transition:none}}
+</style>
 </head>
 
 <body>
