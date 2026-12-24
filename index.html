@@ -1479,6 +1479,39 @@ section,.sec,.deals{scroll-margin-top:150px}
 }
 @supports not ((backdrop-filter:blur(1px)) or (-webkit-backdrop-filter:blur(1px))){.searchstick{background:#063b42}}
 </style>
+<style id="compact-home">
+/* compact-home: smaller info card + tighter premium first screen (2026-12-24) */
+.banner{margin-top:12px;border-radius:22px}
+.bslide{min-height:118px;padding:16px 16px 26px}
+.bslide .tag{margin-bottom:6px;padding:2px 9px;font-size:10px}
+.bslide h2{font-size:23px;margin-bottom:3px}
+.bslide p{font-size:12.5px;line-height:1.4;margin-bottom:9px}
+.bslide .cta{min-height:38px;padding:7px 13px;font-size:12.5px}
+.bslide .bimg{width:92px;height:92px;right:12px;border-radius:16px}
+.dots{bottom:9px}
+.infocard{padding:9px 11px;gap:7px 12px;margin:9px 0 0;border-radius:16px;background:rgba(255,255,255,.82);box-shadow:0 14px 30px -20px rgba(4,40,46,.45),inset 0 1px 0 #fff}
+.infocard .it{gap:7px;font-size:11.5px;line-height:1.3;align-items:center}
+.infocard .it svg{width:15px;height:15px;flex:0 0 15px;margin:0;color:#0b7a75}
+.infocard b{font-size:12px;line-height:1.25}
+.infocard .it span{color:#4c666c}
+.infocard a{color:#0b7a75;font-weight:800}
+.sec{margin-top:16px}
+.sechead{margin-bottom:8px}
+.catstrip{padding:6px 2px 14px}
+.catitem{padding-bottom:2px}
+.catitem .catic{border-radius:20px}
+.catitem:active .catic{transform:scale(.96)}
+@media(min-width:640px){.infocard{padding:10px 14px}}
+@media(min-width:1024px){
+ .banner{margin-top:18px}
+ .bslide{min-height:218px;padding:34px 42px 42px}
+ .bslide h2{font-size:38px}.bslide p{font-size:15.5px}
+ .bslide .bimg{width:168px;height:168px;right:42px}
+ .infocard{padding:12px 18px;margin-top:12px}
+ .infocard .it{font-size:12.5px}.infocard b{font-size:13.5px}
+ .sec{margin-top:24px}
+}
+</style>
 </head>
 
 <body>
