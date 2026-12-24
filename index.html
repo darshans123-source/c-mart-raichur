@@ -1512,6 +1512,22 @@ section,.sec,.deals{scroll-margin-top:150px}
  .sec{margin-top:24px}
 }
 </style>
+<style>
+/* phone-login: header pill, bottom profile, login sheet */
+.loginbtn{display:flex;align-items:center;gap:6px;height:42px;padding:0 12px;border-radius:13px;background:rgba(255,255,255,.14);border:1px solid rgba(255,255,255,.35);color:#fff;font-weight:800;font-size:13px;flex:none;backdrop-filter:blur(8px);max-width:132px}
+.loginbtn svg{width:19px;height:19px;flex:none}
+.loginbtn span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+nav.bottom{grid-template-columns:repeat(5,1fr)}
+.loginsheet h3{margin:2px 0 4px;font-size:21px}
+.loginsheet .sub{color:var(--muted,#5b6b62);font-size:13.5px;margin:0 0 14px;line-height:1.45}
+.loginprof{display:flex;gap:12px;align-items:center;background:rgba(20,184,166,.10);border:1px solid rgba(20,184,166,.35);border-radius:16px;padding:14px;margin-bottom:12px}
+.loginprof .ava{width:48px;height:48px;border-radius:99px;background:linear-gradient(135deg,#0b7a75,#063b42);color:#fff;display:flex;align-items:center;justify-content:center;font-weight:900;font-size:19px;flex:none}
+.loginprof b{display:block;font-size:16px}
+.loginprof small{color:var(--muted,#5b6b62);font-size:13px}
+.loginerr{display:none;background:#fdecec;border:1px solid #f3b8b8;color:#8a1f1f;border-radius:12px;padding:10px 12px;font-size:13.5px;font-weight:700;margin-bottom:12px}
+.loginerr.on{display:block}
+@media (max-width:430px){.loginbtn{padding:0 9px;max-width:104px;font-size:12.5px}}
+</style>
 </head>
 
 <body>
@@ -1565,6 +1581,7 @@ el.addEventListener('click',hide);el.addEventListener('touchstart',hide,{passive
     <div class="lab">Delivery to <span class="pill" id="storePill"></span></div>
     <div class="where" id="delivWhere"></div>
    </div>
+   <button class="loginbtn" data-act="login" id="loginBtn" aria-label="Login with mobile number"><span data-ic="user"></span><span id="loginLabel">Login</span></button>
    <button class="hbtn" data-act="wishlist" aria-label="Wishlist"><span data-ic="heart"></span><span class="bdg" id="wishBadge" style="display:none">0</span></button>
    <button class="hbtn" data-act="cart" aria-label="Cart"><span data-ic="cart"></span><span class="bdg" id="cartBadgeH" style="display:none">0</span></button>
   </div>
@@ -1597,6 +1614,7 @@ el.addEventListener('click',hide);el.addEventListener('touchstart',hide,{passive
  <button data-nav="orders"><span data-ic="package"></span>Order Again</button>
  <button data-nav="cats"><span data-ic="grid"></span>Categories</button>
  <button data-nav="cart"><span data-ic="cart"></span>Cart<span class="bdg" id="cartBadge" style="display:none">0</span></button>
+ <button data-nav="login"><span data-ic="user"></span><span id="bottomLoginLabel">Login</span></button>
 </nav>
 
 <div class="overlay" id="chatOverlay">
@@ -1618,6 +1636,12 @@ el.addEventListener('click',hide);el.addEventListener('touchstart',hide,{passive
    <input id="chatInput" placeholder="e.g. milk price eshtu?" autocomplete="off">
    <button type="submit" aria-label="Send"><span data-ic="send"></span></button>
   </form>
+ </div>
+</div>
+<div class="overlay" id="loginOverlay">
+ <div class="sheet loginsheet" role="dialog" aria-modal="true" aria-label="Login with mobile number">
+  <button class="close" id="loginClose" aria-label="Close login"><span data-ic="x"></span></button>
+  <div id="loginSheetBody"></div>
  </div>
 </div>
 <div class="toast" id="toast"></div>
@@ -1695,7 +1719,8 @@ const P = {
  rupee:'<path d="M6 3h12"/><path d="M6 8h12"/><path d="m6 13 8.5 8"/><path d="M6 13h3"/><path d="M9 13c6.67 0 6.67-10 0-10"/>',
  alert:'<path d="m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3Z"/><path d="M12 9v4"/><path d="M12 17h.01"/>',
  leaf:'<path d="M11 20A7 7 0 0 1 9.8 6.1C15.5 5 17 4.48 19 2c1 2 2 4.18 2 8 0 5.5-4.78 10-10 10Z"/><path d="M2 21c0-3 1.85-5.36 5.08-6C9.5 14.52 12 13 13 12"/>',
- lock:'<rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/>'
+ lock:'<rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/>',
+ user:'<circle cx="12" cy="8" r="4"/><path d="M4 21c0-4 3.6-6.5 8-6.5s8 2.5 8 6.5"/>'
 };
 const ic = (n, cls) => '<svg class="ic ' + (cls||"") + '" viewBox="0 0 24 24" aria-hidden="true">' + (P[n]||P.sparkles) + "</svg>";
 const CAT_ICON = {1:"wheat",3:"milk",4:"cookie",5:"cup",6:"sparkles",7:"spray",8:"pot",9:"baby",10:"plug",11:"book"};
@@ -1711,6 +1736,59 @@ const cartSubtotal = () => Object.entries(cart).reduce((a,[id,q])=>a + (byId[id]
 const deliveryFee = sub => sub >= S.freeAbove ? 0 : S.deliveryFee;
 function saveCart(){ store.set("cart", cart); renderBadges(); }
 function saveWish(){ store.set("wish", wish); renderBadges(); }
+/* customer phone login (no OTP): session in cmart_customer; Supabase sync plugs into window.CMART_DB */
+window.CMART_DB = window.CMART_DB || {};
+function customerSession(){ const c = store.get("customer", null); return (c && c.loggedIn && /^[6-9]\d{9}$/.test(c.phone||"")) ? c : null; }
+function saveCustomer(c){
+  const prev = store.get("customer", {}) || {};
+  const merged = {...prev, ...c};
+  store.set("customer", merged);
+  try { if (window.CMART_DB.saveCustomer) window.CMART_DB.saveCustomer(merged); } catch(e){}
+  return merged;
+}
+function renderLoginUI(){
+  const c = customerSession();
+  const label = $("#loginLabel"), bl = $("#bottomLoginLabel"), btn = $("#loginBtn");
+  if (label) label.textContent = c ? (c.name||"").split(" ")[0] : "Login";
+  if (bl) bl.textContent = c ? "Profile" : "Login";
+  if (btn) btn.title = c ? (c.name + " · " + c.phone) : "Login with mobile number";
+}
+function openLogin(){
+  const c = customerSession(), saved = store.get("customer", {}) || {};
+  const body = $("#loginSheetBody");
+  if (c){
+    body.innerHTML = '<h3>My profile</h3><p class="sub">Logged in with your mobile number — checkout and order tracking are faster.</p>'
+      + '<div class="loginprof"><div class="ava">' + esc((c.name||"C").charAt(0).toUpperCase()) + '</div><div><b>' + esc(c.name) + '</b><small>+91 ' + esc(c.phone) + (c.address ? '<br>' + esc(c.address) + (c.area ? ', ' + esc(c.area) : '') : '') + '</small></div></div>'
+      + '<button class="bigbtn" id="loginOrders" type="button">' + ic("package") + 'My orders</button>'
+      + '<button class="bigbtn ghost" id="loginLogout" type="button" style="margin-top:10px">Logout</button>';
+    $("#loginOrders").addEventListener("click", ()=>{ closeLogin(); go({name:"orders"}); });
+    $("#loginLogout").addEventListener("click", ()=>{
+      const cur = store.get("customer", {}) || {}; cur.loggedIn = false; store.set("customer", cur);
+      renderLoginUI(); closeLogin(); toast("Logged out"); render();
+    });
+  } else {
+    body.innerHTML = '<h3>Login with mobile number</h3><p class="sub">Enter your name and mobile number for faster checkout and easy order tracking. No OTP, no password.</p>'
+      + '<div class="loginerr" id="loginErr"></div>'
+      + '<form id="loginForm"><div class="field"><label>Your name *</label><input name="name" required value="' + esc(saved.name||"") + '" placeholder="Full name" autocomplete="name"></div>'
+      + '<div class="field"><label>Mobile number *</label><input name="phone" required inputmode="numeric" maxlength="10" value="' + esc(saved.phone||"") + '" placeholder="10-digit mobile" autocomplete="tel"></div>'
+      + '<button class="bigbtn" type="submit">' + ic("check") + 'Continue</button>'
+      + '<p class="note" style="margin-bottom:0">Phone login only — we do not send an OTP. Your details stay saved on this phone for checkout.</p></form>';
+    $("#loginForm").addEventListener("submit", e=>{
+      e.preventDefault();
+      const fd = new FormData(e.target);
+      const name = (fd.get("name")||"").trim(), phone = (fd.get("phone")||"").trim();
+      const err = $("#loginErr");
+      const bad = msg => { err.textContent = msg; err.classList.add("on"); };
+      if (name.length < 2) return bad("Please enter your name");
+      if (!/^[6-9]\d{9}$/.test(phone)) return bad("Enter a valid 10-digit mobile number");
+      saveCustomer({name, phone, loggedIn:true, loginAt:new Date().toISOString()});
+      renderLoginUI(); closeLogin(); toast("Welcome, " + name.split(" ")[0] + "!");
+      if (view.name==="orders" || view.name==="checkout") render();
+    });
+  }
+  $("#loginOverlay").classList.add("on");
+}
+function closeLogin(){ $("#loginOverlay").classList.remove("on"); }
 function toast(msg){ const t = $("#toast"); t.textContent = msg; t.classList.add("on"); clearTimeout(t._h); t._h = setTimeout(()=>t.classList.remove("on"), 2400); }
 /* store hours (IST) */
 function istNow(){
@@ -1729,6 +1807,7 @@ function renderHeader(){
   pill.className = "pill " + (st.open ? "open" : "closed");
   pill.textContent = st.open ? "STORE OPEN" : "STORE CLOSED";
   $("#delivWhere").innerHTML = ic("pin") + " Raichur city limits";
+  renderLoginUI();
   renderBadges();
 }
 function renderBadges(){
@@ -2127,6 +2206,8 @@ function cartHTML(){
       + '<div style="font-weight:800;margin-top:5px;font-size:13.5px">' + inr(p.price*q) + "</div></div></div>";
   }).join("") + "</div></div><div class=\"colside\">";
   h += '<div class="panel"><h3>' + ic("rupee") + "Bill details</h3>" + billHTML(sub) + "</div>";
+  const sess = customerSession();
+  if (sess) h += '<div class="notice">' + ic("check") + "<div>Logged in as <b>" + esc(sess.name) + "</b> · +91 " + esc(sess.phone) + " — details auto-filled below.</div></div>";
   if (!st.open) h += '<div class="notice red">' + ic("clock") + "<div>Store is closed now — ordering opens at " + st.opensLabel + ". Your cart is saved on this phone.</div></div>";
   else if (sub < S.minOrder) h += '<div class="notice amber">' + ic("info") + "<div>Minimum order is " + inr(S.minOrder) + ". Add " + inr(S.minOrder-sub) + " more to checkout.</div></div>";
   h += '<button class="bigbtn" data-act="checkout"' + ((!st.open || sub < S.minOrder) ? " disabled" : "") + ">Proceed to checkout " + ic("right") + "</button>";
@@ -2419,7 +2500,10 @@ function placeOrder(form){
     items: ids.map(id=>({id:+id, name:byId[id].name, variant:byId[id].variant, price:byId[id].price, qty:cart[id]})),
     subtotal:sub, fee, total:sub+fee, status:0, placedAt:new Date().toISOString()};
   const orders = store.get("orders", []); orders.unshift(order); store.set("orders", orders);
-  store.set("customer", {name:cust.name, phone:cust.phone, address:cust.address, area:cust.area, landmark:cust.landmark, pincode:cust.pincode});
+  try { if (window.CMART_DB.saveOrder) window.CMART_DB.saveOrder(order); } catch(e){}
+  const sess = customerSession();
+  saveCustomer({name:cust.name, phone:cust.phone, address:cust.address, area:cust.area, landmark:cust.landmark, pincode:cust.pincode, loggedIn: sess ? true : undefined});
+  renderLoginUI();
   cart = {}; saveCart();
   return order;
 }
@@ -2463,9 +2547,10 @@ function confirmHTML(order, waOpened){
 }
 function ordersHTML(found){
   let h = '<div class="wrap"><div class="listhead"><button class="backbtn" data-act="home" aria-label="Back">' + ic("left") + "</button><div><h2>My orders</h2>"
-    + '<div class="cnt">Track with mobile number + order code</div></div></div>';
+    + '<div class="cnt">' + (customerSession() ? "Orders for +91 " + esc(customerSession().phone) : "Track with mobile number + order code") + '</div></div></div>';
+  if (!customerSession()) h += '<button class="bigbtn ghost" data-act="login" style="margin-bottom:12px">' + ic("user") + 'Login with mobile number to see your orders</button>';
   h += '<form id="trackForm"><div class="panel"><h3>' + ic("package") + "Track your order</h3>"
-    + '<div class="field"><label>Mobile number</label><input name="phone" inputmode="numeric" maxlength="10" placeholder="10-digit mobile" required></div>'
+    + '<div class="field"><label>Mobile number</label><input name="phone" inputmode="numeric" maxlength="10" placeholder="10-digit mobile" required value="' + esc((customerSession()||{}).phone||"") + '"></div>'
     + '<div class="field"><label>Order code</label><input name="code" placeholder="e.g. CMABC12" required style="text-transform:uppercase"></div>'
     + '<button class="bigbtn" type="submit">Track order</button>'
     + '<p class="note" style="margin-bottom:0">Tracking works on the same phone/browser where the order was placed.</p></div></form>';
@@ -2475,9 +2560,10 @@ function ordersHTML(found){
       + found.items.map(it=>'<div class="billrow"><span>' + esc(it.name) + " × " + it.qty + "</span><b>" + inr(it.price*it.qty) + "</b></div>").join("")
       + "</div>";
   }
-  const mine = store.get("orders", []);
+  const sess = customerSession();
+  const mine = store.get("orders", []).filter(o=>!sess || o.phone===sess.phone);
   if (mine.length){
-    h += '<div class="sec"><div class="sechead"><h2>Orders on this phone</h2></div>'
+    h += '<div class="sec"><div class="sechead"><h2>' + (sess ? "My orders" : "Orders on this phone") + '</h2></div>'
       + mine.map(o=>'<button class="panel" style="width:100%;text-align:left;margin:0 0 10px" data-track="' + o.code + '|' + o.phone + '"><b>' + o.code + "</b> · " + inr(o.total)
         + '<div class="note">' + o.items.length + " item(s) · " + STATUSES[o.status] + " · " + new Date(o.placedAt).toLocaleString("en-IN",{day:"numeric",month:"short",hour:"numeric",minute:"2-digit"}) + "</div></button>").join("")
       + "</div>";
@@ -3091,6 +3177,7 @@ document.addEventListener("click", e=>{
   }
   else if (act==="back") go(lastListView.name==="list" ? lastListView : {name:"home"});
   else if (act==="admin") go({name:"admin"});
+  else if (act==="login") openLogin();
 });
 function refreshChatRows(){
   document.querySelectorAll("#chatLog .chatprod").forEach(row=>{
@@ -3125,6 +3212,8 @@ document.addEventListener("click", e=>{
   if (!e.target.closest("#searchForm")) closeSuggest();
 });
 $("#chatClose").addEventListener("click", ()=>$("#chatOverlay").classList.remove("on"));
+$("#loginClose").addEventListener("click", closeLogin);
+$("#loginOverlay").addEventListener("click", e=>{ if (e.target.id==="loginOverlay") closeLogin(); });
 $("#chatOverlay").addEventListener("click", e=>{ if (e.target.id==="chatOverlay") e.target.classList.remove("on"); });
 $("#chatForm").addEventListener("submit", e=>{
   e.preventDefault();
@@ -3134,7 +3223,7 @@ $("#chatForm").addEventListener("submit", e=>{
 document.querySelectorAll("#quickChips .chip").forEach(c=>c.addEventListener("click", ()=>askAssistant(c.dataset.q)));
 let lastOpenState = storeState().open;
 setInterval(()=>{ renderHeader(); const o = storeState().open; if (o !== lastOpenState){ lastOpenState = o; if (view.name==="home") render(); } }, 60000);
-window.CMART = {searchProducts, renderSuggest, closeSuggest, upiPayload, dynamicQrHTML, waLink, QREnc, assistantReply, checkPincode, storeState, cartSubtotal, deliveryFee, placeOrder, addToCart, PRODUCTS, CATS, adminData, saveAdminData, rebuildCatalog, waCustomerLink, getProducts:()=>PRODUCTS, getAllProducts:()=>ALL_PRODUCTS, getCats:()=>CATS, getSettings:()=>S};
+window.CMART = {searchProducts, renderSuggest, closeSuggest, upiPayload, dynamicQrHTML, waLink, QREnc, assistantReply, checkPincode, storeState, cartSubtotal, deliveryFee, placeOrder, addToCart, PRODUCTS, CATS, adminData, saveAdminData, rebuildCatalog, waCustomerLink, getProducts:()=>PRODUCTS, getAllProducts:()=>ALL_PRODUCTS, getCats:()=>CATS, getSettings:()=>S, customerSession, saveCustomer, openLogin};
 render();
 </script>
 
