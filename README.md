@@ -8,6 +8,14 @@ Blinkit/Flipkart-style single-store ordering website for **C Mart, Raichur** (Sh
 2. No build command, no output directory change — Vercel serves `index.html` directly.
 3. Every push to the main branch auto-deploys.
 
+## Supabase database (free)
+
+- Project `c-mart-raichur` — tables `products` / `orders` / `customers` (jsonb `data`), RLS with anon policies.
+- Client uses the anon/public key only (safe with RLS); never put the service_role key or DB password in code/chat.
+- Syncs: customer login profile, every order + payment/status updates, Admin product add/edit/hide/delete (product overrides load on site start and merge over the built-in catalog).
+- Stays on-device: cart, wishlist, Admin PIN, categories/settings edits (Export/Import JSON moves those).
+- Offline/database-down fallback: localStorage keeps working; WhatsApp order flow unchanged.
+
 ## Features
 
 - Mobile-first storefront matching the approved preview: glass deep-green/gold header with wide logo, SVG icons (no emoji), category strip + grid, 3 moving offer banners, Deals of the day, Best sellers, per-category rails, trust strip
@@ -17,8 +25,8 @@ Blinkit/Flipkart-style single-store ordering website for **C Mart, Raichur** (Sh
 - Cart with bill details, free-delivery progress (₹99 fee below ₹999, FREE at ₹999+, minimum order ₹99)
 - **₹1 Test Product** (search "test", Grocery & Staples) for payment testing: test-only cart has FREE delivery and no minimum order (total ₹1 × qty); mixed carts use normal fee rules
 - **Prepaid UPI checkout only** — dynamic QR with total amount auto-filled, UPI ID copy; payment FIRST: one tap "Pay ₹X" saves the order (Payment pending) and opens the UPI app with the exact total; when the customer returns to the site after payment, WhatsApp opens direct to the shop with the full order automatically (big "Payment done → Send order on WhatsApp" fallback button for QR-scan/popup-blocked; no UTR entry; customer taps Send in WhatsApp; shop verifies payment in bank — website cannot detect UPI success without a gateway); ordering is blocked while the store is closed
-- Orders saved on the customer's phone (localStorage) with order code + My Orders lookup (phone + code)
-- **Customer login through mobile number** (header Login / bottom Profile): name + 10-digit mobile, no OTP/password; session saved on device (`cmart_customer`), checkout auto-fills name/phone/address, My Orders shows that number's orders, logout in Profile; `window.CMART_DB.saveCustomer/saveOrder` hooks ready for Supabase sync
+- Orders saved to the **free Supabase database** (orders table) + on the customer's phone (localStorage backup) with order code + My Orders lookup (phone + code); Admin Orders loads database orders merged with this device, status changes sync back
+- **Customer login through mobile number** (header Login / bottom Profile): name + 10-digit mobile, no OTP/password; session saved on device (`cmart_customer`), checkout auto-fills name/phone/address, My Orders shows that number's orders, logout in Profile; customer profile syncs to Supabase customers table via `window.CMART_DB.saveCustomer/saveOrder` (anon public key + RLS, graceful offline fallback to localStorage)
 - **GPS location with permission** ("Use my location" in header delivery area, checkout and login/profile): browser permission prompt, reverse-geocoded area/city/pincode auto-fill, saved with customer profile, Google Maps link included in the WhatsApp order; within ~15 km of Raichur shows delivery available, outside warns to call the store (manual address always works; location used only for delivery)
 - Fallback WhatsApp/UPI buttons on order confirmation if either app did not open automatically (shop WhatsApp 7676523515)
 - C MART Assistant (rule-based, answers only from the catalog): product prices in English / Roman Kannada / Hindi, offers, delivery, timings, budget grocery lists
@@ -27,7 +35,7 @@ Blinkit/Flipkart-style single-store ordering website for **C Mart, Raichur** (Sh
   - Dashboard: today's orders, live/hidden products, categories, low stock
   - Products: search, add new product (photo upload auto-resized, or pick an existing photo), edit name/category/price/MRP/unit/stock/description/best-seller, hide/show, delete
   - Categories: add, rename, hide/show (hiding a category hides its products)
-  - Orders: same-device orders, status Placed/Confirmed/Packed/Out for delivery/Delivered/Cancelled, "WhatsApp customer" confirm-message button per order
+  - Orders: database + same-device orders merged, status Placed/Confirmed/Packed/Out for delivery/Delivered/Cancelled, "WhatsApp customer" confirm-message button per order
   - Settings: shop phone, WhatsApp number, UPI ID, delivery fee, free-delivery threshold, minimum order, delivery timing text, shop open/close hours — applied across storefront, cart, checkout, assistant and WhatsApp links
   - Catalog backup: export/import Admin edits as JSON, reset to original catalog
   - Admin edits save in that device's localStorage until a database (Supabase) is connected — export/import moves them between phones

@@ -1653,111 +1653,82 @@ html body #cmSplash .cm-bar i{background:linear-gradient(90deg,#5eead4,#34d399,#
 .reorderbtn{background:linear-gradient(125deg,#0e948c,#059669);color:#fff;font-weight:900;border-radius:12px;padding:11px 18px;min-height:44px;box-shadow:0 10px 20px -14px rgba(5,95,70,.8)}
 @media(prefers-reduced-motion:reduce){#paySuccess{transition:none}#paySuccess .ps-card{animation:none}#paySuccess .ps-ring,#paySuccess .ps-tick{animation:none;stroke-dashoffset:0}}
 </style>
-<style id="premium-buttons">
-/* ===== Premium button system (all buttons) ===== */
-button,a.appbtn{-webkit-tap-highlight-color:transparent;transition:transform .14s cubic-bezier(.34,1.56,.64,1),box-shadow .2s ease,filter .2s ease,background .25s ease}
-button:active,a.appbtn:active{transform:scale(.93)}
-button:focus-visible,a.appbtn:focus-visible{outline:3px solid rgba(94,234,212,.75);outline-offset:2px}
-@media(hover:hover){button:hover,a.appbtn:hover{filter:brightness(1.07)}button:active,a.appbtn:active{transform:scale(.95)}}
+<style id="clean-buttons">
+/* ===== Clean buttons (Blinkit-like, not overdone) ===== */
+button,a.appbtn{-webkit-tap-highlight-color:transparent;transition:transform .12s ease,background .2s ease,box-shadow .2s ease}
+button:active,a.appbtn:active{transform:scale(.97)}
+button:focus-visible,a.appbtn:focus-visible{outline:2px solid rgba(20,184,166,.7);outline-offset:2px}
+@media(hover:hover){button:hover,a.appbtn:hover{filter:brightness(1.04)}}
 
-/* Primary / big buttons: glossy 3D gradient + shine sweep */
-.bigbtn{position:relative;overflow:hidden;isolation:isolate;min-height:56px;border-radius:18px;font-size:16px;font-weight:900;letter-spacing:.2px;color:#fff;
-background:linear-gradient(125deg,#14b8a6,#0e948c 35%,#059669 65%,#065f46);background-size:180% 180%;
-border:1px solid rgba(255,255,255,.35);
-box-shadow:0 14px 28px -10px rgba(5,95,70,.75),0 4px 0 #04402e,inset 0 1px 0 rgba(255,255,255,.55),inset 0 -10px 18px rgba(0,0,0,.14)}
-.bigbtn::before{content:"";position:absolute;inset:0;z-index:-1;background:linear-gradient(180deg,rgba(255,255,255,.34),rgba(255,255,255,0) 46%)}
-.bigbtn::after{content:"";position:absolute;top:-60%;bottom:-60%;left:-30%;width:34%;z-index:0;pointer-events:none;
-background:linear-gradient(100deg,transparent,rgba(255,255,255,.55),transparent);transform:skewX(-22deg);animation:btnShine 3.4s ease-in-out infinite}
-@keyframes btnShine{0%,55%{left:-35%}85%,100%{left:115%}}
-.bigbtn:active{box-shadow:0 6px 16px -8px rgba(5,95,70,.7),0 1px 0 #04402e,inset 0 1px 0 rgba(255,255,255,.4)}
-.bigbtn.gold{background:linear-gradient(125deg,#fde68a,#f6c453 40%,#e9a13b 75%,#b45309);background-size:180% 180%;color:#3a2703;border-color:rgba(255,255,255,.65);
-box-shadow:0 14px 28px -10px rgba(217,119,6,.8),0 4px 0 #92400e,inset 0 1px 0 rgba(255,255,255,.8),inset 0 -10px 18px rgba(146,64,14,.18)}
-.bigbtn.wa,.bigbtn.paydone{background:linear-gradient(125deg,#4ade80,#22c55e 45%,#128c3e 80%,#0b6b2f);background-size:180% 180%;
-box-shadow:0 14px 28px -10px rgba(18,140,62,.8),0 4px 0 #075e26,inset 0 1px 0 rgba(255,255,255,.6),inset 0 -10px 18px rgba(0,0,0,.14)}
-.bigbtn.danger{background:linear-gradient(125deg,#fb7185,#e11d48 60%,#9f1239);color:#fff;border-color:rgba(255,255,255,.4);
-box-shadow:0 14px 28px -10px rgba(190,18,60,.75),0 4px 0 #6d0a26,inset 0 1px 0 rgba(255,255,255,.5)}
-.bigbtn.ghost{background:linear-gradient(135deg,#ecfdf5,#ccfbf1);color:#065f46;border:2px solid #14b8a6;
-box-shadow:0 10px 22px -14px rgba(13,148,136,.65),0 3px 0 #0f766e,inset 0 1px 0 #fff}
-.bigbtn.ghost::after{display:none}
-.bigbtn:disabled{filter:grayscale(.5);opacity:.55;box-shadow:none}
-.bigbtn svg{width:20px;height:20px;flex:none}
+.bigbtn{min-height:52px;border-radius:14px;font-size:15.5px;font-weight:800;letter-spacing:.1px;color:#fff;
+background:linear-gradient(135deg,#0e948c,#047857);border:none;box-shadow:0 4px 12px -6px rgba(4,120,87,.55)}
+.bigbtn::before,.bigbtn::after{display:none;content:none}
+.bigbtn.gold{background:linear-gradient(135deg,#f6c453,#e9a13b);color:#3a2703;box-shadow:0 4px 12px -6px rgba(217,119,6,.55)}
+.bigbtn.wa,.bigbtn.paydone{background:linear-gradient(135deg,#22c55e,#128c3e);box-shadow:0 4px 12px -6px rgba(18,140,62,.55)}
+.bigbtn.danger{background:#e11d48;color:#fff;box-shadow:0 4px 12px -6px rgba(190,18,60,.5)}
+.bigbtn.ghost{background:#ecfdf5;color:#065f46;border:1.5px solid #5eead4;box-shadow:none}
+.bigbtn:disabled{opacity:.55;box-shadow:none}
+.bigbtn svg{width:19px;height:19px;flex:none}
 
-/* ADD + stepper */
-.addbtn{position:relative;overflow:hidden;min-height:40px;padding:9px 20px;border-radius:13px;font-size:14px;font-weight:900;letter-spacing:.8px;color:#fff;
-background:linear-gradient(135deg,#2dd4bf,#0e948c 45%,#047857);border:1px solid rgba(255,255,255,.45);
-box-shadow:0 10px 20px -9px rgba(4,120,87,.85),0 3px 0 #04402e,inset 0 1px 0 rgba(255,255,255,.6)}
-.addbtn::after{content:"+";margin-left:5px;font-size:16px;font-weight:900;color:#fde68a}
-.addbtn:disabled{background:linear-gradient(135deg,#cbd5e1,#94a3b8);box-shadow:none;border-color:#cbd5e1}
+.addbtn{min-height:38px;padding:8px 18px;border-radius:10px;font-size:13.5px;font-weight:800;letter-spacing:.6px;color:#fff;
+background:#0e948c;border:none;box-shadow:0 3px 8px -4px rgba(4,120,87,.5)}
+.addbtn::after{content:"+";margin-left:4px;font-size:15px;font-weight:800;color:#fde68a}
+.addbtn:disabled{background:#cbd5e1;box-shadow:none}
 .addbtn:disabled::after{content:""}
-.stepper{border-radius:13px;min-height:40px;background:linear-gradient(135deg,#14b8a6,#059669 55%,#065f46);border:1px solid rgba(255,255,255,.4);
-box-shadow:0 10px 20px -9px rgba(4,120,87,.85),0 3px 0 #04402e,inset 0 1px 0 rgba(255,255,255,.55)}
-.stepper button{min-width:38px;min-height:40px;font-size:17px;font-weight:900;color:#fff;display:flex;align-items:center;justify-content:center}
-.stepper button:active{transform:scale(.85);background:rgba(255,255,255,.18)}
-.stepper b{min-width:26px;font-size:15px;font-weight:900;color:#fef9c3}
+.stepper{border-radius:10px;min-height:38px;background:#0e948c;border:none;box-shadow:0 3px 8px -4px rgba(4,120,87,.5)}
+.stepper button{min-width:36px;min-height:38px;font-size:16px;font-weight:800;color:#fff;display:flex;align-items:center;justify-content:center}
+.stepper button:active{transform:scale(.9)}
+.stepper b{min-width:24px;font-size:14.5px;font-weight:800;color:#fff}
 
-/* Chips / category / filters */
-.chip,.fchip,.sugchip{min-height:44px;padding:10px 17px;border-radius:99px;font-weight:800;font-size:13.5px;color:#065f46;
-background:linear-gradient(135deg,#ffffff,#ecfdf5);border:1.5px solid #99f6e4;
-box-shadow:0 8px 18px -12px rgba(13,148,136,.7),inset 0 1px 0 #fff}
-.chip.on,.fchip.on{background:linear-gradient(125deg,#14b8a6,#0e948c 50%,#065f46);color:#fff;border-color:rgba(255,255,255,.4);
-box-shadow:0 12px 22px -10px rgba(5,95,70,.85),0 3px 0 #04402e,inset 0 1px 0 rgba(255,255,255,.55)}
-.chip.gold.on{background:linear-gradient(125deg,#fde68a,#e9a13b);color:#3a2703;border-color:#f59e0b;box-shadow:0 12px 22px -10px rgba(217,119,6,.8),0 3px 0 #92400e}
-.catitem{border-radius:20px}
-.catitem:active .catic{transform:scale(.92)}
-.catic{transition:transform .16s cubic-bezier(.34,1.56,.64,1);box-shadow:0 12px 22px -12px rgba(4,61,46,.55),inset 0 1px 0 rgba(255,255,255,.7)}
-.sidecat{min-height:48px;border-radius:14px;font-weight:800;padding:10px 14px}
-.sidecat.on{background:linear-gradient(125deg,#14b8a6,#065f46);color:#fff;box-shadow:0 12px 22px -12px rgba(5,95,70,.85),inset 0 1px 0 rgba(255,255,255,.5)}
-.seeall,.seeallpill{min-height:40px;padding:9px 16px;border-radius:99px;font-weight:900;color:#065f46;
-background:linear-gradient(135deg,#fef9c3,#fde68a);border:1.5px solid #f6c453;box-shadow:0 10px 20px -12px rgba(217,119,6,.75),inset 0 1px 0 #fff}
+.chip,.fchip,.sugchip{min-height:40px;padding:9px 15px;border-radius:99px;font-weight:700;font-size:13px;color:#065f46;
+background:#fff;border:1.5px solid #99f6e4;box-shadow:none}
+.chip.on,.fchip.on{background:#0e948c;color:#fff;border-color:#0e948c;box-shadow:none}
+.chip.gold.on{background:#f6c453;color:#3a2703;border-color:#f6c453;box-shadow:none}
+.chip.danger{color:#e11d48;border-color:#fecdd3}
+.catitem{border-radius:18px}
+.catitem:active .catic{transform:scale(.95)}
+.catic{transition:transform .15s ease;box-shadow:0 4px 10px -6px rgba(4,61,46,.35)}
+.sidecat{min-height:46px;border-radius:12px;font-weight:700;padding:10px 14px}
+.sidecat.on{background:#0e948c;color:#fff;box-shadow:none}
+.seeall,.seeallpill{min-height:38px;padding:8px 15px;border-radius:99px;font-weight:800;color:#065f46;
+background:#fef9c3;border:1.5px solid #f6c453;box-shadow:none}
 
-/* Header: login, icon, search */
-.loginbtn{min-height:44px;padding:10px 14px;border-radius:99px;font-weight:900;font-size:14px;color:#3a2703;
-background:linear-gradient(125deg,#fde68a,#f6c453 55%,#e9a13b);border:1px solid rgba(255,255,255,.7);
-box-shadow:0 12px 24px -10px rgba(217,119,6,.9),0 3px 0 #92400e,inset 0 1px 0 rgba(255,255,255,.85)}
-.hbtn{width:43px;height:43px;border-radius:15px;color:#fff;background:linear-gradient(145deg,rgba(255,255,255,.32),rgba(255,255,255,.10));
-border:1px solid rgba(255,255,255,.5);box-shadow:0 10px 20px -10px rgba(0,0,0,.55),inset 0 1px 0 rgba(255,255,255,.6)}
-.searchbar{border-radius:17px;box-shadow:0 14px 30px -12px rgba(0,0,0,.45),inset 0 1px 0 #fff}
-.searchbar button{min-height:44px;padding:10px 20px;border-radius:13px;font-weight:900;color:#3a2703;
-background:linear-gradient(125deg,#fde68a,#f6c453 55%,#e9a13b);box-shadow:0 10px 20px -10px rgba(217,119,6,.85),0 3px 0 #92400e,inset 0 1px 0 rgba(255,255,255,.85)}
-.sugitem{border-radius:14px}
-.sugitem:active{background:linear-gradient(135deg,#ecfdf5,#ccfbf1)}
+.loginbtn{min-height:42px;padding:9px 14px;border-radius:99px;font-weight:800;font-size:13.5px;color:#3a2703;
+background:#f6c453;border:none;box-shadow:0 3px 8px -4px rgba(217,119,6,.55)}
+.hbtn{width:42px;height:42px;border-radius:13px;color:#fff;background:rgba(255,255,255,.16);
+border:1px solid rgba(255,255,255,.4);box-shadow:none}
+.searchbar{border-radius:15px;box-shadow:0 4px 14px -8px rgba(0,0,0,.35)}
+.searchbar button{min-height:42px;padding:9px 18px;border-radius:12px;font-weight:800;color:#3a2703;
+background:#f6c453;border:none;box-shadow:none}
+.sugitem{border-radius:12px}
+.sugitem:active{background:#ecfdf5}
 
-/* Cart bar + bottom nav */
-.cartbar button{position:relative;overflow:hidden;border-radius:19px;min-height:60px;font-weight:900;
-background:linear-gradient(125deg,#042f2e,#065f46 55%,#0e948c);border:1.5px solid rgba(246,196,83,.75);
-box-shadow:0 20px 38px -14px rgba(4,47,46,.9),0 4px 0 #02201d,inset 0 1px 0 rgba(255,255,255,.4)}
-nav.bottom button{border-radius:16px;min-height:56px;font-weight:800;transition:transform .14s cubic-bezier(.34,1.56,.64,1),background .25s ease,color .2s ease}
-nav.bottom button svg{width:23px;height:23px;transition:transform .18s cubic-bezier(.34,1.56,.64,1)}
-nav.bottom button:active svg{transform:scale(1.25) translateY(-2px)}
-nav.bottom button.on{background:linear-gradient(135deg,#14b8a6,#059669 60%,#065f46);color:#fff;
-box-shadow:0 14px 26px -12px rgba(5,95,70,.9),inset 0 1px 0 rgba(255,255,255,.55)}
-.topnav button,.topnav a{border-radius:99px;font-weight:800;padding:9px 16px}
-.topnav button.on,.topnav a.on{background:linear-gradient(125deg,#14b8a6,#065f46);color:#fff;box-shadow:0 10px 20px -12px rgba(5,95,70,.85)}
+.cartbar button{border-radius:16px;min-height:56px;font-weight:800;color:#fff;
+background:linear-gradient(135deg,#065f46,#0e948c);border:none;box-shadow:0 8px 20px -10px rgba(4,47,46,.6)}
+nav.bottom button{border-radius:14px;min-height:54px;font-weight:700}
+nav.bottom button svg{width:22px;height:22px}
+nav.bottom button.on{background:#0e948c;color:#fff;box-shadow:none}
+.topnav button,.topnav a{border-radius:99px;font-weight:700;padding:9px 16px}
+.topnav button.on,.topnav a.on{background:#0e948c;color:#fff;box-shadow:none}
 
-/* UPI apps / GPS / copy / reorder / wishlist / misc */
-.appbtn{min-height:56px;border-radius:16px;font-size:15px;font-weight:900;position:relative;overflow:hidden;
-box-shadow:0 14px 26px -13px rgba(0,0,0,.65),inset 0 1px 0 rgba(255,255,255,.65)}
-.appbtn.gpay{background:linear-gradient(135deg,#ffffff,#dbeafe 60%,#bfdbfe);color:#1d4ed8;border:1.5px solid #93c5fd}
-.appbtn.phonepe{background:linear-gradient(135deg,#a78bfa,#7c3aed 55%,#4c1d95);color:#fff}
-.appbtn.paytm{background:linear-gradient(135deg,#38bdf8,#0284c7 55%,#1e3a8a);color:#fff}
-.gpsbtn{background:linear-gradient(125deg,#38bdf8,#0284c7 60%,#075985)!important;box-shadow:0 14px 28px -11px rgba(2,132,199,.85),0 4px 0 #0c4a6e,inset 0 1px 0 rgba(255,255,255,.6)!important}
-.copybtn{background:linear-gradient(125deg,#c4b5fd,#8b5cf6 60%,#6d28d9)!important;color:#fff!important;border-color:rgba(255,255,255,.45)!important;
-box-shadow:0 14px 28px -11px rgba(109,40,217,.8),0 4px 0 #4c1d95,inset 0 1px 0 rgba(255,255,255,.6)!important}
-.reorderbtn{min-height:50px;border-radius:15px;padding:12px 20px;font-weight:900;color:#fff;
-background:linear-gradient(125deg,#2dd4bf,#0e948c 55%,#065f46);border:1px solid rgba(255,255,255,.4);
-box-shadow:0 14px 26px -11px rgba(5,95,70,.85),0 3px 0 #04402e,inset 0 1px 0 rgba(255,255,255,.55)}
-.heart,.heart2{width:38px;height:38px;border-radius:99px;background:linear-gradient(145deg,#ffffff,#ffe4e6);border:1px solid #fecdd3;
-box-shadow:0 10px 20px -10px rgba(190,18,60,.55),inset 0 1px 0 #fff;color:#e11d48}
-.heart:active,.heart2:active{transform:scale(.82)}
-.heart.on,.heart2.on{background:linear-gradient(145deg,#fb7185,#e11d48);color:#fff}
+.appbtn{min-height:52px;border-radius:14px;font-size:15px;font-weight:800;box-shadow:0 3px 10px -6px rgba(0,0,0,.4)}
+.appbtn.gpay{background:#fff;color:#1d4ed8;border:1.5px solid #93c5fd}
+.appbtn.phonepe{background:#5f259f;color:#fff;border:none}
+.appbtn.paytm{background:#0284c7;color:#fff;border:none}
+.gpsbtn{background:#0284c7!important;box-shadow:0 3px 10px -6px rgba(2,132,199,.55)!important}
+.copybtn{background:#7c3aed!important;color:#fff!important;border:none!important;box-shadow:0 3px 10px -6px rgba(109,40,217,.55)!important}
+.reorderbtn{min-height:48px;border-radius:13px;padding:11px 18px;font-weight:800;color:#fff;
+background:#0e948c;border:none;box-shadow:0 3px 10px -6px rgba(4,120,87,.5)}
+.heart,.heart2{width:36px;height:36px;border-radius:99px;background:#fff;border:1px solid #fecdd3;
+box-shadow:0 2px 8px -4px rgba(190,18,60,.4);color:#e11d48}
+.heart.on,.heart2.on{background:#e11d48;color:#fff}
 .heart.on svg,.heart2.on svg{fill:#fff}
-.backbtn,.close{width:44px;height:44px;border-radius:15px;color:#065f46;background:linear-gradient(145deg,#ffffff,#ccfbf1);
-border:1.5px solid #99f6e4;box-shadow:0 10px 20px -12px rgba(13,148,136,.7),inset 0 1px 0 #fff}
-.dots button{height:9px;border-radius:99px;box-shadow:0 2px 8px rgba(0,0,0,.35)}
-.dots button.on{background:linear-gradient(90deg,#fde68a,#e9a13b);width:26px}
-/* Admin + any remaining plain buttons inside panels */
-.adminwrap button,.admin button,.panel button,.sheet button,.modal button{border-radius:13px;font-weight:800}
-@media(prefers-reduced-motion:reduce){.bigbtn::after{animation:none;display:none}button,a.appbtn{transition:none}}
+.backbtn,.close{width:42px;height:42px;border-radius:13px;color:#065f46;background:#fff;
+border:1.5px solid #99f6e4;box-shadow:none}
+.dots button{height:8px;border-radius:99px;box-shadow:none}
+.dots button.on{background:#f6c453;width:24px}
+.adminwrap button,.admin button,.panel button,.sheet button,.modal button{border-radius:12px;font-weight:700}
+@media(prefers-reduced-motion:reduce){button,a.appbtn{transition:none}}
 </style>
 </head>
 
@@ -1890,14 +1861,19 @@ const store = {
 let CATS = [], ALL_CATS = [], PRODUCTS = [], ALL_PRODUCTS = [], S = {}, byId = {}, catById = {};
 const emptyAdminData = () => ({prodEdits:{}, prodAdded:[], prodDeleted:[], catEdits:{}, catAdded:[], settings:{}});
 function adminData(){ const d = store.get("adminData", emptyAdminData()); return {...emptyAdminData(), ...(d||{})}; }
-function saveAdminData(d){ const ok = store.set("adminData", d); if (ok) rebuildCatalog(); return ok; }
+function saveAdminData(d){ const ok = store.set("adminData", d); if (ok){ rebuildCatalog(); try{ syncAdminProducts(d); }catch(e){} } return ok; }
+let remoteProdOverrides = store.get("remoteProducts", {}) || {};
 function rebuildCatalog(){
   const d = adminData();
   ALL_CATS = [...DATA.categories.map(c=>({...c, ...(d.catEdits[c.id]||{})})), ...d.catAdded];
   CATS = ALL_CATS.filter(c=>!c.hidden);
   catById = {}; ALL_CATS.forEach(c=>catById[c.id]=c);
   const del = new Set(d.prodDeleted);
-  ALL_PRODUCTS = [...DATA.products.filter(p=>!del.has(p.id)).map(p=>({active:true, ...p, ...(d.prodEdits[p.id]||{})})),
+  Object.entries(remoteProdOverrides).forEach(([id,p])=>{ if (p && p.deleted) del.add(+id); });
+  const localAddedIds = new Set(d.prodAdded.map(p=>p.id));
+  const remoteAdded = Object.values(remoteProdOverrides).filter(p=>p && !p.deleted && p.id && !DATA.products.some(x=>x.id===p.id) && !localAddedIds.has(p.id));
+  ALL_PRODUCTS = [...DATA.products.filter(p=>!del.has(p.id)).map(p=>({active:true, ...p, ...(remoteProdOverrides[p.id]||{}), ...(d.prodEdits[p.id]||{})})),
+                  ...remoteAdded.filter(p=>!del.has(p.id)).map(p=>({active:true, ...p})),
                   ...d.prodAdded.filter(p=>!del.has(p.id)).map(p=>({active:true, ...p}))];
   PRODUCTS = ALL_PRODUCTS.filter(p=>p.active!==false && !(catById[p.cat] && catById[p.cat].hidden));
   byId = {}; ALL_PRODUCTS.forEach(p=>byId[p.id]=p);
@@ -1971,7 +1947,77 @@ const deliveryFee = sub => { if (isTestOnlyCart()) return 0; const normal = sub 
 function saveCart(){ store.set("cart", cart); renderBadges(); }
 function saveWish(){ store.set("wish", wish); renderBadges(); }
 /* customer phone login (no OTP): session in cmart_customer; Supabase sync plugs into window.CMART_DB */
-window.CMART_DB = window.CMART_DB || {};
+/* Supabase free database (anon public key + RLS; orders/customers/product edits sync, localStorage fallback) */
+const SB_URL = "https://zujioihuhocukthfumdw.supabase.co";
+const SB_ANON = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Inp1amlvaWh1aG9jdWt0aGZ1bWR3Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTgxMDU3OTUsImV4cCI6MjExMzY4MTc5NX0.6ixD6goa5hT0eTXg-FGajmmFY-rx-ysdMwTFL5HI3S0";
+let remoteOrders = [], remoteOrdersLoading = false;
+function sbFetch(path, opts){
+  opts = opts || {};
+  const ctrl = window.AbortController ? new AbortController() : null;
+  const timer = ctrl ? setTimeout(()=>ctrl.abort(), 15000) : null;
+  return fetch(SB_URL + "/rest/v1/" + path, {...opts, signal: ctrl ? ctrl.signal : undefined,
+    headers:{apikey:SB_ANON, Authorization:"Bearer " + SB_ANON, "Content-Type":"application/json", ...(opts.headers||{})}})
+    .finally(()=>{ if (timer) clearTimeout(timer); });
+}
+function sbUpsert(table, row){
+  return sbFetch(table, {method:"POST", headers:{Prefer:"resolution=merge-duplicates,return=minimal"}, body:JSON.stringify(row)})
+    .then(r=>r.ok).catch(()=>false);
+}
+window.CMART_DB = {
+  saveCustomer(c){
+    if (!c || !/^[6-9]\d{9}$/.test(c.phone||"")) return Promise.resolve(false);
+    const data = {...c}; Object.keys(data).forEach(k=>{ if (data[k]===undefined) delete data[k]; });
+    return sbUpsert("customers", {phone:c.phone, data});
+  },
+  saveOrder(o){
+    if (!o || !o.code) return Promise.resolve(false);
+    return sbUpsert("orders", {id:o.code, phone:o.phone||null, data:o});
+  },
+  saveProduct(p){
+    if (!p || !p.id) return Promise.resolve(false);
+    return sbUpsert("products", {id:p.id, data:p});
+  }
+};
+function syncAdminProducts(d){
+  const rows = [];
+  Object.keys(d.prodEdits||{}).forEach(id=>{ const p = byId[id]; if (p) rows.push({id:p.id, data:p}); });
+  (d.prodAdded||[]).forEach(p=>{ if (p && p.id) rows.push({id:p.id, data:byId[p.id]||p}); });
+  (d.prodDeleted||[]).forEach(id=>rows.push({id:+id, data:{id:+id, deleted:true}}));
+  if (!rows.length) return Promise.resolve(false);
+  rows.forEach(r=>{ remoteProdOverrides[r.id] = r.data; });
+  store.set("remoteProducts", remoteProdOverrides);
+  return sbUpsert("products", rows);
+}
+function loadRemoteProducts(){
+  return sbFetch("products?select=id,data").then(r=>r.ok ? r.json() : []).then(rows=>{
+    if (!Array.isArray(rows)) return false;
+    const map = {}; rows.forEach(r=>{ if (r && r.data) map[r.id] = r.data; });
+    remoteProdOverrides = map; store.set("remoteProducts", map); rebuildCatalog();
+    return true;
+  }).catch(()=>false);
+}
+function mergedOrders(){
+  const map = {};
+  store.get("orders", []).forEach(o=>{ if (o && o.code) map[o.code] = o; });
+  remoteOrders.forEach(o=>{ if (o && o.code) map[o.code] = {...(map[o.code]||{}), ...o}; });
+  return Object.values(map).sort((a,b)=>String(b.placedAt||"").localeCompare(String(a.placedAt||"")));
+}
+function loadRemoteOrders(){
+  if (remoteOrdersLoading) return Promise.resolve(false);
+  remoteOrdersLoading = true;
+  return sbFetch("orders?select=id,phone,data&order=created_at.desc&limit=200")
+    .then(r=>r.ok ? r.json() : [])
+    .then(rows=>{ remoteOrders = (rows||[]).map(r=>r.data).filter(Boolean); return true; })
+    .catch(()=>false)
+    .finally(()=>{ remoteOrdersLoading = false; });
+}
+function syncOrderStatus(order){
+  const orders = store.get("orders", []);
+  const i = orders.findIndex(x=>x.code===order.code);
+  if (i>=0) orders[i] = order; else orders.unshift(order);
+  store.set("orders", orders);
+  try { window.CMART_DB.saveOrder(order); } catch(e){}
+}
 function customerSession(){ const c = store.get("customer", null); return (c && c.loggedIn && /^[6-9]\d{9}$/.test(c.phone||"")) ? c : null; }
 function saveCustomer(c){
   const prev = store.get("customer", {}) || {};
@@ -2968,10 +3014,10 @@ function adminTabsHTML(){
   return '<div class="chips admintabs">' + ADMIN_TABS.map(([v,l])=>'<button class="chip' + (adminTab===v?" on":"") + '" data-admintab="' + v + '">' + l + "</button>").join("") + "</div>";
 }
 function adminNoteHTML(){
-  return '<div class="notice amber">' + ic("info") + "<div>Admin edits save <b>on this device</b> until the database is connected. Use Export in Settings to move edits to another phone.</div></div>";
+  return '<div class="notice amber">' + ic("info") + "<div>Admin product edits and orders save to the <b>free Supabase database</b> and on this device as backup. Categories/settings stay on this device — use Export in Settings to move those.</div></div>";
 }
 function adminDashboardHTML(){
-  const orders = store.get("orders", []);
+  const orders = mergedOrders();
   const today = new Date().toDateString();
   const todays = orders.filter(o=>new Date(o.placedAt).toDateString()===today);
   const hidden = ALL_PRODUCTS.filter(p=>p.active===false).length;
@@ -3056,13 +3102,13 @@ function adminCategoriesHTML(){
   return h;
 }
 function adminOrdersHTML(){
-  const orders = store.get("orders", []);
-  let h = '<div class="panel"><h3>' + ic("package") + "Orders on this device (" + orders.length + ")</h3>";
-  if (!orders.length) h += '<div class="empty">' + ic("package") + "<b>No orders yet</b>Orders placed on this phone will appear here. Customers also send orders on WhatsApp.</div>";
-  h += orders.map((o,i)=>'<div class="adminorder"><b>' + o.code + "</b> · " + inr(o.total) + " · " + esc(o.paymentStatus||"Payment to verify")
+  const orders = mergedOrders();
+  let h = '<div class="panel"><h3>' + ic("package") + "Orders (" + orders.length + ")</h3>";
+  if (!orders.length) h += '<div class="empty">' + ic("package") + "<b>No orders yet</b>Customer orders from the database will appear here. Customers also send orders on WhatsApp.</div>";
+  h += orders.map((o)=>'<div class="adminorder"><b>' + o.code + "</b> · " + inr(o.total) + " · " + esc(o.paymentStatus||"Payment to verify")
     + "<br>" + esc(o.name) + " · " + esc(o.phone) + "<br>" + esc(o.address) + ", " + esc(o.area) + " — " + esc(o.pincode)
     + "<br>" + o.items.map(it=>esc(it.name)+" ×"+it.qty).join(", ")
-    + '<br><label class="note">Status </label><select data-status="' + i + '">' + STATUSES.map((s,j)=>'<option value="' + j + '"' + (o.status===j?" selected":"") + ">" + s + "</option>").join("") + "</select>"
+    + '<br><label class="note">Status </label><select data-status="' + esc(o.code) + '">' + STATUSES.map((s,j)=>'<option value="' + j + '"' + (o.status===j?" selected":"") + ">" + s + "</option>").join("") + "</select>"
     + ' <a class="chip on" style="text-decoration:none" href="' + waCustomerLink(o) + '" target="_blank" rel="noopener">' + ic("msg") + "WhatsApp customer</a></div>").join("");
   return h + "</div>";
 }
@@ -3096,7 +3142,7 @@ function adminHTML(){
     h += '<form id="pinForm"><div class="panel"><h3>' + ic("lock") + (pin ? "Enter Admin PIN" : "Create Admin PIN") + "</h3>"
       + '<div class="field"><label>' + (pin ? "PIN" : "Set a 6–8 digit PIN for the shop") + '</label><input name="pin" inputmode="numeric" maxlength="8" placeholder="6–8 digits" required></div>'
       + '<button class="bigbtn" type="submit">' + (pin ? "Unlock" : "Create PIN & open") + "</button>"
-      + '<p class="note" style="margin-bottom:0">After unlocking you can add/edit products, categories, prices, shop settings and order status. Edits save on this device until the database is connected.</p></div></form></div>';
+      + '<p class="note" style="margin-bottom:0">After unlocking you can add/edit products, categories, prices, shop settings and order status. Product edits and orders sync to the free database; this device keeps a backup copy.</p></div></form></div>';
     return h;
   }
   h += '<div class="adminlayout">' + adminTabsHTML() + '<div class="adminmain">' + adminNoteHTML();
@@ -3246,7 +3292,7 @@ function render(){
     } else { main.innerHTML = checkoutHTML(); bindCheckout(); }
   }
   else if (view.name==="confirm"){ main.innerHTML = confirmHTML(view.order, view.waOpened); const wb=$("#waSendBtn"); if (wb) wb.addEventListener("click", (ev)=>{
-    const markPaid = ()=>{ try{localStorage.removeItem("cmart_pending_wa");}catch(e){} if (pendingWa) pendingWa.sent=true; const os=store.get("orders",[]); const oo=os.find(x=>x.code===view.order.code); if (oo && oo.paymentStatus==="Payment pending"){ oo.paymentStatus="Payment to verify"; store.set("orders",os); view.order.paymentStatus="Payment to verify"; } };
+    const markPaid = ()=>{ try{localStorage.removeItem("cmart_pending_wa");}catch(e){} if (pendingWa) pendingWa.sent=true; const os=store.get("orders",[]); const oo=os.find(x=>x.code===view.order.code); if (oo && oo.paymentStatus==="Payment pending"){ oo.paymentStatus="Payment to verify"; store.set("orders",os); view.order.paymentStatus="Payment to verify"; try{window.CMART_DB.saveOrder(oo);}catch(e){} } };
     if (view.waOpened==="waiting"){
       ev.preventDefault(); markPaid(); showPaySuccess(view.order); wb.textContent = "Sending order to shop…";
       notifyShop(view.order).then(auto=>{
@@ -3353,7 +3399,7 @@ function openWhatsAppForOrder(order){
       try { localStorage.removeItem("cmart_pending_wa"); } catch(e){}
       const orders = store.get("orders", []);
       const o = orders.find(x=>x.code===order.code);
-      if (o && o.paymentStatus === "Payment pending"){ o.paymentStatus = "Payment to verify"; store.set("orders", orders); }
+      if (o && o.paymentStatus === "Payment pending"){ o.paymentStatus = "Payment to verify"; store.set("orders", orders); try{window.CMART_DB.saveOrder(o);}catch(e){} }
       toast("Order sent to shop automatically");
       if (view && view.name === "confirm") go({name:"confirm", order, waOpened:"auto"}, true);
       return;
@@ -3370,7 +3416,7 @@ function openWhatsAppWindow(order){
     try { localStorage.removeItem("cmart_pending_wa"); } catch(e){}
     const orders = store.get("orders", []);
     const o = orders.find(x=>x.code===order.code);
-    if (o && o.paymentStatus === "Payment pending"){ o.paymentStatus = "Payment to verify"; store.set("orders", orders); }
+    if (o && o.paymentStatus === "Payment pending"){ o.paymentStatus = "Payment to verify"; store.set("orders", orders); try{window.CMART_DB.saveOrder(o);}catch(e){} }
     toast("Payment done — order sent direct to WhatsApp");
     if (view && view.name === "confirm") go({name:"confirm", order, waOpened:true}, true);
   }
@@ -3451,14 +3497,15 @@ function bindAdmin(){
     const pin = (new FormData(form).get("pin")||"").trim();
     if (!/^\d{6,8}$/.test(pin)) { toast("PIN must be 6–8 digits"); return; }
     const saved = store.get("adminPin", null);
-    if (!saved){ store.set("adminPin", pin); adminUnlocked = true; toast("Admin PIN created"); render(); }
-    else if (pin === saved){ adminUnlocked = true; render(); }
+    if (!saved){ store.set("adminPin", pin); adminUnlocked = true; toast("Admin PIN created"); render(); loadRemoteOrders().then(()=>{ if (adminUnlocked && view.name==="admin") render(); }); }
+    else if (pin === saved){ adminUnlocked = true; render(); loadRemoteOrders().then(()=>{ if (adminUnlocked && view.name==="admin") render(); }); }
     else toast("Wrong PIN");
   });
   const lock = $("#adminLock");
   if (lock) lock.addEventListener("click", ()=>{ adminUnlocked = false; render(); });
   document.querySelectorAll("[data-admintab]").forEach(b=>b.addEventListener("click", ()=>{
     adminTab = b.dataset.admintab;
+    if (adminTab==="orders" || adminTab==="dashboard") loadRemoteOrders().then(()=>{ if (adminUnlocked && view.name==="admin") render(); });
     if (adminTab==="add" && editingId!=="new" && !byId[editingId]) editingId = "new";
     if (adminTab==="add" && b.textContent.trim().startsWith("Add")){ editingId = "new"; pendingImg = undefined; }
     render();
@@ -3562,9 +3609,10 @@ function bindAdmin(){
   });
   /* orders */
   document.querySelectorAll("[data-status]").forEach(sel=>sel.addEventListener("change", ()=>{
-    const orders = store.get("orders", []);
-    orders[+sel.dataset.status].status = +sel.value;
-    store.set("orders", orders); toast("Order status updated");
+    const order = mergedOrders().find(o=>o.code===sel.dataset.status);
+    if (!order) return;
+    order.status = +sel.value;
+    syncOrderStatus(order); toast("Order status updated");
   }));
   /* settings */
   const sf = $("#settingsForm");
@@ -3637,7 +3685,7 @@ function bindAdminRows(){
   });
   document.querySelectorAll("[data-admindelete]").forEach(b=>b.onclick = ()=>{
     const id = +b.dataset.admindelete, p = byId[id]; if (!p) return;
-    if (!confirm("Delete " + p.name + "? This removes it from the website on this device.")) return;
+    if (!confirm("Delete " + p.name + "? This removes it from the website for all customers.")) return;
     const d = adminData();
     d.prodAdded = d.prodAdded.filter(x=>x.id!==id);
     if (DATA.products.some(x=>x.id===id) && !d.prodDeleted.includes(id)) d.prodDeleted.push(id);
@@ -3756,7 +3804,8 @@ $("#chatForm").addEventListener("submit", e=>{
 document.querySelectorAll("#quickChips .chip").forEach(c=>c.addEventListener("click", ()=>askAssistant(c.dataset.q)));
 let lastOpenState = storeState().open;
 setInterval(()=>{ renderHeader(); const o = storeState().open; if (o !== lastOpenState){ lastOpenState = o; if (view.name==="home") render(); } }, 60000);
-window.CMART = {searchProducts, renderSuggest, closeSuggest, upiPayload, dynamicQrHTML, waLink, orderMessage, notifyShop, QREnc, assistantReply, checkPincode, storeState, cartSubtotal, deliveryFee, placeOrder, addToCart, PRODUCTS, CATS, adminData, saveAdminData, rebuildCatalog, waCustomerLink, getProducts:()=>PRODUCTS, getAllProducts:()=>ALL_PRODUCTS, getCats:()=>CATS, getSettings:()=>S, customerSession, saveCustomer, openLogin, useMyLocation, haversineKm, mapsLink, savedLocation, gpsStatusHTML};
+loadRemoteProducts().then(ok=>{ if (ok && (view.name==="home" || view.name==="list" || view.name==="cats")) render(); });
+window.CMART = {searchProducts, renderSuggest, closeSuggest, upiPayload, dynamicQrHTML, waLink, orderMessage, notifyShop, QREnc, assistantReply, checkPincode, storeState, cartSubtotal, deliveryFee, placeOrder, addToCart, PRODUCTS, CATS, adminData, saveAdminData, rebuildCatalog, waCustomerLink, getProducts:()=>PRODUCTS, getAllProducts:()=>ALL_PRODUCTS, getCats:()=>CATS, getSettings:()=>S, customerSession, saveCustomer, openLogin, useMyLocation, haversineKm, mapsLink, savedLocation, gpsStatusHTML, mergedOrders, loadRemoteOrders, loadRemoteProducts};
 render();
 </script>
 
