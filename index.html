@@ -1456,19 +1456,26 @@ nav.bottom button.on{background:linear-gradient(180deg,#d9fbf2,#bdf3e6);color:#0
 main{padding-bottom:calc(118px + env(safe-area-inset-bottom))}
 @supports not ((backdrop-filter:blur(1px)) or (-webkit-backdrop-filter:blur(1px))){header{background:#063b42}.infocard,nav.bottom{background:#fff}}
 </style>
-<style id="sticky-search">
-/* sticky-search: search only stays pinned on top while scrolling (2026-12-24) */
+<style id="sticky-top">
+/* sticky-top: logo + Raichur city limits row + search all pinned while scrolling (2026-12-24) */
 html,body{overflow-x:clip}
-header{position:static}
-.searchstick{position:sticky;top:0;z-index:60;padding:calc(9px + env(safe-area-inset-top)) 0 11px;background:linear-gradient(135deg,rgba(3,32,38,.94),rgba(6,59,66,.92) 55%,rgba(9,94,92,.9));backdrop-filter:blur(16px) saturate(1.45);-webkit-backdrop-filter:blur(16px) saturate(1.45);border-bottom:1px solid rgba(233,188,69,.45);box-shadow:0 16px 34px -16px rgba(3,32,38,.65);transform:translateZ(0)}
+.topstick{position:sticky;top:0;z-index:60;transform:translateZ(0)}
+.topstick header{position:static;border-bottom:none;box-shadow:none}
+.topstick .hrow{padding-top:calc(7px + env(safe-area-inset-top));padding-bottom:2px}
+.topstick .logopill{padding:4px 9px;border-radius:12px}
+.topstick .logopill img{height:30px}
+.topstick .hbtn{width:40px;height:40px}
+.searchstick{position:static;padding:7px 0 10px;background:linear-gradient(135deg,rgba(3,32,38,.94),rgba(6,59,66,.92) 55%,rgba(9,94,92,.9));backdrop-filter:blur(16px) saturate(1.45);-webkit-backdrop-filter:blur(16px) saturate(1.45);border-bottom:1px solid rgba(233,188,69,.45);box-shadow:0 16px 34px -16px rgba(3,32,38,.65)}
 .searchstick .searchbar{margin:0;position:relative}
 .searchstick .suggest{z-index:90}
-html{scroll-padding-top:92px}
-section,.sec,.deals{scroll-margin-top:92px}
+html{scroll-padding-top:150px}
+section,.sec,.deals{scroll-margin-top:150px}
 @media(min-width:1024px){
  .searchstick .searchbar{max-width:760px;margin:0 auto}
- html{scroll-padding-top:96px}
- section,.sec,.deals{scroll-margin-top:96px}
+ .topstick .logopill img{height:38px}
+ .topstick .hbtn{width:44px;height:44px}
+ html{scroll-padding-top:196px}
+ section,.sec,.deals{scroll-margin-top:196px}
 }
 @supports not ((backdrop-filter:blur(1px)) or (-webkit-backdrop-filter:blur(1px))){.searchstick{background:#063b42}}
 </style>
@@ -1516,6 +1523,7 @@ el.addEventListener('click',hide);el.addEventListener('touchstart',hide,{passive
 })();
 </script>
 <div class="col" id="col">
+<div class="topstick">
 <header>
  <div class="wrap">
   <div class="hrow">
@@ -1545,6 +1553,7 @@ el.addEventListener('click',hide);el.addEventListener('touchstart',hide,{passive
    <div class="suggest" id="searchSuggest" role="listbox" hidden></div>
   </form>
 </div></div>
+</div>
 <main id="main"></main>
 <footer id="footer"></footer>
 </div>
