@@ -1065,6 +1065,54 @@ footer{background:rgba(4,45,13,.94);backdrop-filter:blur(14px);-webkit-backdrop-
 }
 @media(max-width:640px){.col{background:radial-gradient(420px 300px at 92% -40px,rgba(126,211,33,.20),transparent 62%),linear-gradient(180deg,#eef6ea,#e6f1e1 320px,#eef5ea 820px,#e8f2e3)}}
 </style>
+<style id="ultra-scroll">
+/* ===== Ultra-smooth scrolling (2026-12-24, Darshan) =====
+   Momentum + snap rails, GPU sticky glass, less blur repaint. */
+html{scroll-behavior:smooth;scroll-padding-top:158px;scrollbar-width:thin;scrollbar-color:rgba(10,122,30,.45) transparent}
+body{-webkit-tap-highlight-color:transparent}
+button,a,input,select,textarea{touch-action:manipulation}
+section,.sec,.deals{scroll-margin-top:158px}
+@media(min-width:1024px){html{scroll-padding-top:172px}section,.sec,.deals{scroll-margin-top:172px}}
+/* horizontal rails: momentum, proximity snap (never traps), no scroll chaining */
+.rail,.catstrip,.chips,.filterrow{-webkit-overflow-scrolling:touch;scroll-snap-type:x proximity;overscroll-behavior-x:contain;scroll-padding-inline:14px;scroll-behavior:smooth;scrollbar-width:none}
+.rail::-webkit-scrollbar,.catstrip::-webkit-scrollbar,.chips::-webkit-scrollbar,.filterrow::-webkit-scrollbar{display:none}
+.rail>.card,.catstrip>.catitem,.chips>*,.filterrow>*{scroll-snap-align:start;scroll-snap-stop:normal}
+/* banner carousel: GPU track, vertical page scroll passes through */
+.banner{touch-action:pan-y;overscroll-behavior-x:contain}
+.btrack{will-change:transform;backface-visibility:hidden;transition:transform .55s cubic-bezier(.22,.8,.3,1)}
+/* independent smooth columns + overlays */
+.listside{-webkit-overflow-scrolling:touch;overscroll-behavior:contain;scroll-behavior:smooth;scrollbar-width:none}
+.listside::-webkit-scrollbar{display:none}
+.suggest,.sheet{-webkit-overflow-scrolling:touch;overscroll-behavior:contain;scroll-behavior:smooth}
+.sheet{will-change:transform}
+#chatLog{-webkit-overflow-scrolling:touch;overscroll-behavior:contain}
+/* sticky/fixed glass on its own layer; lighter blur = less repaint jank, same look */
+header{transform:translateZ(0);backface-visibility:hidden;backdrop-filter:blur(12px) saturate(1.25);-webkit-backdrop-filter:blur(12px) saturate(1.25)}
+nav.bottom{transform:translate3d(-50%,0,0);backface-visibility:hidden;backdrop-filter:blur(12px) saturate(1.25);-webkit-backdrop-filter:blur(12px) saturate(1.25)}
+.cartbar{backface-visibility:hidden}
+.cartbar button{backdrop-filter:blur(10px) saturate(1.2);-webkit-backdrop-filter:blur(10px) saturate(1.2)}
+.pdbar{backdrop-filter:blur(10px) saturate(1.2);-webkit-backdrop-filter:blur(10px) saturate(1.2)}
+.infocard,.panel,.deals,.trust .tc,.qrbox,.sheet,.suggest,.adminprod,.admincat,.adminorder{backdrop-filter:blur(10px) saturate(1.15);-webkit-backdrop-filter:blur(10px) saturate(1.15)}
+.listside{backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px)}
+footer{backdrop-filter:none;-webkit-backdrop-filter:none}
+/* skip rendering far below-fold blocks until near viewport */
+footer,.trust{content-visibility:auto;contain-intrinsic-size:auto 360px}
+/* images: no layout shift, async decode handled in markup */
+img{user-select:none;-webkit-user-drag:none}
+/* subtle desktop scrollbar */
+@media(min-width:1024px){
+ ::-webkit-scrollbar{width:10px;height:10px}
+ ::-webkit-scrollbar-track{background:transparent}
+ ::-webkit-scrollbar-thumb{background:rgba(10,122,30,.40);border-radius:99px;border:2px solid transparent;background-clip:padding-box}
+ ::-webkit-scrollbar-thumb:hover{background:rgba(10,122,30,.60);border:2px solid transparent;background-clip:padding-box}
+ .rail,.catstrip{cursor:grab}
+}
+@media(prefers-reduced-motion:reduce){
+ html{scroll-behavior:auto}
+ .rail,.catstrip,.chips,.filterrow,.listside,.suggest,.sheet{scroll-behavior:auto}
+ .btrack{transition:none}
+}
+</style>
 </head>
 <body>
 <div class="col" id="col">
@@ -1261,7 +1309,7 @@ function tileHTML(p, big){
   return '<div class="tile" style="background:linear-gradient(150deg,' + bg + ',#ffffff)">' + ic(CAT_ICON[p.cat]||"basket") + (big ? "" : '<span class="init">' + esc(p.name.charAt(0)) + "</span>") + "</div>";
 }
 function imgHTML(p, big){
-  return p.img ? '<img src="' + p.img + '" alt="' + esc(p.name) + '" loading="lazy">' : tileHTML(p, big);
+  return p.img ? '<img src="' + p.img + '" alt="' + esc(p.name) + '" loading="lazy" decoding="async">' : tileHTML(p, big);
 }
 function addControl(p){
   const q = cart[p.id] || 0;
@@ -1286,7 +1334,7 @@ function cardHTML(p){
     + "</article>";
 }
 function seeAllHTML(items, attrs){
-  const thumbs = items.filter(x=>x.img).slice(0,3).map(x=>'<img src="' + x.img + '" alt="" loading="lazy">').join("");
+  const thumbs = items.filter(x=>x.img).slice(0,3).map(x=>'<img src="' + x.img + '" alt="" loading="lazy" decoding="async">').join("");
   return '<button class="seeallpill" ' + attrs + '><span class="sapthumbs">' + thumbs + '</span>See all products ' + ic("right") + "</button>";
 }
 function railHTML(items){ return '<div class="rail">' + items.map(cardHTML).join("") + "</div>"; }
@@ -1294,7 +1342,7 @@ const CAT_PHOTO = {1:1015, 6:1011, 7:1058, 8:1001, 9:1016, 10:1055};
 function catTileHTML(c){
   const count = PRODUCTS.filter(p=>p.cat===c.id).length;
   const rep = PRODUCTS.find(p=>p.id===CAT_PHOTO[c.id]);
-  const inner = (rep && rep.img) ? '<img src="' + rep.img + '" alt="' + esc(c.name) + '" loading="lazy">' : ic(CAT_ICON[c.id]||"basket");
+  const inner = (rep && rep.img) ? '<img src="' + rep.img + '" alt="' + esc(c.name) + '" loading="lazy" decoding="async">' : ic(CAT_ICON[c.id]||"basket");
   return '<button class="catitem" data-cat="' + c.id + '"><span class="catic" style="background:linear-gradient(150deg,' + c.color + ',#ffffff)">' + inner + "</span><span>" + esc(c.name) + (count===0 ? "<br><small style='color:var(--mut);font-weight:600'>Coming soon</small>" : "") + "</span></button>";
 }
 const BANNERS = [
@@ -1315,7 +1363,7 @@ function homeHTML(){
     + '<div class="it">' + ic("phone") + '<div><b><a href="tel:+91' + S.phone + '">' + S.phone + "</a></b>Call the store</div></div>"
     + "</div>";
   h += '<div class="banner" id="banner"><div class="btrack" id="btrack">'
-    + BANNERS.map(b=>{const bp=PRODUCTS.find(p=>p.id===b.img);const bh=b.cls==="b2"?"FREE delivery "+inr(S.freeAbove)+"+":b.h;const bpTxt=b.cls==="b2"?"Below "+inr(S.freeAbove)+", delivery fee is "+inr(S.deliveryFee)+". Delivery "+S.deliveryText+" in Raichur city limits.":b.p;return '<button class="bslide ' + b.cls + '" data-banner="' + b.act + '"><span class="deco"></span><span class="deco2"></span>' + (bp&&bp.img?'<img class="bimg" src="'+bp.img+'" alt="" loading="lazy">':"") + '<span class="tag">' + b.tag + "</span><h2>" + bh + "</h2><p>" + bpTxt + '</p><span class="cta">' + b.cta + " " + ic("right") + "</span></button>";}).join("")
+    + BANNERS.map(b=>{const bp=PRODUCTS.find(p=>p.id===b.img);const bh=b.cls==="b2"?"FREE delivery "+inr(S.freeAbove)+"+":b.h;const bpTxt=b.cls==="b2"?"Below "+inr(S.freeAbove)+", delivery fee is "+inr(S.deliveryFee)+". Delivery "+S.deliveryText+" in Raichur city limits.":b.p;return '<button class="bslide ' + b.cls + '" data-banner="' + b.act + '"><span class="deco"></span><span class="deco2"></span>' + (bp&&bp.img?'<img class="bimg" src="'+bp.img+'" alt="" loading="lazy" decoding="async">':"") + '<span class="tag">' + b.tag + "</span><h2>" + bh + "</h2><p>" + bpTxt + '</p><span class="cta">' + b.cta + " " + ic("right") + "</span></button>";}).join("")
     + '</div><div class="dots" id="bdots">' + BANNERS.map((_,i)=>'<button data-dot="' + i + '" aria-label="Banner ' + (i+1) + '"></button>').join("") + "</div></div>";
   h += '<div class="sec"><div class="sechead"><h2>Shop by category</h2></div><div class="catstrip">'
     + CATS.map(catTileHTML).join("") + "</div></div>";
@@ -1478,7 +1526,7 @@ function renderSuggest(){
         + results.map(({p},i)=>{
             const off = offPct(p), cat = catById[p.cat] ? catById[p.cat].name : "";
             return '<button type="button" class="sugitem" role="option" data-sug="' + p.id + '" data-sugidx="' + i + '">'
-              + '<span class="sugthumb">' + (p.img ? '<img src="' + p.img + '" alt="" loading="lazy">' : ic(CAT_ICON[p.cat]||"basket")) + "</span>"
+              + '<span class="sugthumb">' + (p.img ? '<img src="' + p.img + '" alt="" loading="lazy" decoding="async">' : ic(CAT_ICON[p.cat]||"basket")) + "</span>"
               + '<span class="sugmid"><span class="sugname">' + highlightName(p.name, q) + "</span>"
               + '<span class="sugsub">' + esc(p.variant||"") + (cat ? " · " + esc(cat) : "") + "</span></span>"
               + '<span class="sugprice"><b>' + inr(p.price) + "</b>"
@@ -1535,7 +1583,7 @@ function listHTML(){
   let h = '<div class="wrap"><div class="listhead"><button class="backbtn" data-act="home" aria-label="Back">' + ic("left") + "</button>"
     + "<div><h2>" + esc(title) + '</h2><div class="cnt">' + items.length + (items.length===1?" product":" products") + " · Delivery 11 am–7 pm</div></div></div>";
   h += '<div class="listlayout"><aside class="listside"><div class="sidehead">Categories</div><div class="sidecats">'
-    + CATS.map(c=>{const rep=PRODUCTS.find(p=>p.id===CAT_PHOTO[c.id]);const inner=(rep&&rep.img)?'<img src="'+rep.img+'" alt="" loading="lazy">':ic(CAT_ICON[c.id]||"basket");
+    + CATS.map(c=>{const rep=PRODUCTS.find(p=>p.id===CAT_PHOTO[c.id]);const inner=(rep&&rep.img)?'<img src="'+rep.img+'" alt="" loading="lazy" decoding="async">':ic(CAT_ICON[c.id]||"basket");
       return '<button class="sidecat' + (view.kind==="cat"&&view.catId===c.id?" on":"") + '" data-cat="' + c.id + '"><span class="sidecatimg" style="background:linear-gradient(150deg,' + c.color + ',#ffffff)">' + inner + "</span><span>" + esc(c.name) + "</span></button>";}).join("")
     + "</div></aside><div class=\"listmain\">";
   const sorts = [["popular","Sort"],["price-asc","Price: Low"],["price-desc","Price: High"],["discount","Discount"]];
@@ -2293,7 +2341,7 @@ function render(){
 function go(v, keepScroll){
   if (v.name==="list") lastListView = v;
   view = v; render();
-  if (!keepScroll) window.scrollTo({top:0});
+  if (!keepScroll) window.scrollTo({top:0,behavior:"instant"});
 }
 function bindProduct(){
   const btn = $("#pinBtn");
