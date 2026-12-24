@@ -1792,6 +1792,179 @@ border:1.5px solid #99f6e4;box-shadow:none}
 @keyframes aopPulse{50%{transform:scale(1.18)}}
 @media (prefers-reduced-motion:reduce){#adminOrderPopup .aop-card,.neworderbadge{animation:none}}
 </style>
+<style id="ui-ux-polish">
+/* ===== UI/UX polish (2026-12-24, Darshan: make UI/UX good) =====
+   Same midnight teal + mint + gold theme, clean flat buttons.
+   Spacing rhythm, consistent radius/shadow, tap targets, focus states. */
+:root{--r-sm:12px;--r-md:16px;--r-lg:20px;--sh-card:0 6px 18px -10px rgba(4,40,46,.28);--sh-pop:0 18px 44px -18px rgba(4,40,46,.45)}
+body{line-height:1.45;-webkit-font-smoothing:antialiased;text-rendering:optimizeLegibility}
+.wrap{padding-left:14px;padding-right:14px}
+@media(min-width:1024px){.wrap{padding-left:20px;padding-right:20px}}
+
+/* view change: gentle fade, no layout jump */
+@keyframes cmViewIn{from{transform:translateY(5px)}to{transform:none}}
+.view.on{animation:cmViewIn .22s ease both}
+@media(prefers-reduced-motion:reduce){.view.on{animation:none}}
+
+/* ---- header: no truncation at 390px ---- */
+.hrow{gap:8px}
+.deliv{min-width:0}
+.deliv .lab{flex-wrap:nowrap;white-space:nowrap}
+.pill{white-space:nowrap;flex:none}
+.deliv .where{letter-spacing:-.2px}
+@media(max-width:640px){
+ .topstick .hrow{padding-top:calc(6px + env(safe-area-inset-top));padding-bottom:4px;align-items:center}
+ .topstick .logopill{padding:4px 7px;border-radius:11px}
+ .topstick .logopill img{height:24px}
+ .deliv .lab{font-size:0;gap:0}              /* pill alone on phones, no wrap */
+ .deliv .lab .pill{font-size:9px;padding:2px 7px;letter-spacing:.4px}
+ .deliv .where{font-size:13px;line-height:1.18;white-space:normal;overflow:visible;text-overflow:clip;max-width:none;margin-top:2px}
+ .deliv .where svg{width:13px;height:13px;vertical-align:-2px}
+ .loginbtn{min-height:40px;height:40px;padding:8px 11px;font-size:12.5px;max-width:104px}
+ .topstick .hbtn,.hbtn{width:40px;height:40px;border-radius:12px}
+ .searchstick{padding:6px 0 10px}
+}
+@media(max-width:360px){
+ .topstick .logopill img{height:21px}
+ .loginbtn{padding:8px 9px;font-size:12px}
+ .topstick .hbtn,.hbtn{width:38px;height:38px}
+ .deliv .where{font-size:12.5px}
+}
+
+/* ---- search: clear focus ---- */
+.searchbar{transition:box-shadow .2s ease,border-color .2s ease}
+.searchbar:focus-within{border-color:#5eead4;box-shadow:0 0 0 3px rgba(94,234,212,.45),0 10px 24px -12px rgba(0,0,0,.4)}
+.searchbar input{font-size:16px}              /* stops iOS zoom on focus */
+.searchbar input::placeholder{color:#7d9186}
+.suggest{border-radius:var(--r-md);box-shadow:var(--sh-pop);border:1px solid rgba(153,246,228,.8);overflow:hidden}
+.sugitem{min-height:52px;padding:9px 12px;gap:11px}
+.sugitem:active{background:#ecfdf5}
+
+/* ---- sections + typography hierarchy ---- */
+.sec{margin-top:20px}
+.sechead{margin-bottom:10px;align-items:center}
+.sechead h2,.sec h2{font-size:19px;font-weight:850;letter-spacing:-.3px;line-height:1.2}
+.sechead .sub{font-size:12.5px;margin-top:2px}
+.listhead{padding:16px 0 4px;gap:10px}
+.listhead h2{font-size:20px;font-weight:850;letter-spacing:-.3px}
+.backbtn,.close{width:44px;height:44px;border-radius:13px;flex:none}
+.seeall{min-height:40px}
+
+/* ---- banner: image inside, text never under it ---- */
+.banner{border-radius:var(--r-lg)}
+@media(max-width:640px){
+ .bslide{padding:16px 14px 28px;min-height:124px}
+ .bslide .bimg{width:82px;height:82px;right:10px;border-radius:14px}
+ .bslide h2,.bslide p,.bslide .tag,.bslide .cta{max-width:calc(100% - 96px)}
+ .bslide h2{font-size:21px}
+ .bslide p{font-size:12.5px}
+ .bslide .cta{min-height:40px}
+}
+.closedbanner{border-radius:var(--r-md);line-height:1.45;padding:12px 14px}
+.infocard{border-radius:var(--r-md)}
+
+/* ---- category strip ---- */
+.catstrip{gap:10px;padding:6px 2px 14px}
+.catitem{border-radius:var(--r-md);transition:transform .15s ease}
+.catitem .catic{border-radius:18px}
+.catitem>span:last-child{font-weight:700}
+
+/* ---- product cards: one radius, one shadow, clear price row ---- */
+.card,.pcard{border-radius:var(--r-md);box-shadow:var(--sh-card);border:1px solid rgba(153,246,228,.65)}
+.card{padding:10px}
+.pimg{border-radius:var(--r-sm)}
+.pname{font-size:13.5px;line-height:1.32;font-weight:700}
+.prow{align-items:center;gap:8px}
+.price{font-size:16.5px;font-weight:850;padding:1px 5px;border-radius:6px}
+.mrp{font-size:12px}
+.offbadge{border-radius:0 0 8px 8px}
+.heart,.heart2{width:38px;height:38px}
+.addbtn{min-height:42px;padding:9px 16px;border-radius:11px}
+.stepper{min-height:42px;border-radius:11px}
+.stepper button{min-width:38px;min-height:42px}
+.stepper b{min-width:22px}
+.rail{gap:11px;padding:4px 2px 14px}
+.grid{gap:11px}
+.deals{border-radius:var(--r-lg)}
+.trust .tc{border-radius:var(--r-md);box-shadow:var(--sh-card)}
+.chip,.fchip,.sugchip{min-height:42px}
+.chips{gap:8px;padding:10px 2px 6px}
+.sidecat{min-height:48px}
+
+/* ---- bottom nav: soft active pill, big tap area, safe area ---- */
+nav.bottom{padding:6px 6px calc(6px + env(safe-area-inset-bottom));gap:2px}
+nav.bottom button{min-height:56px;border-radius:14px;font-size:11px;font-weight:700;gap:2px;color:#3d5a52;transition:background .2s ease,color .2s ease,transform .12s ease}
+nav.bottom button svg{width:22px;height:22px}
+nav.bottom button.on{background:linear-gradient(180deg,#d9fbf2,#bdf3e6);color:#063b42;box-shadow:inset 0 0 0 1px rgba(14,148,140,.35)}
+nav.bottom button.on svg{color:#0b7a75}
+nav.bottom button:active{transform:scale(.96)}
+
+/* ---- cart bar + product bar: amount first, thumb reach ---- */
+.cartbar{padding:10px 14px calc(10px + env(safe-area-inset-bottom))}
+.cartbar button{min-height:58px;border-radius:16px;font-size:15.5px;padding:10px 18px}
+.pdbar{padding:10px 14px calc(10px + env(safe-area-inset-bottom));gap:10px}
+.pdbar button,.pdbar a{min-height:52px;border-radius:14px;font-weight:800}
+
+/* ---- product page hierarchy ---- */
+.pdimg{border-radius:var(--r-lg);box-shadow:var(--sh-card)}
+.pdname{font-size:21px;font-weight:850;letter-spacing:-.3px;line-height:1.25}
+.pdprice{font-size:24px;font-weight:900;letter-spacing:-.4px}
+.offerline{line-height:1.5}
+
+/* ---- panels, forms, checkout steps ---- */
+.panel{border-radius:var(--r-lg);box-shadow:var(--sh-card);border:1px solid rgba(153,246,228,.6)}
+.field label{font-size:13px;font-weight:750;margin-bottom:6px;display:block}
+.field input,.field textarea,.field select{min-height:50px;border-radius:13px;padding:12px 14px;font-size:16px;border:1.5px solid #cfe8de;background:#fff;transition:border-color .2s ease,box-shadow .2s ease}
+.field input:focus,.field textarea:focus,.field select:focus{border-color:#0e948c;outline:none;box-shadow:0 0 0 3px rgba(94,234,212,.45)}
+.billrow{padding:7px 0;font-size:14.5px}
+.billrow.total{font-size:16.5px;font-weight:850;border-top:1.5px dashed #bfe3d6;margin-top:6px;padding-top:11px}
+.paysteps{display:flex;flex-wrap:wrap;gap:7px;margin:10px 0}
+.paysteps span{min-height:36px;display:inline-flex;align-items:center}
+.notice{border-radius:var(--r-md);line-height:1.5;padding:12px 14px}
+.qrbox{border-radius:var(--r-lg);box-shadow:var(--sh-pop)}
+.bigbtn{min-height:54px;border-radius:15px}
+.appbtn{min-height:54px;border-radius:15px}
+.gpsbtn{min-height:46px}
+.copybtn{min-height:44px;border-radius:12px}
+.reorderbtn{min-height:50px}
+
+/* ---- empty + loading states ---- */
+.empty{text-align:center;padding:38px 20px;color:#52706a;font-size:14.5px;line-height:1.55}
+.empty b{color:#063b42;font-size:16.5px}
+@keyframes cmShimmer{from{background-position:200% 0}to{background-position:-200% 0}}
+.skel,.skeleton{border-radius:var(--r-md);background:linear-gradient(100deg,#e6f2ec 40%,#f4fbf7 50%,#e6f2ec 60%);background-size:200% 100%;animation:cmShimmer 1.4s linear infinite;min-height:120px}
+@media(prefers-reduced-motion:reduce){.skel,.skeleton{animation:none}}
+
+/* ---- sheet / toast ---- */
+.sheet{border-radius:22px 22px 0 0;box-shadow:var(--sh-pop);padding-bottom:calc(18px + env(safe-area-inset-bottom))}
+.toast{border-radius:14px;padding:13px 16px;font-size:14.5px;font-weight:650;box-shadow:var(--sh-pop);max-width:calc(100vw - 32px)}
+
+/* ---- admin readability ---- */
+.adminorder,.adminprod,.admincat{border-radius:var(--r-md);box-shadow:var(--sh-card);padding:14px;line-height:1.5}
+.kv{display:flex;justify-content:space-between;gap:14px;padding:6px 0;font-size:14px}
+.frow{gap:10px}
+.adminwrap button,.admin button{min-height:44px}
+table{border-collapse:collapse;width:100%}
+th,td{padding:10px 12px;text-align:left;font-size:13.5px;line-height:1.45;border-bottom:1px solid #e2efe8;vertical-align:top}
+th{font-weight:800;color:#063b42;background:#ecfdf5}
+
+/* ---- desktop breathing room ---- */
+@media(min-width:1024px){
+ .sec{margin-top:26px}
+ .sechead h2,.sec h2{font-size:22px}
+ .rail{gap:14px}
+ .grid{gap:14px}
+ .card{padding:12px}
+ .card:hover{transform:translateY(-3px);box-shadow:0 16px 32px -18px rgba(4,40,46,.4)}
+ .card{transition:transform .2s ease,box-shadow .2s ease}
+ .catitem:hover .catic{transform:translateY(-3px)}
+}
+@media(prefers-reduced-motion:reduce){.card,.catitem,nav.bottom button,.searchbar{transition:none}}
+/* reveal: quicker + failsafe so a section can never stay invisible */
+.rv{transform:translateY(10px);transition:opacity .4s ease,transform .45s cubic-bezier(.22,.8,.3,1);animation:cmRvFailsafe .01s linear 2.2s forwards}
+@keyframes cmRvFailsafe{to{opacity:1;transform:none}}
+@media(prefers-reduced-motion:reduce){.rv{animation:none;opacity:1;transform:none}}
+</style>
 </head>
 
 <body>
