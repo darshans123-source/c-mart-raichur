@@ -1644,6 +1644,13 @@ html body #cmSplash .cm-bar i{background:linear-gradient(90deg,#5eead4,#34d399,#
 #paySuccess p{margin:0;font-size:14.5px;line-height:1.55;color:#d1fae5}
 #paySuccess .ps-code{display:inline-block;margin-top:14px;background:linear-gradient(135deg,#f6d365,#e9a13b);color:#3a2703;font-weight:900;letter-spacing:.6px;border-radius:12px;padding:8px 16px;font-size:15px;box-shadow:0 10px 22px -10px rgba(233,161,59,.9)}
 #paySuccess .ps-tap{margin-top:16px;font-size:12px;color:rgba(255,255,255,.75);font-weight:700}
+.appbtns{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:12px 0 4px}
+.appbtn{display:flex;align-items:center;justify-content:center;gap:6px;min-height:50px;border-radius:14px;font-weight:900;font-size:14px;text-decoration:none;border:1px solid rgba(255,255,255,.6);cursor:pointer;padding:8px 4px}
+.appbtn.gpay{background:linear-gradient(135deg,#ffffff,#e0f2fe);color:#1a56db;border-color:#bfdbfe;box-shadow:0 10px 20px -14px rgba(26,86,219,.7)}
+.appbtn.phonepe{background:linear-gradient(135deg,#7c3aed,#4c1d95);color:#fff;box-shadow:0 10px 20px -14px rgba(76,29,149,.8)}
+.appbtn.paytm{background:linear-gradient(135deg,#0ea5e9,#1e3a8a);color:#fff;box-shadow:0 10px 20px -14px rgba(30,58,138,.8)}
+.appbtn:active{transform:scale(.97)}
+.reorderbtn{background:linear-gradient(125deg,#0e948c,#059669);color:#fff;font-weight:900;border-radius:12px;padding:11px 18px;min-height:44px;box-shadow:0 10px 20px -14px rgba(5,95,70,.8)}
 @media(prefers-reduced-motion:reduce){#paySuccess{transition:none}#paySuccess .ps-card{animation:none}#paySuccess .ps-ring,#paySuccess .ps-tick{animation:none;stroke-dashoffset:0}}
 </style>
 </head>
@@ -2659,6 +2666,19 @@ function upiPayload(total, code){
   const pa=(S.upiId||"336275658093353@cnrb").trim();
   return "upi://pay?pa="+encodeURIComponent(pa).replace(/%40/g,"@")+"&pn=C%20Mart&am="+Number(total).toFixed(2)+"&cu=INR&tn="+encodeURIComponent(code||"C Mart order")+"&tr="+encodeURIComponent(code||"CMART");
 }
+function upiAppLink(app, total, code){
+  const q = upiPayload(total, code).split("?")[1];
+  const schemes = {gpay:"tez://upi/pay?", phonepe:"phonepe://pay?", paytm:"paytmmp://pay?"};
+  return (schemes[app] || "upi://pay?") + q;
+}
+function upiAppBtnsHTML(total, code, submit){
+  const apps = [["gpay","Google Pay"],["phonepe","PhonePe"],["paytm","Paytm"]];
+  return '<p class="note" style="margin:12px 0 0;font-weight:800;color:#065f46">Pay with your app — ' + inr(total) + ' auto-fills, free, no extra charge</p><div class="appbtns">'
+    + apps.map(a=> submit
+        ? '<button class="appbtn ' + a[0] + '" type="submit" name="payMode" value="' + a[0] + '">' + a[1] + "</button>"
+        : '<a class="appbtn ' + a[0] + '" href="' + upiAppLink(a[0], total, code) + '">' + a[1] + "</a>").join("")
+    + "</div>";
+}
 function dynamicQrHTML(total, code){
   try { const svg=QREnc.svg(upiPayload(total,code),280); if (svg) return '<div class="dynqr">'+svg+"</div>"; } catch(e){}
   return '<img src="'+QR_IMG+'" alt="C Mart Canara Bank UPI QR code">';
@@ -2690,6 +2710,7 @@ function checkoutHTML(){
     + '<button class="bigbtn wa paydone" type="submit" name="payMode" value="qr"' + (!st.open ? " disabled" : "") + '>✓ Paid by QR? Tap Payment Done — Send on WhatsApp</button>'
     + '<p class="note">Or tap <b>Pay</b> below — your UPI app opens with <b>' + inr(total) + '</b> filled. <b>After payment, tap the green Payment Done button and your order goes direct to the shop on WhatsApp.</b></p>'
     + '<div class="upirow"><span class="upiid">' + S.upiId + '</span><button type="button" class="copybtn" id="copyUpi">' + ic("copy") + "Copy UPI ID</button></div>"
+    + upiAppBtnsHTML(total, pendingCode, true)
     + '<p class="note">Payment first, then WhatsApp — no separate order step. In WhatsApp, tap Send to finish. The shop verifies your payment in the bank before delivery. Cancellation after delivery: ₹99 deducted, balance refunded in 2 working days.</p>'
     + "</div>";
   h += '<button class="bigbtn gold" type="submit" name="payMode" value="upi"' + (!st.open ? " disabled" : "") + ">" + ic("wallet") + "Pay " + inr(total) + "</button>";
@@ -2780,7 +2801,9 @@ function confirmHTML(order, waOpened){
   if (waiting) h += '<div class="panel verifybox"><div class="paysteps"><span>1 · Pay ' + inr(order.total) + '</span><span>2 · Tap below</span></div>'
     + '<div class="vtotal">' + inr(order.total) + '</div><p class="note" style="margin:2px 0 4px">Order code <b>' + order.code + '</b> · Payment verification</p>'
     + '<a class="bigbtn wa paydone" id="waSendBtn" href="' + waLink(order) + '" target="_blank" rel="noopener">✓ Payment Done — Send on WhatsApp</a>'
-    + '<p class="note" style="margin:0">In WhatsApp, tap Send to finish. The shop verifies your payment in the bank before delivery.</p></div>';
+    + '<p class="note" style="margin:0">In WhatsApp, tap Send to finish. The shop verifies your payment in the bank before delivery.</p>'
+    + upiAppBtnsHTML(order.total, order.code, false)
+    + '<div class="upirow"><span class="upiid">' + S.upiId + '</span><button type="button" class="copybtn" data-copy-upi="1">' + ic("copy") + 'Copy UPI ID</button></div></div>';
   h += '<div class="panel"><h3>' + ic("package") + "Order status</h3>" + timelineHTML(order.status) + "</div>";
   h += '<div class="panel"><h3>' + ic("basket") + "Your items</h3>"
     + order.items.map(it=>'<div class="billrow"><span>' + esc(it.name) + " (" + esc(it.variant) + ") × " + it.qty + "</span><b>" + inr(it.price*it.qty) + "</b></div>").join("")
@@ -2807,14 +2830,15 @@ function ordersHTML(found){
   if (found){
     h += '<div class="panel"><h3>' + ic("check") + "Order " + found.code + " · " + inr(found.total) + "</h3>" + timelineHTML(found.status)
       + found.items.map(it=>'<div class="billrow"><span>' + esc(it.name) + " × " + it.qty + "</span><b>" + inr(it.price*it.qty) + "</b></div>").join("")
-      + "</div>";
+      + '<button class="reorderbtn" data-reorder="' + found.code + '" style="margin-top:10px">↻ Reorder these items</button></div>';
   }
   const sess = customerSession();
   const mine = store.get("orders", []).filter(o=>!sess || o.phone===sess.phone);
   if (mine.length){
     h += '<div class="sec"><div class="sechead"><h2>' + (sess ? "My orders" : "Orders on this phone") + '</h2></div>'
-      + mine.map(o=>'<button class="panel" style="width:100%;text-align:left;margin:0 0 10px" data-track="' + o.code + '|' + o.phone + '"><b>' + o.code + "</b> · " + inr(o.total)
-        + '<div class="note">' + o.items.length + " item(s) · " + STATUSES[o.status] + " · " + new Date(o.placedAt).toLocaleString("en-IN",{day:"numeric",month:"short",hour:"numeric",minute:"2-digit"}) + "</div></button>").join("")
+      + mine.map(o=>'<div class="panel" style="margin:0 0 10px"><b>' + o.code + "</b> · " + inr(o.total)
+        + '<div class="note">' + o.items.length + " item(s) · " + STATUSES[o.status] + " · " + new Date(o.placedAt).toLocaleString("en-IN",{day:"numeric",month:"short",hour:"numeric",minute:"2-digit"}) + "</div>"
+        + '<div style="display:flex;gap:8px;margin-top:10px;flex-wrap:wrap"><button class="reorderbtn" data-reorder="' + o.code + '">↻ Reorder</button><button class="bigbtn ghost" style="width:auto;padding:11px 18px;min-height:44px" data-track="' + o.code + '|' + o.phone + '">Track</button></div></div>').join("")
       + "</div>";
   }
   return h + "</div>";
@@ -3285,7 +3309,8 @@ function bindCheckout(){
       armWhatsAppAfterPayment(order);
       go({name:"confirm", order, waOpened:"waiting"});
       toast("Pay " + inr(order.total) + " — then tap Payment Done");
-      setTimeout(()=>{ try { window.location.href = upiPayload(order.total, order.code); } catch(e){} }, 500);
+      const payUrl = ["gpay","phonepe","paytm"].includes(mode) ? upiAppLink(mode, order.total, order.code) : upiPayload(order.total, order.code);
+      setTimeout(()=>{ try { window.location.href = payUrl; } catch(e){} }, 500);
     }
   });
 }
@@ -3522,7 +3547,7 @@ function addToCart(id, qty){
   toast(p.name + " added to cart");
 }
 document.addEventListener("click", e=>{
-  const t = e.target.closest("[data-add],[data-dec],[data-wish],[data-open],[data-cat],[data-act],[data-nav],[data-sort],[data-filter],[data-banner],[data-pdadd],[data-pdbuy],[data-pdinc],[data-pddec],[data-track]");
+  const t = e.target.closest("[data-add],[data-dec],[data-wish],[data-open],[data-cat],[data-act],[data-nav],[data-sort],[data-filter],[data-banner],[data-pdadd],[data-pdbuy],[data-pdinc],[data-pddec],[data-track],[data-reorder],[data-copy-upi]");
   if (!t) return;
   const d = t.dataset;
   if (d.add){ addToCart(+d.add); render(); if ($("#chatOverlay").classList.contains("on")) refreshChatRows(); return; }
@@ -3548,6 +3573,15 @@ document.addEventListener("click", e=>{
     if (!minOrderOk(cartSubtotal())){ toast("Minimum order is " + inr(S.minOrder) + " — add a little more"); go({name:"cart"}); }
     else if (requireLoginForCheckout()) go({name:"checkout"});
     return; }
+  if (d.copyUpi){ (async ()=>{ try { await navigator.clipboard.writeText(S.upiId); toast("UPI ID copied"); } catch(err){ toast("UPI ID: " + S.upiId); } })(); return; }
+  if (d.reorder){
+    const o = store.get("orders", []).find(x=>x.code===d.reorder);
+    if (!o){ toast("Order not found on this phone"); return; }
+    let added = 0;
+    o.items.forEach(it=>{ const pr = byId[it.id]; if (pr && pr.active!==false && pr.stock>0){ cart[it.id] = Math.min(pr.stock, (cart[it.id]||0) + it.qty); added++; } });
+    if (!added){ toast("Those items are not available now"); return; }
+    saveCart(); toast("Order added to cart again"); go({name:"cart"}); return;
+  }
   if (d.track){ const [code, phone] = d.track.split("|");
     const found = store.get("orders", []).find(o=>o.code===code && o.phone===phone) || null;
     go({name:"orders", found}); return; }
