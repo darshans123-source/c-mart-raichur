@@ -1695,18 +1695,6 @@ html body #cmSplash .cm-bar i{background:linear-gradient(90deg,#5eead4,#34d399,#
 .appbtn:active{transform:scale(.97)}
 .reorderbtn{background:linear-gradient(125deg,#0e948c,#059669);color:#fff;font-weight:900;border-radius:12px;padding:11px 18px;min-height:44px;box-shadow:0 10px 20px -14px rgba(5,95,70,.8)}
 .bigbtn.wa.paydone:disabled,.bigbtn.wa.paydone.disabled{background:#9ca3af;box-shadow:none;cursor:not-allowed;opacity:.75;pointer-events:none}
-.qrscanbtn{width:100%;max-width:420px;margin:10px auto 0;display:block;background:#fff;color:#065f46;border:2px solid #10b981;border-radius:14px;padding:13px;font-weight:900;font-size:15px;cursor:pointer}
-.qrscanbtn.done{background:#ecfdf5;border-color:#059669}
-.paygate-note{font-size:13px;font-weight:700;color:#92400e;background:#fffbeb;border:1px solid #fcd34d;border-radius:12px;padding:9px 12px;margin:10px auto 0;max-width:420px}
-#payConfirmSheet{position:fixed;inset:0;z-index:10001;display:flex;align-items:flex-end;justify-content:center;background:rgba(4,40,46,.62);padding:16px}
-#payConfirmSheet .pc-card{background:#fff;border-radius:22px;width:min(460px,100%);padding:24px 20px calc(20px + env(safe-area-inset-bottom));text-align:center;box-shadow:0 30px 70px -22px rgba(0,0,0,.55);animation:up .28s ease}
-#payConfirmSheet h2{margin:0 0 8px;font-size:21px;color:#063b42}
-#payConfirmSheet .pc-amt{font-size:34px;font-weight:900;color:#065f46;margin:6px 0}
-#payConfirmSheet p{margin:0 0 8px;font-size:14px;line-height:1.55;color:#374151}
-#payConfirmSheet .pc-warn{font-size:13px;font-weight:700;color:#b91c1c;background:#fef2f2;border:1px solid #fecaca;border-radius:12px;padding:9px 12px}
-#payConfirmSheet .pc-yes{margin-top:14px}
-#payConfirmSheet .pc-no{margin-top:10px}
-@media(min-width:700px){#payConfirmSheet{align-items:center}}
 @media(prefers-reduced-motion:reduce){#paySuccess{transition:none}#paySuccess .ps-card{animation:none}#paySuccess .ps-ring,#paySuccess .ps-tick{animation:none;stroke-dashoffset:0}}
 </style>
 <style id="clean-buttons">
@@ -2999,11 +2987,10 @@ function checkoutHTML(){
     + '<div class="payamt">' + inr(total) + '</div>'
     + '<p class="note" style="margin-top:0">Scan this QR like a shop QR stand — <b>' + inr(total) + "</b> amount auto-fills in your UPI app. No Cash on Delivery.</p>"
     + dynamicQrHTML(total, pendingCode)
-    + '<div class="paysteps"><span>1 · Pay ' + inr(total) + ' by QR scan or Pay button</span><span>2 · Tap Verify Payment below</span></div>'
-    + '<button type="button" class="qrscanbtn" id="qrScannedBtn">📷 I scanned the QR &amp; paid</button>'
-    + '<button class="bigbtn wa paydone" id="verifyPayBtn" type="submit" name="payMode" value="qr" disabled>✓ Verify Payment — Send on WhatsApp</button>'
-    + '<p class="paygate-note" id="payGateNote">WhatsApp opens only after payment. First pay by QR scan (tap “I scanned the QR &amp; paid”) or tap Pay / GPay / PhonePe / Paytm below, wait a few seconds, then Verify Payment unlocks. The shop verifies payment in the bank — if payment is not received, the order will be cancelled.</p>'
-    + '<p class="note">Or tap <b>Pay</b> below — your UPI app opens with <b>' + inr(total) + '</b> filled. <b>After payment, tap the green Verify Payment button and your order goes direct to the shop on WhatsApp.</b></p>'
+    + '<div class="paysteps"><span>1 · Pay ' + inr(total) + ' by QR scan or Pay button</span><span>2 · Tap Payment Done below</span></div>'
+    + '<button class="bigbtn wa paydone" id="payDoneBtn" type="submit" name="payMode" value="qr">✓ Payment Done — Send on WhatsApp</button>'
+    + '<p class="note">After paying by QR scan, tap <b>Payment Done</b> — your order goes direct to the shop on WhatsApp.</p>'
+    + '<p class="note">Or tap <b>Pay</b> below — your UPI app opens with <b>' + inr(total) + '</b> filled. <b>After payment, return here and your order goes direct to the shop on WhatsApp.</b></p>'
     + '<div class="upirow"><span class="upiid">' + S.upiId + '</span><button type="button" class="copybtn" id="copyUpi">' + ic("copy") + "Copy UPI ID</button></div>"
     + upiAppBtnsHTML(total, pendingCode, true)
     + '<p class="note">Payment first, then WhatsApp — no separate order step. In WhatsApp, tap Send to finish. The shop verifies your payment in the bank before delivery. Cancellation after delivery: ₹99 deducted, balance refunded in 2 working days.</p>'
@@ -3091,17 +3078,15 @@ function confirmHTML(order, waOpened){
   let h = '<div class="wrap"><div class="ordercard"><span class="deco"></span><div class="tick">' + ic(waiting ? "wallet" : "check") + "</div>"
     + "<h2>" + (waiting ? "Pay " + inr(order.total) + " in your UPI app" : "Order placed, " + esc(order.name.split(" ")[0]) + "!") + "</h2>"
     + "<p>" + (waiting
-        ? "<b>Step 1:</b> Pay " + inr(order.total) + " in your UPI app or by QR scan. <b>Step 2:</b> Tap the big green <b>Verify Payment</b> button below — your order goes direct to the shop on WhatsApp." + (order.deliveryTomorrow ? "<br><b>Shop closed now — delivery tomorrow (" + esc(order.deliveryDate || "") + "), " + esc(S.deliveryText) + ".</b>" : "")
-        : auto ? "Payment done — <b>order sent to the shop automatically</b>. No need to send anything. The shop will verify your payment in the bank and confirm before delivery. " + (order.deliveryTomorrow ? "<b>Delivery tomorrow (" + esc(order.deliveryDate || "") + "), " + esc(S.deliveryText) + "</b>" : "Delivery " + esc(S.deliveryText)) + " within Raichur city limits."
+        ? "<b>Step 1:</b> Pay " + inr(order.total) + " in your UPI app or by QR scan. <b>Step 2:</b> Return here or tap the big green <b>Payment Done</b> button below — your order goes direct to the shop on WhatsApp." + (order.deliveryTomorrow ? "<br><b>Shop closed now — delivery tomorrow (" + esc(order.deliveryDate || "") + "), " + esc(S.deliveryText) + ".</b>" : "")
+        : auto ? "Payment done — <b>order sent direct to the shop on WhatsApp</b>. The shop will verify your payment in the bank and confirm before delivery. " + (order.deliveryTomorrow ? "<b>Delivery tomorrow (" + esc(order.deliveryDate || "") + "), " + esc(S.deliveryText) + "</b>" : "Delivery " + esc(S.deliveryText)) + " within Raichur city limits."
         : "Payment done — your order has gone direct to the shop on WhatsApp. The shop will verify your payment in the bank and confirm before delivery. " + (order.deliveryTomorrow ? "<b>Delivery tomorrow (" + esc(order.deliveryDate || "") + "), " + esc(S.deliveryText) + "</b>" : "Delivery " + esc(S.deliveryText)) + " within Raichur city limits.") + "</p>"
     + '<span class="code">Order code: ' + order.code + "</span></div>";
   if (waiting) h += '<div class="panel verifybox"><div class="paysteps"><span>1 · Pay ' + inr(order.total) + '</span><span>2 · Tap below</span></div>'
-    + '<div class="vtotal">' + inr(order.total) + '</div><p class="note" style="margin:2px 0 4px">Order code <b>' + order.code + '</b> · Payment verification</p>'
+    + '<div class="vtotal">' + inr(order.total) + '</div><p class="note" style="margin:2px 0 4px">Order code <b>' + order.code + '</b></p>'
     + dynamicQrHTML(order.total, order.code)
-    + '<button type="button" class="qrscanbtn" id="qrScannedBtn">📷 I scanned the QR &amp; paid</button>'
-    + '<a class="bigbtn wa paydone disabled" id="waSendBtn" href="' + waLink(order) + '" target="_blank" rel="noopener" aria-disabled="true">✓ Verify Payment — Send on WhatsApp</a>'
-    + '<p class="paygate-note" id="payGateNote">WhatsApp opens only after payment. Pay in your UPI app or scan the QR, wait a few seconds, then Verify Payment unlocks. The shop verifies payment in the bank — if payment is not received, the order will be cancelled.</p>'
-    + '<p class="note" style="margin:8px 0 0">After confirming payment, WhatsApp opens — in WhatsApp, tap Send to finish.</p>'
+    + '<a class="bigbtn wa paydone" id="waSendBtn" href="' + waLink(order) + '" target="_blank" rel="noopener">✓ Payment Done — Send on WhatsApp</a>'
+    + '<p class="note" style="margin:8px 0 0">After payment, tap Payment Done — WhatsApp opens — in WhatsApp, tap Send to finish.</p>'
     + upiAppBtnsHTML(order.total, order.code, false)
     + '<div class="upirow"><span class="upiid">' + S.upiId + '</span><button type="button" class="copybtn" data-copy-upi="1">' + ic("copy") + 'Copy UPI ID</button></div></div>';
   h += '<div class="panel"><h3>' + ic("package") + "Order status</h3>" + timelineHTML(order.status) + "</div>";
@@ -3110,9 +3095,9 @@ function confirmHTML(order, waOpened){
     + '<div class="billrow"><span>Delivery</span><b>' + (order.fee===0?"FREE":inr(order.fee)) + "</b></div>"
     + '<div class="billrow total"><span>Pay by UPI</span><span>' + inr(order.total) + "</span></div>"
     + '<p class="note">Payment to verify by the shop · Keep your order code <b>' + order.code + "</b> safe.</p></div>";
-  h += (waiting ? "" : '<a class="bigbtn wa" id="waSendBtn" href="' + waLink(order) + '" target="_blank" rel="noopener">' + ic("msg") + (auto ? "Open WhatsApp order (optional)" : "Open WhatsApp order again") + "</a>")
+  h += (waiting ? "" : '<a class="bigbtn wa" id="waSendBtn" href="' + waLink(order) + '" target="_blank" rel="noopener">' + ic("msg") + "Open WhatsApp order again" + "</a>")
     + '<a class="bigbtn gold" data-payagain="1" href="' + upiPayload(order.total, order.code) + '">' + ic("wallet") + (waiting ? "Open UPI payment again · " : "Open UPI payment · ") + inr(order.total) + "</a>"
-    + '<p class="note" style="text-align:center;margin:10px 0">' + (waiting ? "Returning from your UPI app will ask you to confirm payment first — WhatsApp opens only after you tap Yes, payment done." : auto ? "The shop already received your order automatically. The WhatsApp button above is optional." : "Only if WhatsApp did not open automatically, use the green button above. In WhatsApp, tap Send to finish.") + "</p>"
+    + '<p class="note" style="text-align:center;margin:10px 0">' + (waiting ? "Returning from your UPI app sends your order direct to the shop on WhatsApp." : auto ? "Only if WhatsApp did not open automatically, use the green button above. In WhatsApp, tap Send to finish." : "Only if WhatsApp did not open automatically, use the green button above. In WhatsApp, tap Send to finish.") + "</p>"
     + '<div class="notice amber">' + ic("info") + "<div>Order tracking works on this same phone/browser. Save your order code and mobile number to check status in Orders.</div></div>"
     + '<button class="bigbtn ghost" data-act="home">Continue shopping</button></div>';
   return h;
@@ -3726,26 +3711,15 @@ function render(){
     } else { main.innerHTML = checkoutHTML(); bindCheckout(); }
   }
   else if (view.name==="confirm"){ main.innerHTML = confirmHTML(view.order, view.waOpened);
-    if (view.waOpened==="waiting"){
-      const foundPw = pendingWaOrder();
-      if (payGate.code !== view.order.code || !payGate.startedAt){
-        const at = (foundPw && foundPw.pw.code===view.order.code) ? foundPw.pw.at : 0;
-        payGate = {startedAt: at || 0, method: view.order.paymentMethod || "UPI app", code: view.order.code, sheetFor: payGate.sheetFor || 0};
-      }
-    }
-    document.querySelectorAll("[data-paymethod]").forEach(a=>a.addEventListener("click",()=>{ const m=a.dataset.paymethod; view.order.paymentMode=m; view.order.paymentMethod=PAY_METHODS[m]||m; const os=store.get("orders",[]); const oo=os.find(x=>x.code===view.order.code); if(oo){ oo.paymentMode=m; oo.paymentMethod=view.order.paymentMethod; store.set("orders",os); try{window.CMART_DB.saveOrder(oo);}catch(e){} } startPayGate(PAY_METHODS[m]||m, view.order.code); }));
-    document.querySelectorAll("[data-payagain]").forEach(a=>a.addEventListener("click",()=>startPayGate("UPI app", view.order.code)));
-    const qb = $("#qrScannedBtn");
-    if (qb) qb.addEventListener("click", ()=>{ qb.classList.add("done"); qb.textContent = "✓ QR scanned — complete payment in your UPI app"; startPayGate("QR scan", view.order.code); });
+    document.querySelectorAll("[data-paymethod]").forEach(a=>a.addEventListener("click",()=>{ const m=a.dataset.paymethod; view.order.paymentMode=m; view.order.paymentMethod=PAY_METHODS[m]||m; const os=store.get("orders",[]); const oo=os.find(x=>x.code===view.order.code); if(oo){ oo.paymentMode=m; oo.paymentMethod=view.order.paymentMethod; store.set("orders",os); try{window.CMART_DB.saveOrder(oo);}catch(e){} } }));
     const wb=$("#waSendBtn"); if (wb) wb.addEventListener("click", (ev)=>{
     const markPaid = ()=>{ try{localStorage.removeItem("cmart_pending_wa");}catch(e){} if (pendingWa) pendingWa.sent=true; const os=store.get("orders",[]); const oo=os.find(x=>x.code===view.order.code); if (oo && oo.paymentStatus==="Payment pending"){ oo.paymentStatus="Payment to verify"; store.set("orders",os); view.order.paymentStatus="Payment to verify"; try{window.CMART_DB.saveOrder(oo);}catch(e){} } };
     if (view.waOpened==="waiting"){
       ev.preventDefault();
-      if (!payGateReady()){ toast("🔒 First complete payment — Verify unlocks after paying"); refreshPayGateUI(); return; }
-      showPayConfirmSheet(view.order, ()=>{ wb.textContent = "Sending order to shop…"; openWhatsAppForOrder(view.order); }, ()=>{});
+      wb.textContent = "Sending order to shop…";
+      openWhatsAppForOrder(view.order);
     } else { markPaid(); notifyShop(view.order); }
   });
-    if (view.waOpened==="waiting") refreshPayGateUI();
   }
   else if (view.name==="orders"){ main.innerHTML = ordersHTML(view.found); bindOrders(); }
   else if (view.name==="cats"){ main.innerHTML = catsHTML(); }
@@ -3765,7 +3739,7 @@ function bindProduct(){
     msg.textContent = r.msg; msg.className = "pinmsg " + (r.ok ? "ok" : "bad");
   });
 }
-/* Payment FIRST, then WhatsApp: Pay opens UPI; returning shows payment confirmation sheet — WhatsApp only after Yes. */
+/* Payment, then direct WhatsApp: Pay opens UPI; returning (or Payment Done tap) sends order direct to owner WhatsApp + ntfy notify. No verify step. */
 let pendingWa = null;
 function armWhatsAppAfterPayment(order){
   pendingWa = {code: order.code, at: Date.now(), left: false, sent: false};
@@ -3778,75 +3752,6 @@ function pendingWaOrder(){
   const order = store.get("orders", []).find(o=>o.code===pw.code);
   return order ? {pw, order} : null;
 }
-/* Payment gate: WhatsApp opens ONLY after a real payment attempt.
-   Verify stays locked until customer taps Pay / UPI app button or
-   "I scanned the QR & paid" AND ~8 seconds pass, then a confirmation
-   sheet asks Yes/Not yet. Only Yes opens WhatsApp + animation + notify.
-   No gateway = bank payment cannot be auto-detected; shop verifies. */
-const PAY_GATE_MS = 8000;
-let payGate = {startedAt:0, method:"", code:"", sheetFor:0};
-let payGateTimer = null;
-function payGateReady(){ return !!(payGate.startedAt && Date.now() - payGate.startedAt >= PAY_GATE_MS); }
-function startPayGate(method, code){
-  payGate = {startedAt: Date.now(), method: method || "UPI", code: code || payGate.code || "", sheetFor: 0};
-  if (pendingWa && (!code || pendingWa.code === code)){
-    pendingWa.at = payGate.startedAt; pendingWa.left = false;
-    try { localStorage.setItem("cmart_pending_wa", JSON.stringify(pendingWa)); } catch(e){}
-  }
-  refreshPayGateUI();
-}
-function resetPayGate(){
-  payGate = {startedAt:0, method:"", code:"", sheetFor:0};
-  const qb = document.getElementById("qrScannedBtn");
-  if (qb){ qb.classList.remove("done"); qb.innerHTML = "📷 I scanned the QR &amp; paid"; }
-  refreshPayGateUI();
-}
-function clearPendingPayAttempt(){
-  if (pendingWa){ pendingWa.at = 0; pendingWa.left = false;
-    try { localStorage.setItem("cmart_pending_wa", JSON.stringify(pendingWa)); } catch(e){} }
-}
-function refreshPayGateUI(){
-  const btn = document.querySelector("#verifyPayBtn, #waSendBtn.paydone");
-  if (!btn){ clearInterval(payGateTimer); payGateTimer = null; return; }
-  const note = document.getElementById("payGateNote");
-  const ready = payGateReady();
-  if (btn.tagName === "BUTTON") btn.disabled = !ready;
-  else { btn.classList.toggle("disabled", !ready); btn.setAttribute("aria-disabled", ready ? "false" : "true"); }
-  if (!payGate.startedAt){
-    btn.textContent = "🔒 Verify Payment — pay first";
-    if (note) note.textContent = "🔒 Verify Payment is locked. First pay — tap Pay / Google Pay / PhonePe / Paytm, or scan the QR and tap “I scanned the QR & paid”. WhatsApp opens only after payment. The shop verifies payment in the bank — if payment is not received, the order will be cancelled.";
-  } else if (!ready){
-    const left = Math.max(1, Math.ceil((PAY_GATE_MS - (Date.now() - payGate.startedAt)) / 1000));
-    btn.textContent = "🔒 Verify Payment unlocks in " + left + "s";
-    if (note) note.textContent = "⏳ Payment started via " + (payGate.method || "UPI") + " — complete the payment in your UPI app. Verify Payment unlocks in " + left + " seconds…";
-  } else {
-    btn.textContent = "✓ Verify Payment — Send on WhatsApp";
-    if (note) note.textContent = "✅ Now tap Verify Payment and confirm your payment. The shop verifies payment in the bank — if payment is not received, the order will be cancelled.";
-  }
-  clearInterval(payGateTimer); payGateTimer = null;
-  if (payGate.startedAt && !ready) payGateTimer = setInterval(refreshPayGateUI, 500);
-}
-function showPayConfirmSheet(order, onYes, onNo){
-  if (document.getElementById("payConfirmSheet")) return;
-  payGate.sheetFor = payGate.startedAt;
-  const el = document.createElement("div");
-  el.id = "payConfirmSheet";
-  el.setAttribute("role", "dialog"); el.setAttribute("aria-modal", "true"); el.setAttribute("aria-label", "Confirm payment");
-  el.innerHTML = '<div class="pc-card"><h2>Have you completed the payment?</h2>'
-    + '<div class="pc-amt">' + inr(order.total) + '</div>'
-    + '<p>Have you completed the payment of <b>' + inr(order.total) + '</b> to <b>C Mart</b> in your UPI app / by QR scan? Order code <b>' + esc(order.code) + '</b></p>'
-    + '<p class="pc-warn">Tap Yes only after real payment. The shop verifies payment in the bank — if payment is not received, the order will be cancelled.</p>'
-    + '<button class="bigbtn wa pc-yes" id="pcYes">Yes, payment done</button>'
-    + '<button class="bigbtn ghost pc-no" id="pcNo">Not yet — back to payment</button></div>';
-  document.body.appendChild(el);
-  el.querySelector("#pcYes").addEventListener("click", ()=>{ el.remove(); if (onYes) onYes(); });
-  el.querySelector("#pcNo").addEventListener("click", ()=>{
-    el.remove(); clearPendingPayAttempt(); resetPayGate();
-    toast("Complete payment first — then tap Verify Payment");
-    if (onNo) onNo();
-  });
-}
-
 /* Payment success animation: gradient overlay, animated check + confetti.
    Never blocks notify POST / WhatsApp open; tap or ~2.5s auto-dismiss. */
 let paySuccessAt = 0;
@@ -3905,49 +3810,32 @@ function showPaySuccess(order){
     raf = requestAnimationFrame(tick);
   } catch(e){}
 }
-function openWhatsAppForOrder(order){
-  showPaySuccess(order);
-  notifyShop(order).then(auto=>{
-    if (auto){
-      if (pendingWa) pendingWa.sent = true;
-      try { localStorage.removeItem("cmart_pending_wa"); } catch(e){}
-      const orders = store.get("orders", []);
-      const o = orders.find(x=>x.code===order.code);
-      if (o && o.paymentStatus === "Payment pending"){ o.paymentStatus = "Payment to verify"; store.set("orders", orders); try{window.CMART_DB.saveOrder(o);}catch(e){} }
-      toast("Order sent to shop automatically");
-      if (view && view.name === "confirm") go({name:"confirm", order, waOpened:"auto"}, true);
-      return;
-    }
-    openWhatsAppWindow(order);
-  });
-  return true;
+function markOrderSent(order){
+  if (pendingWa) pendingWa.sent = true;
+  try { localStorage.removeItem("cmart_pending_wa"); } catch(e){}
+  const orders = store.get("orders", []);
+  const o = orders.find(x=>x.code===order.code);
+  if (o && o.paymentStatus === "Payment pending"){ o.paymentStatus = "Payment to verify"; order.paymentStatus = "Payment to verify"; store.set("orders", orders); try{window.CMART_DB.saveOrder(o);}catch(e){} }
 }
-function openWhatsAppWindow(order){
+function openWhatsAppForOrder(order){
+  /* Direct: ntfy/CallMeBot notify + WhatsApp open together, no verify step.
+     WhatsApp opens synchronously so the tap/return gesture is not lost. */
+  showPaySuccess(order);
+  notifyShop(order);
+  markOrderSent(order);
   let w = null;
   try { w = window.open(waLink(order), "_blank"); } catch(e){}
-  if (w){
-    if (pendingWa) pendingWa.sent = true;
-    try { localStorage.removeItem("cmart_pending_wa"); } catch(e){}
-    const orders = store.get("orders", []);
-    const o = orders.find(x=>x.code===order.code);
-    if (o && o.paymentStatus === "Payment pending"){ o.paymentStatus = "Payment to verify"; store.set("orders", orders); try{window.CMART_DB.saveOrder(o);}catch(e){} }
-    toast("Payment done — order sent direct to WhatsApp");
-    if (view && view.name === "confirm") go({name:"confirm", order, waOpened:true}, true);
-  }
+  toast(w ? "Payment done — order sent direct to WhatsApp" : "Tap the green WhatsApp button to send your order");
+  if (view && view.name === "confirm") go({name:"confirm", order, waOpened: w ? true : "waiting"}, true);
   return !!w;
 }
 function onReturnFromPayment(){
   const found = pendingWaOrder();
   if (!found || !found.pw.at) return;
   if (!found.pw.left && Date.now() - found.pw.at < 4000) return;
-  if (payGate.code !== found.order.code || !payGate.startedAt)
-    payGate = {startedAt: found.pw.at, method: found.order.paymentMethod || "UPI app", code: found.order.code, sheetFor: payGate.sheetFor || 0};
-  if (!payGateReady()){ refreshPayGateUI(); return; }
-  if (payGate.sheetFor === payGate.startedAt) return;
-  if (document.getElementById("payConfirmSheet")) return;
   if (!(view && view.name==="confirm" && view.order && view.order.code===found.order.code))
     go({name:"confirm", order:found.order, waOpened:"waiting"}, true);
-  showPayConfirmSheet(found.order, ()=>openWhatsAppForOrder(found.order), ()=>{});
+  openWhatsAppForOrder(found.order);
 }
 document.addEventListener("visibilitychange", ()=>{
   if (document.visibilityState === "hidden"){
@@ -3967,32 +3855,20 @@ function bindCheckout(){
     try { await navigator.clipboard.writeText(S.upiId); toast("UPI ID copied"); }
     catch(e){ toast("UPI ID: " + S.upiId); }
   });
-  const qb = $("#qrScannedBtn");
-  if (qb) qb.addEventListener("click", ()=>{ qb.classList.add("done"); qb.textContent = "✓ QR scanned — complete payment in your UPI app"; startPayGate("QR scan", ""); });
-  refreshPayGateUI();
   const form = $("#checkoutForm");
   if (form) form.addEventListener("submit", e=>{
     e.preventDefault();
     if (!requireLoginForCheckout()) return;
     const mode = (e.submitter && e.submitter.value) || (document.activeElement && document.activeElement.value) || "upi";
-    if (mode === "qr" && !payGateReady()){
-      toast("🔒 First pay by QR scan — tap “I scanned the QR & paid”, wait, then Verify");
-      refreshPayGateUI();
-      return;
-    }
     const order = placeOrder(form, mode);
     if (order && mode === "qr"){
       armWhatsAppAfterPayment(order);
-      payGate.code = order.code;
-      if (pendingWa){ pendingWa.at = payGate.startedAt; try { localStorage.setItem("cmart_pending_wa", JSON.stringify(pendingWa)); } catch(e){} }
-      showPayConfirmSheet(order,
-        ()=>{ go({name:"confirm", order, waOpened:"waiting"}); openWhatsAppForOrder(order); },
-        ()=>{ go({name:"confirm", order, waOpened:"waiting"}); });
+      go({name:"confirm", order, waOpened:"waiting"}, true);
+      openWhatsAppForOrder(order);
     } else if (order){
       armWhatsAppAfterPayment(order);
-      startPayGate(PAY_METHODS[mode] || "UPI app", order.code);
       go({name:"confirm", order, waOpened:"waiting"});
-      toast("Pay " + inr(order.total) + " — then tap Verify Payment");
+      toast("Pay " + inr(order.total) + " — return here, order goes direct to WhatsApp");
       const payUrl = ["gpay","phonepe","paytm"].includes(mode) ? upiAppLink(mode, order.total, order.code) : upiPayload(order.total, order.code);
       setTimeout(()=>{ try { window.location.href = payUrl; } catch(e){} }, 500);
     }
