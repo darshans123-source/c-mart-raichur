@@ -1773,13 +1773,13 @@ function haversineKm(a,b){
 function mapsLink(loc){ return loc ? "https://www.google.com/maps?q=" + loc.lat.toFixed(6) + "," + loc.lng.toFixed(6) : ""; }
 function savedLocation(){ const c = store.get("customer", {}) || {}; return c.location || null; }
 function gpsStatusHTML(loc){
-  if (!loc) return "Tap to allow location permission — we fill your area and pincode automatically. Location is used only for delivery.";
+  if (!loc) return "<b>Add your location</b> — tap Allow and your Google Maps location will be sent to the shop on WhatsApp for easy delivery. We also fill your area and pincode automatically. (Optional — you can type your address instead.)";
   const place = [loc.area, loc.city].filter(Boolean).join(", ") || (loc.lat.toFixed(5) + ", " + loc.lng.toFixed(5));
   const dist = loc.distKm != null ? " · " + loc.distKm.toFixed(1) + " km from Raichur" : "";
   const range = loc.inRange
     ? "<b>Delivery available in Raichur city limits.</b>"
     : "<b>Outside Raichur city limits — please call the store " + S.phone + " before ordering.</b>";
-  return ic("pin") + " " + esc(place) + (loc.pincode ? " — " + esc(loc.pincode) : "") + dist + "<br>" + range
+  return ic("pin") + " Location will be sent on WhatsApp: " + esc(place) + (loc.pincode ? " — " + esc(loc.pincode) : "") + dist + "<br>" + range
     + ' <a href="' + mapsLink(loc) + '" target="_blank" rel="noopener">View on Google Maps</a>';
 }
 function renderGpsStatus(){
@@ -3029,6 +3029,7 @@ document.addEventListener("visibilitychange", ()=>{
 window.addEventListener("focus", ()=>setTimeout(onReturnFromPayment, 350));
 window.addEventListener("pageshow", ()=>setTimeout(onReturnFromPayment, 350));
 function bindCheckout(){
+  renderGpsStatus();
   const copy = $("#copyUpi");
   if (copy) copy.addEventListener("click", async ()=>{
     try { await navigator.clipboard.writeText(S.upiId); toast("UPI ID copied"); }
