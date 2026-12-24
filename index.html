@@ -1153,6 +1153,93 @@ img{user-select:none;-webkit-user-drag:none}
 /* skip painting off-screen home sections while scrolling */
 .sec{content-visibility:auto;contain-intrinsic-size:auto 430px}
 </style>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@600;700;800&display=swap" rel="stylesheet">
+
+<style>
+/* ===== Ultra-premium design system (2026-12-24, Darshan) =====
+   Plus Jakarta Sans display + Inter body, deep green + gold + warm
+   neutrals, editorial banners/sections, micro-animations.
+   Glass only header/nav/banner; cards solid (no blur lag). */
+:root{--ink:#17231a;--mut:#5c6b5e;--gold:#c9971c;--gold2:#e9bc45;--deep:#053d12;--deep2:#07551a;--paper:#f5f6f0;--line:#e3ead9}
+body{font-family:"Inter",system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;background:var(--paper);color:var(--ink)}
+.col{background:
+ radial-gradient(700px 420px at 92% -120px,rgba(126,211,33,.14),transparent 62%),
+ radial-gradient(560px 440px at -140px 420px,rgba(201,151,28,.10),transparent 60%),
+ linear-gradient(180deg,#eef4e6 0,#f5f6f0 380px,#f2f4ec 100%)}
+::selection{background:#ffe45c;color:#17231a}
+:focus-visible{outline:2px solid var(--gold);outline-offset:2px;border-radius:6px}
+h1,h2,h3,.sechead h2,.bslide h2,.price,.pdprice .big,.addbtn,.stepper,nav.bottom button,.cta{font-family:"Plus Jakarta Sans","Inter",system-ui,sans-serif}
+.price,.mrp,.coffer,.stepper b{font-variant-numeric:tabular-nums}
+/* header: glass, shrinks on scroll */
+header{transition:box-shadow .25s ease}
+header .hrow{transition:padding .25s ease}
+header.shrunk{box-shadow:0 10px 28px -12px rgba(4,45,13,.6)}
+header.shrunk .hrow{padding-top:5px;padding-bottom:3px}
+.logopill{border-radius:14px}
+.searchbar{border-radius:14px;box-shadow:0 8px 22px -12px rgba(0,0,0,.5)}
+.searchbar button{font-family:"Plus Jakarta Sans",sans-serif;font-weight:800;letter-spacing:.02em}
+/* editorial banner */
+.banner{border-radius:22px;border:1px solid rgba(255,255,255,.5);box-shadow:0 24px 44px -20px rgba(4,61,15,.55)}
+.bslide{text-align:left}
+.bslide .tag{display:inline-block;background:linear-gradient(180deg,var(--gold2),var(--gold));color:#2a1e02;border:0;font-family:"Plus Jakarta Sans",sans-serif;font-weight:800;font-size:10.5px;letter-spacing:.14em;padding:5px 10px;border-radius:999px;box-shadow:0 6px 14px -6px rgba(0,0,0,.45)}
+.bslide h2{font-size:clamp(26px,6vw,46px);font-weight:800;letter-spacing:-.03em;line-height:1.04;margin:10px 0 6px;text-shadow:0 2px 14px rgba(0,0,0,.25)}
+.bslide h2::after{content:"";display:block;width:52px;height:4px;border-radius:4px;background:var(--gold2);margin-top:10px}
+.bslide p{font-size:13.5px;line-height:1.5;opacity:.94;max-width:62%}
+.bslide .cta{display:inline-flex;align-items:center;gap:6px;background:#fff;color:var(--deep);font-weight:800;font-size:13px;padding:10px 16px;border-radius:999px;margin-top:12px;box-shadow:0 10px 22px -10px rgba(0,0,0,.5);transition:transform .15s ease}
+.bslide:active .cta{transform:scale(.96)}
+.bimg{border:4px solid rgba(255,255,255,.92);border-radius:18px;box-shadow:0 22px 38px -14px rgba(0,0,0,.55);transform:translateY(-50%) rotate(-2.5deg)}
+.dots button{transition:width .3s ease,background .3s ease}
+/* editorial section headings */
+.sechead{align-items:flex-end;margin-bottom:12px}
+.sechead .kicker{display:block;font-size:10.5px;font-weight:800;letter-spacing:.18em;text-transform:uppercase;color:var(--gold);margin-bottom:3px}
+.sechead h2{font-size:clamp(19px,4.6vw,26px);font-weight:800;letter-spacing:-.025em;line-height:1.1}
+.sechead h2::before{display:none}
+.sechead .sub{font-size:12.5px;color:var(--mut);margin-top:3px}
+.seeall{font-family:"Plus Jakarta Sans",sans-serif;font-weight:800;font-size:13px;color:var(--deep2);background:#eaf3df;border:1px solid #d8e8c6;padding:8px 13px;border-radius:999px;transition:transform .15s ease,background .15s ease}
+.seeall:active{transform:scale(.95)}
+/* category tiles */
+.catitem{font-family:"Plus Jakarta Sans",sans-serif;font-weight:700}
+.catitem small.catcount{display:block;color:var(--mut);font-weight:600;font-size:11px;margin-top:1px}
+.catic{border-radius:20px;border:1px solid #e0ead2;box-shadow:0 8px 18px -12px rgba(4,61,15,.35);transition:transform .18s ease,box-shadow .18s ease}
+.catitem:active .catic{transform:scale(.95)}
+@media(hover:hover){.catitem:hover .catic{transform:translateY(-3px);box-shadow:0 16px 26px -14px rgba(4,61,15,.45)}}
+/* premium cards, cheap paint */
+.card{border-radius:18px;border-color:#e6edda;transition:transform .18s ease,box-shadow .18s ease}
+.cbox{background:linear-gradient(180deg,#fbfdf8,#f3f7ec);border-color:#e9f0de;border-radius:14px}
+.cbox .pimg img{transition:transform .3s ease}
+@media(hover:hover) and (min-width:1024px){.card:hover{transform:translateY(-4px);box-shadow:0 18px 32px -18px rgba(4,61,15,.35)}.card:hover .pimg img{transform:scale(1.05)}}
+.card .pname{font-weight:650;letter-spacing:-.01em}
+.cprice .price{font-size:17.5px;font-weight:800}
+.addbtn{transition:transform .12s ease,background .15s ease}
+.addbtn:active,.stepper button:active{transform:scale(.92)}
+.heart{transition:transform .15s ease,color .15s ease}
+.heart:active{transform:scale(1.25)}
+/* info + trust */
+.infocard{border-radius:18px;border:1px solid var(--line)}
+.infocard .it svg{color:var(--deep2)}
+.trust .tc{border-radius:18px;border:1px solid var(--line);padding:16px 10px}
+.trust .tc svg{color:var(--gold)}
+.trust .tc b{font-family:"Plus Jakarta Sans",sans-serif;font-weight:800}
+/* bottom nav + view cart */
+nav.bottom button{position:relative;transition:color .2s ease}
+nav.bottom button.on{color:var(--deep2)}
+nav.bottom button.on::after{content:"";position:absolute;left:50%;bottom:4px;width:22px;height:3px;border-radius:3px;background:var(--gold);transform:translateX(-50%)}
+.cartbar button{animation:cartUp .35s cubic-bezier(.22,.9,.3,1)}
+@keyframes cartUp{from{transform:translateY(18px);opacity:0}to{transform:translateY(0);opacity:1}}
+.toast.show{animation:toastIn .3s cubic-bezier(.22,.9,.3,1)}
+@keyframes toastIn{from{transform:translate(-50%,14px);opacity:0}to{transform:translate(-50%,0);opacity:1}}
+button{transition:transform .12s ease}
+button:active{transform:scale(.97)}
+.card button:active,.bslide:active{transform:none}
+/* footer premium */
+footer{background:linear-gradient(180deg,#064015,#042d0d);border-top:3px solid var(--gold);color:#dcead4}
+footer h3,footer h4{font-family:"Plus Jakarta Sans",sans-serif;color:#fff;letter-spacing:-.01em}
+footer a{color:#f3d27a}
+/* reveal on scroll */
+.rv{opacity:0;transform:translateY(16px)}
+.rv.in{opacity:1;transform:none;transition:opacity .55s ease,transform .55s cubic-bezier(.22,.8,.3,1)}
+@media(prefers-reduced-motion:reduce){.rv{opacity:1;transform:none}.cartbar button,.toast.show{animation:none}button{transition:none}}
+</style>
 </head>
 <body>
 <div class="col" id="col">
@@ -1383,7 +1470,7 @@ function catTileHTML(c){
   const count = PRODUCTS.filter(p=>p.cat===c.id).length;
   const rep = PRODUCTS.find(p=>p.id===CAT_PHOTO[c.id]);
   const inner = (rep && rep.img) ? '<img src="' + rep.img + '" alt="' + esc(c.name) + '" loading="lazy" decoding="async">' : ic(CAT_ICON[c.id]||"basket");
-  return '<button class="catitem" data-cat="' + c.id + '"><span class="catic" style="background:linear-gradient(150deg,' + c.color + ',#ffffff)">' + inner + "</span><span>" + esc(c.name) + (count===0 ? "<br><small style='color:var(--mut);font-weight:600'>Coming soon</small>" : "") + "</span></button>";
+  return '<button class="catitem" data-cat="' + c.id + '"><span class="catic" style="background:linear-gradient(150deg,' + c.color + ',#ffffff)">' + inner + "</span><span>" + esc(c.name) + (count===0 ? "<small class=\"catcount\">Coming soon</small>" : "<small class=\"catcount\">" + count + " items</small>") + "</span></button>";
 }
 const BANNERS = [
  {cls:"b1", img:1108, tag:"C MART SALE", h:"Up to 90% OFF", p:"Personal care, grocery, home & more — prices include all taxes.", cta:"Shop deals", act:"deals"},
@@ -1405,17 +1492,17 @@ function homeHTML(){
   h += '<div class="banner" id="banner"><div class="btrack" id="btrack">'
     + BANNERS.map(b=>{const bp=PRODUCTS.find(p=>p.id===b.img);const bh=b.cls==="b2"?"FREE delivery "+inr(S.freeAbove)+"+":b.h;const bpTxt=b.cls==="b2"?"Below "+inr(S.freeAbove)+", delivery fee is "+inr(S.deliveryFee)+". Delivery "+S.deliveryText+" in Raichur city limits.":b.p;return '<button class="bslide ' + b.cls + '" data-banner="' + b.act + '"><span class="deco"></span><span class="deco2"></span>' + (bp&&bp.img?'<img class="bimg" src="'+bp.img+'" alt="" loading="lazy" decoding="async">':"") + '<span class="tag">' + b.tag + "</span><h2>" + bh + "</h2><p>" + bpTxt + '</p><span class="cta">' + b.cta + " " + ic("right") + "</span></button>";}).join("")
     + '</div><div class="dots" id="bdots">' + BANNERS.map((_,i)=>'<button data-dot="' + i + '" aria-label="Banner ' + (i+1) + '"></button>').join("") + "</div></div>";
-  h += '<div class="sec"><div class="sechead"><h2>Shop by category</h2></div><div class="catstrip">'
+  h += '<div class="sec"><div class="sechead"><div><span class="kicker">Browse</span><h2>Shop by category</h2></div></div><div class="catstrip">'
     + CATS.map(catTileHTML).join("") + "</div></div>";
-  h += '<section class="deals"><div class="sechead"><div><h2>Deals of the day</h2><div class="sub">Up to 40% off · Prices include all taxes</div></div>'
+  h += '<section class="deals"><div class="sechead"><div><span class="kicker">Limited offers</span><h2>Deals of the day</h2><div class="sub">Up to ' + (deals.length?offPct(deals[0]):0) + '% off · Prices include all taxes</div></div>'
     + '<button class="seeall" data-act="deals">See all ' + ic("right") + "</button></div>" + railHTML(deals) + seeAllHTML(deals,'data-act="deals"') + "</section>";
 
-  h += '<div class="sec"><div class="sechead"><div><h2>Best sellers</h2><div class="sub">Customer favourites at C Mart</div></div>'
+  h += '<div class="sec"><div class="sechead"><div><span class="kicker">Most loved</span><h2>Best sellers</h2><div class="sub">Customer favourites at C Mart</div></div>'
     + '<button class="seeall" data-act="bestsellers">See all ' + ic("right") + "</button></div>" + railHTML(best.slice(0,10)) + seeAllHTML(best,'data-act="bestsellers"') + "</div>";
   CATS.forEach(c=>{
     const items = PRODUCTS.filter(p=>p.cat===c.id);
     if (!items.length) return;
-    h += '<div class="sec"><div class="sechead"><h2>' + esc(c.name) + '</h2><button class="seeall" data-cat="' + c.id + '">See all ' + ic("right") + "</button></div>"
+    h += '<div class="sec"><div class="sechead"><div><span class="kicker">Explore</span><h2>' + esc(c.name) + '</h2></div><button class="seeall" data-cat="' + c.id + '">See all ' + ic("right") + "</button></div>"
       + railHTML(items.slice(0,10)) + seeAllHTML(items,'data-cat="' + c.id + '"') + "</div>";
   });
   h += '<div class="trust">'
@@ -2732,6 +2819,31 @@ let lastOpenState = storeState().open;
 setInterval(()=>{ renderHeader(); const o = storeState().open; if (o !== lastOpenState){ lastOpenState = o; if (view.name==="home") render(); } }, 60000);
 window.CMART = {searchProducts, renderSuggest, closeSuggest, upiPayload, dynamicQrHTML, waLink, QREnc, assistantReply, checkPincode, storeState, cartSubtotal, deliveryFee, placeOrder, addToCart, PRODUCTS, CATS, adminData, saveAdminData, rebuildCatalog, waCustomerLink, getProducts:()=>PRODUCTS, getAllProducts:()=>ALL_PRODUCTS, getCats:()=>CATS, getSettings:()=>S};
 render();
+</script>
+
+<script>
+/* ultra-premium-design: reveal on scroll + header shrink */
+(function(){
+  var reduce = window.matchMedia && matchMedia("(prefers-reduced-motion: reduce)").matches;
+  var io = (!reduce && "IntersectionObserver" in window) ? new IntersectionObserver(function(es){
+    es.forEach(function(e){ if(e.isIntersecting){ e.target.classList.add("in"); io.unobserve(e.target); } });
+  },{rootMargin:"0px 0px -6% 0px",threshold:.04}) : null;
+  function arm(){
+    document.querySelectorAll("#main .sec,#main .deals,#main .trust,#main .infocard").forEach(function(el){
+      if(el.classList.contains("rv")) return;
+      if(!io){ return; }
+      el.classList.add("rv"); io.observe(el);
+    });
+  }
+  var main=document.getElementById("main");
+  if(main && "MutationObserver" in window){ new MutationObserver(arm).observe(main,{childList:true}); }
+  arm();
+  var hdr=document.querySelector("header"), ticking=false;
+  addEventListener("scroll",function(){
+    if(ticking) return; ticking=true;
+    requestAnimationFrame(function(){ if(hdr) hdr.classList.toggle("shrunk", scrollY>40); ticking=false; });
+  },{passive:true});
+})();
 </script>
 </body>
 </html>
