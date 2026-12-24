@@ -993,6 +993,78 @@ footer{border-top:3px solid var(--gold)}
 @media(max-width:640px){.sechead h2{font-size:18px}.banner{border-radius:16px}.card{border-radius:14px}}
 @media(prefers-reduced-motion:reduce){button,.card,.dots button{transition:none}button:active{transform:none}}
 </style>
+<style>
+/* ===== Glassmorphism ultra-premium (2026-12-24, Darshan) =====
+   Deep green layered base + frosted glass. Blinkit structure kept.
+   Blur limited to header/nav/panels; cards translucent white for readability. */
+body{background:#042d0d}
+.col{background:
+ radial-gradient(560px 380px at 88% -60px,rgba(126,211,33,.20),transparent 62%),
+ radial-gradient(520px 420px at -120px 340px,rgba(255,201,51,.13),transparent 60%),
+ radial-gradient(640px 520px at 108% 1180px,rgba(13,138,36,.16),transparent 62%),
+ linear-gradient(180deg,#eef6ea 0,#e6f1e1 340px,#eef5ea 900px,#e8f2e3 100%)}
+/* header glass */
+header{background:rgba(4,61,15,.82);backdrop-filter:blur(18px) saturate(1.35);-webkit-backdrop-filter:blur(18px) saturate(1.35);border-bottom:1px solid rgba(255,201,51,.55);box-shadow:0 12px 32px -12px rgba(4,45,13,.55)}
+.logopill{background:rgba(255,255,255,.92);border:1px solid rgba(255,255,255,.75);box-shadow:0 8px 20px -8px rgba(0,0,0,.45),inset 0 1px 0 #fff}
+.hbtn{background:rgba(255,255,255,.14);border:1px solid rgba(255,255,255,.38);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);box-shadow:inset 0 1px 0 rgba(255,255,255,.35)}
+.searchbar{background:rgba(255,255,255,.88);border:1px solid rgba(255,255,255,.7);backdrop-filter:blur(14px) saturate(1.3);-webkit-backdrop-filter:blur(14px) saturate(1.3);box-shadow:0 10px 24px -10px rgba(0,0,0,.45),inset 0 1px 0 #fff}
+.topnav button.on{background:rgba(255,201,51,.20);border:1px solid rgba(255,201,51,.5)}
+/* glass panels */
+.infocard,.panel,.deals,.trust .tc,.qrbox,.sheet,.suggest,.adminprod,.admincat,.adminorder{
+ background:rgba(255,255,255,.66);border:1px solid rgba(255,255,255,.75);
+ backdrop-filter:blur(14px) saturate(1.25);-webkit-backdrop-filter:blur(14px) saturate(1.25);
+ box-shadow:0 14px 34px -18px rgba(4,61,15,.35),inset 0 1px 0 rgba(255,255,255,.9)}
+.deals{background:rgba(255,250,224,.62);border-color:rgba(239,223,159,.8)}
+/* banners glass edge */
+.banner{border:1px solid rgba(255,255,255,.55);box-shadow:0 20px 40px -18px rgba(4,61,15,.55),inset 0 1px 0 rgba(255,255,255,.5)}
+.bslide .tag{background:rgba(255,255,255,.20);border:1px solid rgba(255,255,255,.6);backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px)}
+.bslide .cta{background:rgba(255,255,255,.92);backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px)}
+.bslide .bimg{border:3px solid rgba(255,255,255,.8);box-shadow:0 16px 30px -12px rgba(0,0,0,.5)}
+/* category tiles glass */
+.catic{background:rgba(255,255,255,.58);border:1px solid rgba(255,255,255,.8);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);box-shadow:0 10px 22px -14px rgba(4,61,15,.4),inset 0 1px 0 #fff}
+.catitem:hover .catic{box-shadow:0 16px 28px -14px rgba(4,61,15,.5),inset 0 1px 0 #fff}
+/* product cards: translucent white glass, readable */
+.card{background:rgba(255,255,255,.78);border:1px solid rgba(255,255,255,.85);box-shadow:0 14px 30px -20px rgba(4,61,15,.45),inset 0 1px 0 #fff}
+.card:hover{box-shadow:0 20px 36px -20px rgba(4,61,15,.5),inset 0 1px 0 #fff}
+.cbox{background:rgba(255,255,255,.85);border:1px solid rgba(227,234,226,.9)}
+.heart{background:rgba(255,255,255,.82);backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);border:1px solid rgba(255,255,255,.9)}
+.addbtn{background:rgba(240,249,234,.9);border:1.5px solid rgba(10,122,30,.75);box-shadow:0 8px 18px -10px rgba(10,122,30,.55),inset 0 1px 0 #fff}
+.stepper{box-shadow:0 10px 20px -10px rgba(4,61,15,.6),inset 0 1px 0 rgba(255,255,255,.35)}
+.seeallpill{background:rgba(255,255,255,.7);border:1px solid rgba(255,255,255,.85);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);box-shadow:0 12px 26px -16px rgba(4,61,15,.45)}
+/* listing glass */
+.listside{background:rgba(255,255,255,.45);backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);border-right:1px solid rgba(255,255,255,.7)}
+.sidecat{background:transparent}
+.sidecat.on{background:rgba(255,255,255,.78);box-shadow:inset 3px 0 0 var(--gold),0 8px 18px -12px rgba(4,61,15,.4)}
+.fchip,.chip{background:rgba(255,255,255,.72);border:1px solid rgba(255,255,255,.85);backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);box-shadow:0 8px 18px -12px rgba(4,61,15,.35)}
+.fchip.on,.chip.on{background:rgba(4,61,15,.88);color:#fff;border-color:rgba(255,201,51,.55)}
+.backbtn{background:rgba(255,255,255,.75);border:1px solid rgba(255,255,255,.85);backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px)}
+/* product/cart/checkout/orders */
+.pdimg{background:rgba(255,255,255,.8);border:1px solid rgba(255,255,255,.85);box-shadow:0 18px 36px -20px rgba(4,61,15,.45)}
+.pdbar{background:rgba(255,255,255,.78);backdrop-filter:blur(16px) saturate(1.3);-webkit-backdrop-filter:blur(16px) saturate(1.3);border-top:1px solid rgba(255,255,255,.8)}
+.field input,.field textarea,.field select{background:rgba(255,255,255,.85);border:1.5px solid rgba(255,255,255,.9);box-shadow:inset 0 1px 0 #fff}
+.ordercard{background:rgba(4,61,15,.86);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);border:1px solid rgba(255,201,51,.45)}
+.notice{backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px)}
+.bigbtn{box-shadow:0 14px 28px -14px rgba(4,61,15,.6),inset 0 1px 0 rgba(255,255,255,.35)}
+/* search dropdown */
+.suggest{background:rgba(255,255,255,.88)}
+.sugitem:hover,.sugitem.on{background:rgba(238,246,233,.9)}
+.sugchip{background:rgba(255,255,255,.75);border:1px solid rgba(227,234,226,.9)}
+/* bottom nav + view cart glass */
+nav.bottom{background:rgba(255,255,255,.72);backdrop-filter:blur(18px) saturate(1.35);-webkit-backdrop-filter:blur(18px) saturate(1.35);border-top:1px solid rgba(255,255,255,.85);box-shadow:0 -14px 34px -18px rgba(4,61,15,.5)}
+nav.bottom button.on{background:rgba(238,246,233,.92);box-shadow:inset 0 1px 0 #fff}
+.cartbar button{background:rgba(4,61,15,.86);backdrop-filter:blur(16px) saturate(1.3);-webkit-backdrop-filter:blur(16px) saturate(1.3);border:1px solid rgba(255,201,51,.6);box-shadow:0 20px 38px -14px rgba(4,61,15,.65),inset 0 1px 0 rgba(255,255,255,.3)}
+/* admin + toast */
+.admintabs button{background:rgba(255,255,255,.65);border:1px solid rgba(255,255,255,.8)}
+.toast{background:rgba(4,45,13,.88);backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);border:1px solid rgba(255,201,51,.45)}
+/* footer glass-deep */
+footer{background:rgba(4,45,13,.94);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px)}
+/* fallback: no backdrop-filter support -> solid readable surfaces */
+@supports not ((backdrop-filter:blur(1px)) or (-webkit-backdrop-filter:blur(1px))){
+ header{background:#053d12}.infocard,.panel,.deals,.trust .tc,.qrbox,.suggest,.adminprod,.admincat,.adminorder,.card{background:#fff}
+ nav.bottom{background:#fff}.listside{background:#f2f7ee}.pdbar{background:#fff}.searchbar{background:#fff}
+}
+@media(max-width:640px){.col{background:radial-gradient(420px 300px at 92% -40px,rgba(126,211,33,.20),transparent 62%),linear-gradient(180deg,#eef6ea,#e6f1e1 320px,#eef5ea 820px,#e8f2e3)}}
+</style>
 </head>
 <body>
 <div class="col" id="col">
