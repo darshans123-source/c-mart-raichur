@@ -1314,38 +1314,6 @@ footer{padding-bottom:calc(140px + env(safe-area-inset-bottom))}
 .pdname{overflow-wrap:break-word}
 .sugitem{min-width:0}.sugname{min-width:0}
 img{max-width:100%}
-
-/* blinkit-video structure: sticky cat tabs, featured, offers, cat grid */
-.cattabs{display:flex;gap:4px;overflow-x:auto;padding:8px 2px 0;scrollbar-width:none;-webkit-overflow-scrolling:touch;scroll-snap-type:x proximity}
-.cattabs::-webkit-scrollbar{display:none}
-.cattab{flex:0 0 auto;scroll-snap-align:start;display:flex;flex-direction:column;align-items:center;gap:3px;background:none;border:0;color:#e8f5e9;font:inherit;font-size:11px;font-weight:600;padding:4px 10px 8px;cursor:pointer;position:relative;white-space:nowrap}
-.cattab .ctimg{width:34px;height:34px;border-radius:50%;background:rgba(255,255,255,.92);display:flex;align-items:center;justify-content:center;overflow:hidden;color:#0c5a1e}
-.cattab .ctimg img{width:100%;height:100%;object-fit:cover}
-.cattab .ctimg svg{width:19px;height:19px}
-.cattab.on{color:#fff}
-.cattab.on:after{content:"";position:absolute;left:12px;right:12px;bottom:0;height:3px;border-radius:3px;background:var(--gold,#ffc933)}
-.micbtn{background:none;border:0;color:#0c5a1e;width:38px;height:38px;flex:none;display:flex;align-items:center;justify-content:center;cursor:pointer}
-.micbtn svg{width:20px;height:20px}
-.cunit{display:flex;align-items:center;justify-content:space-between;gap:6px}
-.unitlab{font-size:12px;color:#5b6b5e;font-weight:600;white-space:nowrap}
-.featrow{display:flex;gap:12px;overflow-x:auto;padding:4px 2px 14px;scrollbar-width:none;-webkit-overflow-scrolling:touch;scroll-snap-type:x proximity}
-.featrow::-webkit-scrollbar{display:none}
-.featcard{flex:0 0 150px;scroll-snap-align:start;border:0;border-radius:16px;padding:14px 12px 0;text-align:left;color:#fff;font:inherit;cursor:pointer;overflow:hidden;display:flex;flex-direction:column;gap:3px;min-height:196px;box-shadow:0 10px 24px -14px rgba(4,61,15,.5)}
-.featcard b{font-size:16px;line-height:1.2}
-.featcard small{font-size:11.5px;opacity:.92}
-.featcard img{margin-top:auto;width:100%;height:92px;object-fit:cover;border-radius:12px 12px 0 0;background:#fff}
-.feattag{align-self:flex-start;background:rgba(255,255,255,.92);color:#7a4d00;font-size:10px;font-weight:800;letter-spacing:.04em;padding:3px 8px;border-radius:999px;text-transform:uppercase}
-.featcard.f1{background:#0b6e2f}.featcard.f2{background:#8e2a5c}.featcard.f3{background:#b7791f}.featcard.f4{background:#14532d}
-.offerrow{display:flex;gap:12px;overflow-x:auto;padding:4px 2px 14px;scrollbar-width:none;-webkit-overflow-scrolling:touch}
-.offerrow::-webkit-scrollbar{display:none}
-.offercard{flex:0 0 230px;display:flex;gap:12px;align-items:center;background:#fff;border:1px solid #e3eee3;border-radius:14px;padding:14px;color:inherit;text-decoration:none;box-shadow:0 6px 18px -12px rgba(4,61,15,.35)}
-.offercard svg{width:30px;height:30px;color:#0c831f;flex:none}
-.offercard b{display:block;font-size:14.5px}
-.offercard small{color:#5b6b5e;font-size:12px}
-.catgrid{display:grid;grid-template-columns:repeat(4,1fr);gap:16px 8px;padding:4px 0 14px}
-.catgrid .catitem{width:auto;min-width:0;flex:none}
-@media(min-width:768px){.catgrid{grid-template-columns:repeat(6,1fr)}.featcard{flex-basis:190px}}
-@media(min-width:1024px){.catgrid{grid-template-columns:repeat(8,1fr)}.featrow,.offerrow{overflow:visible}.featcard{flex:1}.offercard{flex:1}}
 </style>
 </head>
 <body>
@@ -1364,10 +1332,9 @@ img{max-width:100%}
   <form class="searchbar" id="searchForm">
    <span data-ic="search"></span>
    <input id="searchInput" placeholder="Search shampoo, soap…" autocomplete="off" role="combobox" aria-expanded="false" aria-controls="searchSuggest" aria-autocomplete="list">
-   <button type="button" class="micbtn" id="micBtn" aria-label="Voice search"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="9" y="2" width="6" height="12" rx="3"/><path d="M5 10a7 7 0 0 0 14 0M12 19v3"/></svg></button><button type="submit">Search</button>
+   <button type="submit">Search</button>
    <div class="suggest" id="searchSuggest" role="listbox" hidden></div>
   </form>
-  <nav class="cattabs" id="catTabs" aria-label="Categories"></nav>
   <nav class="topnav" aria-label="Main">
    <button data-act="home"><span data-ic="home"></span>Home</button>
    <button data-act="cats"><span data-ic="grid"></span>Categories</button>
@@ -1520,20 +1487,7 @@ function renderHeader(){
   pill.className = "pill " + (st.open ? "open" : "closed");
   pill.textContent = st.open ? "STORE OPEN" : "STORE CLOSED";
   $("#delivWhere").innerHTML = ic("pin") + " Raichur city limits";
-  renderCatTabs();
   renderBadges();
-}
-const CAT_SHORT={1:"Grocery",6:"Personal Care",7:"Home Care",8:"Kitchen",9:"Baby Care",10:"Electronics"};
-function renderCatTabs(){
-  const el=$("#catTabs"); if(!el||typeof CATS==="undefined") return;
-  const activeCat=(view.name==="list"&&view.kind==="cat")?view.catId:null;
-  let h='<button class="cattab'+(view.name==="home"?" on":"")+'" data-act="home"><span class="ctimg">'+ic("home")+'</span><span>All</span></button>';
-  h+=CATS.map(c=>{
-    const rep=PRODUCTS.find(p=>p.id===(typeof CAT_PHOTO!=="undefined"?CAT_PHOTO[c.id]:0));
-    const inner=(rep&&rep.img)?'<img src="'+rep.img+'" alt="" loading="lazy" decoding="async">':ic(CAT_ICON[c.id]||"basket");
-    return '<button class="cattab'+(activeCat===c.id?" on":"")+'" data-cat="'+c.id+'"><span class="ctimg">'+inner+'</span><span>'+esc(CAT_SHORT[c.id]||c.name)+'</span></button>';
-  }).join("");
-  el.innerHTML=h;
 }
 function renderBadges(){
   const n = cartCount(), w = wish.length;
@@ -1565,20 +1519,13 @@ function addControl(p){
   if (!q) return '<button class="addbtn" data-add="' + p.id + '">ADD</button>';
   return '<div class="stepper"><button data-dec="' + p.id + '" aria-label="Remove one">' + ic("minus") + "</button><b>" + q + '</b><button data-add="' + p.id + '" aria-label="Add one">' + ic("plus") + "</button></div>";
 }
-function unitLabel(p){
-  const src = ((p.variant||"")+" "+(p.name||"")).toLowerCase();
-  const m = src.match(/(\d+(?:\.\d+)?)\s*(ml|litre|liter|l|kg|gm|g|pcs|pc|pack|w)\b/);
-  if(!m) return "";
-  let u=m[2]; if(u==="litre"||u==="liter")u="L"; if(u==="l")u="L"; if(u==="gm")u="g"; if(u==="w")u="W";
-  return m[1]+" "+u;
-}
 function cardHTML(p){
   const off = offPct(p), wished = wish.includes(p.id);
   return '<article class="card">'
     + '<div class="cbox">'
     + '<button class="heart' + (wished?" on":"") + '" data-wish="' + p.id + '" aria-label="Wishlist">' + ic("heart") + "</button>"
     + '<button class="pimg" data-open="' + p.id + '" aria-label="' + esc(p.name) + '">' + imgHTML(p) + "</button>"
-    + '<div class="cunit"><span class="unitlab">' + esc(unitLabel(p)) + "</span>" + addControl(p) + "</div>"
+    + '<div class="cunit">' + addControl(p) + "</div>"
     + "</div>"
     + '<div class="cprice"><span class="price">' + inr(p.price) + "</span>"
     + (p.mrp > p.price ? '<span class="mrp">' + inr(p.mrp) + "</span>" : "")
@@ -1609,50 +1556,30 @@ function homeHTML(){
   const st = storeState();
   const deals = PRODUCTS.filter(p=>offPct(p)>0).sort((a,b)=>offPct(b)-offPct(a)).slice(0,10);
   const best = PRODUCTS.filter(p=>p.featured);
-  const maxOff = deals.length?offPct(deals[0]):0;
   let h = '<div class="wrap">';
-  if (!st.open) h += '<div class="closedbanner">' + ic("clock") + "<div>Store is closed now. We open at " + st.opensLabel + " \u2014 you can browse and add items, ordering opens with the store.</div></div>";
+  if (!st.open) h += '<div class="closedbanner">' + ic("clock") + "<div>Store is closed now. We open at " + st.opensLabel + " — you can browse and add items, ordering opens with the store.</div></div>";
   h += '<div class="banner" id="banner"><div class="btrack" id="btrack">'
-    + BANNERS.map(b=>{const bp=PRODUCTS.find(p=>p.id===b.img);const bh=b.cls==="b2"?"FREE delivery "+inr(S.freeAbove)+"+":b.h;const bpTxt=b.cls==="b2"?"Below "+inr(S.freeAbove)+", delivery fee is "+inr(S.deliveryFee)+". Delivery "+S.deliveryText+" in Raichur city limits.":b.p;return '<button class="bslide '+b.cls+'" data-banner="'+b.act+'"><span class="deco"></span><span class="deco2"></span>'+(bp&&bp.img?'<img class="bimg" src="'+bp.img+'" alt="">':"")+'<span class="tag">'+esc(b.tag)+'</span><h2>'+esc(bh)+'</h2><span class="goldrule"></span><p>'+esc(bpTxt)+'</p><span class="cta">'+esc(b.cta)+" "+ic("right")+"</span>"+(bp&&bp.img?'<img src="'+bp.img+'" alt="">':"")+"</button>";}).join("")
+    + BANNERS.map(b=>{const bp=PRODUCTS.find(p=>p.id===b.img);const bh=b.cls==="b2"?"FREE delivery "+inr(S.freeAbove)+"+":b.h;const bpTxt=b.cls==="b2"?"Below "+inr(S.freeAbove)+", delivery fee is "+inr(S.deliveryFee)+". Delivery "+S.deliveryText+" in Raichur city limits.":b.p;return '<button class="bslide ' + b.cls + '" data-banner="' + b.act + '"><span class="deco"></span><span class="deco2"></span>' + (bp&&bp.img?'<img class="bimg" src="'+bp.img+'" alt="" loading="lazy" decoding="async">':"") + '<span class="tag">' + b.tag + "</span><h2>" + bh + "</h2><p>" + bpTxt + '</p><span class="cta">' + b.cta + " " + ic("right") + "</span></button>";}).join("")
     + '</div><div class="dots" id="bdots">' + BANNERS.map((_,i)=>'<button data-dot="' + i + '" aria-label="Banner ' + (i+1) + '"></button>').join("") + "</div></div>";
-  /* Best sellers rail (Blinkit previously-bought position) */
-  h += '<div class="sec"><div class="sechead"><div><h2>Best sellers</h2></div>'
-    + '<button class="seeall" data-act="bestsellers">See all ' + ic("right") + "</button></div>" + railHTML(best.slice(0,10)) + seeAllHTML(best,'data-act="bestsellers"') + "</div>";
-  /* Featured this week */
-  const feat=[
-    {cls:"f1",tag:"Featured",h:"Deals up to "+maxOff+"% OFF",sub:"Biggest savings today",act:"deals",img:deals[0]},
-    {cls:"f2",tag:"Featured",h:"Personal Care",sub:"Soaps, skincare & more",act:"cat:6",img:PRODUCTS.find(p=>p.id===1011)},
-    {cls:"f3",tag:"Featured",h:"Baby Care",sub:"Wipes & baby essentials",act:"cat:9",img:PRODUCTS.find(p=>p.id===1001)},
-    {cls:"f4",tag:"Featured",h:"Kitchen & Home",sub:"Daily home upgrades",act:"cat:8",img:PRODUCTS.find(p=>p.id===1058)}
-  ];
-  h += '<div class="sec"><div class="sechead"><div><h2>Featured this week</h2></div></div><div class="featrow">'
-    + feat.map(f=>'<button class="featcard '+f.cls+'" data-banner="'+f.act+'"><span class="feattag">'+f.tag+'</span><b>'+esc(f.h)+'</b><small>'+esc(f.sub)+'</small>'+(f.img&&f.img.img?'<img src="'+f.img.img+'" alt="" loading="lazy" decoding="async">':"")+"</button>").join("")
-    + "</div></div>";
-  /* Offers for you (real offers only) */
-  h += '<div class="sec"><div class="sechead"><div><h2>Offers for you</h2></div></div><div class="offerrow">'
-    + '<div class="offercard">' + ic("truck") + "<div><b>FREE delivery " + inr(S.freeAbove) + "+</b><small>Below " + inr(S.freeAbove) + ", fee " + inr(S.deliveryFee) + "</small></div></div>"
-    + '<div class="offercard">' + ic("wallet") + "<div><b>Prepaid UPI QR</b><small>Scan & pay exact total</small></div></div>"
-    + '<div class="offercard">' + ic("clock") + "<div><b>Delivery " + esc(S.deliveryText) + "</b><small>Raichur city limits</small></div></div>"
-    + '<a class="offercard" href="tel:+91' + S.phone + '">' + ic("phone") + "<div><b>" + S.phone + "</b><small>Call the store</small></div></a>"
-    + "</div></div>";
-  /* Shop by category grid */
-  h += '<div class="sec"><div class="sechead"><div><h2>Shop by category</h2></div></div><div class="catgrid">'
-    + CATS.map(catTileHTML).join("") + "</div></div>";
-  /* Deals */
-  h += '<section class="deals"><div class="sechead"><div><h2>Deals of the day</h2><div class="sub">Up to ' + maxOff + '% off \u00b7 Prices include all taxes</div></div>'
-    + '<button class="seeall" data-act="deals">See all ' + ic("right") + "</button></div>" + railHTML(deals) + seeAllHTML(deals,'data-act="deals"') + "</section>";
-  CATS.forEach(c=>{
-    const items = PRODUCTS.filter(p=>p.cat===c.id);
-    if (!items.length) return;
-    h += '<div class="sec"><div class="sechead"><div><h2>' + esc(c.name) + '</h2></div><button class="seeall" data-cat="' + c.id + '">See all ' + ic("right") + "</button></div>"
-      + railHTML(items.slice(0,10)) + seeAllHTML(items,'data-cat="' + c.id + '"') + "</div>";
-  });
   h += '<div class="infocard">'
     + '<div class="it">' + ic("clock") + "<div><b>" + hoursLabel() + "</b>Open all days</div></div>"
-    + '<div class="it">' + ic("truck") + "<div><b>Delivery " + esc(S.deliveryText) + "</b>Raichur city limits \u00b7 FREE " + inr(S.freeAbove) + "+</div></div>"
+    + '<div class="it">' + ic("truck") + "<div><b>Delivery " + esc(S.deliveryText) + "</b>Raichur city limits · FREE " + inr(S.freeAbove) + "+</div></div>"
     + '<div class="it">' + ic("wallet") + "<div><b>Prepaid UPI only</b>No Cash on Delivery</div></div>"
     + '<div class="it">' + ic("phone") + '<div><b><a href="tel:+91' + S.phone + '">' + S.phone + "</a></b>Call the store</div></div>"
     + "</div>";
+  h += '<div class="sec"><div class="sechead"><div><span class="kicker">Browse</span><h2>Shop by category</h2></div></div><div class="catstrip">'
+    + CATS.map(catTileHTML).join("") + "</div></div>";
+  h += '<section class="deals"><div class="sechead"><div><span class="kicker">Limited offers</span><h2>Deals of the day</h2><div class="sub">Up to ' + (deals.length?offPct(deals[0]):0) + '% off · Prices include all taxes</div></div>'
+    + '<button class="seeall" data-act="deals">See all ' + ic("right") + "</button></div>" + railHTML(deals) + seeAllHTML(deals,'data-act="deals"') + "</section>";
+
+  h += '<div class="sec"><div class="sechead"><div><span class="kicker">Most loved</span><h2>Best sellers</h2><div class="sub">Customer favourites at C Mart</div></div>'
+    + '<button class="seeall" data-act="bestsellers">See all ' + ic("right") + "</button></div>" + railHTML(best.slice(0,10)) + seeAllHTML(best,'data-act="bestsellers"') + "</div>";
+  CATS.forEach(c=>{
+    const items = PRODUCTS.filter(p=>p.cat===c.id);
+    if (!items.length) return;
+    h += '<div class="sec"><div class="sechead"><div><span class="kicker">Explore</span><h2>' + esc(c.name) + '</h2></div><button class="seeall" data-cat="' + c.id + '">See all ' + ic("right") + "</button></div>"
+      + railHTML(items.slice(0,10)) + seeAllHTML(items,'data-cat="' + c.id + '"') + "</div>";
+  });
   h += '<div class="trust">'
     + '<div class="tc">' + ic("truck") + "<b>Delivery in Raichur</b><span>" + esc(S.deliveryText) + ", city limits. FREE on " + inr(S.freeAbove) + "+</span></div>"
     + '<div class="tc">' + ic("shield") + "<b>Safe UPI payment</b><span>Scan the shop QR and pay the total</span></div>"
@@ -2992,7 +2919,6 @@ render();
     requestAnimationFrame(function(){ if(hdr) hdr.classList.toggle("shrunk", scrollY>40); ticking=false; });
   },{passive:true});
 })();
-document.addEventListener("click",e=>{if(e.target.closest("#micBtn")){const i=document.querySelector("#searchInput");if(i){i.focus();i.dispatchEvent(new Event("focus"));}}});
 </script>
 </body>
 </html>
