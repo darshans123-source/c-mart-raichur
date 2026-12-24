@@ -15,10 +15,10 @@ Blinkit/Flipkart-style single-store ordering website for **C Mart, Raichur** (Sh
 - Product page: offers box, Raichur pincode delivery check (584xxx), quantity, similar products, sticky Add to Cart / Buy Now
 - Product pages with offers, quantity, Add to Cart / Buy Now, similar products
 - Cart with bill details, free-delivery progress (₹99 fee below ₹999, FREE at ₹999+, minimum order ₹99)
-- **Prepaid UPI checkout only** — dynamic QR with total amount auto-filled + Pay button, UPI ID copy; after payment the order auto-opens on WhatsApp to the shop (no UTR entry; shop verifies payment in bank); ordering is blocked while the store is closed
+- **Prepaid UPI checkout only** — dynamic QR with total amount auto-filled, UPI ID copy; one tap "Pay & Send order" saves the order, opens WhatsApp direct to the shop with the full order and opens the UPI app with the exact total (no UTR entry, no extra website step; customer taps Send in WhatsApp; shop verifies payment in bank); ordering is blocked while the store is closed
 - Orders saved on the customer's phone (localStorage) with order code + My Orders lookup (phone + code)
 - **Customer login through mobile number** (header Login / bottom Profile): name + 10-digit mobile, no OTP/password; session saved on device (`cmart_customer`), checkout auto-fills name/phone/address, My Orders shows that number's orders, logout in Profile; `window.CMART_DB.saveCustomer/saveOrder` hooks ready for Supabase sync
-- **"WhatsApp la order kalsi"** button on order confirmation — sends the full order to the shop WhatsApp (7676523515)
+- Fallback WhatsApp/UPI buttons on order confirmation if either app did not open automatically (shop WhatsApp 7676523515)
 - C MART Assistant (rule-based, answers only from the catalog): product prices in English / Roman Kannada / Hindi, offers, delivery, timings, budget grocery lists
 - STORE OPEN/CLOSED auto by shop hours (10 am–9:30 pm IST, editable in Admin Settings)
 - **Full Admin** (footer → Admin login, 6–8 digit PIN set on first visit):

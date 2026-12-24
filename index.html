@@ -2467,12 +2467,11 @@ function checkoutHTML(){
     + '<div class="payamt">' + inr(total) + '</div>'
     + '<p class="note" style="margin-top:0">Scan this QR — <b>' + inr(total) + "</b> amount auto-fills in your UPI app. Order code <b>" + pendingCode + "</b>. No Cash on Delivery.</p>"
     + dynamicQrHTML(total, pendingCode)
-    + '<a class="bigbtn paybtn" href="' + payload + '">' + ic("wallet") + "Pay " + inr(total) + " with UPI app</a>"
-    + '<p class="note">On mobile, tap the button above — GPay / PhonePe / Paytm opens with the amount filled. After paying, tap the Paid button below — your order goes to the shop on WhatsApp.</p>'
+    + '<p class="note">One tap below does both — your UPI app opens with <b>' + inr(total) + '</b> filled and your order goes direct to the shop on WhatsApp. Or scan the QR above to pay.</p>'
     + '<div class="upirow"><span class="upiid">' + S.upiId + '</span><button type="button" class="copybtn" id="copyUpi">' + ic("copy") + "Copy UPI ID</button></div>"
-    + '<p class="note">After you tap the button below, WhatsApp opens with your full order ready — just tap Send in WhatsApp. The shop verifies your payment in the bank before delivery. Cancellation after delivery: ₹99 deducted, balance refunded in 2 working days.</p>'
+    + '<p class="note">No extra step on this website. In WhatsApp, tap Send to finish sending your order. The shop verifies your payment in the bank before delivery. Cancellation after delivery: ₹99 deducted, balance refunded in 2 working days.</p>'
     + "</div>";
-  h += '<button class="bigbtn gold" type="submit"' + (!st.open ? " disabled" : "") + ">" + ic("check") + "Paid — Send order to shop · " + inr(total) + "</button>";
+  h += '<button class="bigbtn gold" type="submit"' + (!st.open ? " disabled" : "") + ">" + ic("check") + "Pay " + inr(total) + " & Send order" + "</button>";
   if (!st.open) h += '<p class="note" style="text-align:center;margin-top:10px">Ordering is blocked while the store is closed.</p>';
   h += "</form></div>";
   return h;
@@ -2521,8 +2520,8 @@ function waLink(order){
   order.items.forEach(it=>lines.push("• " + it.name + " (" + it.variant + ") x" + it.qty + " — " + inr(it.price*it.qty)));
   lines.push("", "Item total: " + inr(order.subtotal),
     "Delivery: " + (order.fee===0?"FREE":inr(order.fee)),
-    "Total paid by UPI: " + inr(order.total),
-    "Payment done via UPI QR — please verify in bank", "",
+    "Total: " + inr(order.total) + " (UPI payment)",
+    "Payment via UPI — please verify in bank", "",
     "Name: " + order.name, "Mobile: " + order.phone,
     "Address: " + order.address + ", " + order.area + (order.landmark?", near "+order.landmark:"") + " — " + order.pincode);
   if (order.note) lines.push("Note: " + order.note);
@@ -2531,16 +2530,17 @@ function waLink(order){
 function confirmHTML(order, waOpened){
   let h = '<div class="wrap"><div class="ordercard"><span class="deco"></span><div class="tick">' + ic("check") + "</div>"
     + "<h2>Order placed, " + esc(order.name.split(" ")[0]) + "!</h2>"
-    + "<p>Prepaid UPI order received. The shop will verify your payment in the bank and confirm on WhatsApp before delivery. Delivery " + esc(S.deliveryText) + " within Raichur city limits.</p>"
+    + "<p>Your order has gone direct to the shop on WhatsApp and your UPI app opened with the amount filled. The shop will verify your payment in the bank and confirm before delivery. Delivery " + esc(S.deliveryText) + " within Raichur city limits.</p>"
     + '<span class="code">Order code: ' + order.code + "</span></div>";
   h += '<div class="panel"><h3>' + ic("package") + "Order status</h3>" + timelineHTML(order.status) + "</div>";
   h += '<div class="panel"><h3>' + ic("basket") + "Your items</h3>"
     + order.items.map(it=>'<div class="billrow"><span>' + esc(it.name) + " (" + esc(it.variant) + ") × " + it.qty + "</span><b>" + inr(it.price*it.qty) + "</b></div>").join("")
     + '<div class="billrow"><span>Delivery</span><b>' + (order.fee===0?"FREE":inr(order.fee)) + "</b></div>"
-    + '<div class="billrow total"><span>Paid by UPI</span><span>' + inr(order.total) + "</span></div>"
+    + '<div class="billrow total"><span>Pay by UPI</span><span>' + inr(order.total) + "</span></div>"
     + '<p class="note">Payment to verify by the shop · Keep your order code <b>' + order.code + "</b> safe.</p></div>";
-  h += '<a class="bigbtn wa" href="' + waLink(order) + '" target="_blank" rel="noopener">' + ic("msg") + "WhatsApp la order kalsi</a>"
-    + '<p class="note" style="text-align:center;margin:10px 0">Tap above to send this order to the shop on WhatsApp — that is how the shop receives it.</p>'
+  h += '<a class="bigbtn wa" href="' + waLink(order) + '" target="_blank" rel="noopener">' + ic("msg") + "Open WhatsApp order again</a>"
+    + '<a class="bigbtn gold" href="' + upiPayload(order.total, order.code) + '">' + ic("wallet") + "Open UPI payment · " + inr(order.total) + "</a>"
+    + '<p class="note" style="text-align:center;margin:10px 0">Only if WhatsApp or your UPI app did not open automatically, use the buttons above. In WhatsApp, tap Send to finish.</p>'
     + '<div class="notice amber">' + ic("info") + "<div>Order tracking works on this same phone/browser. Save your order code and mobile number to check status in Orders.</div></div>"
     + '<button class="bigbtn ghost" data-act="home">Continue shopping</button></div>';
   return h;
@@ -2894,7 +2894,8 @@ function bindCheckout(){
       let w=null;
       try { w = window.open(waLink(order), "_blank"); } catch(e){}
       go({name:"confirm", order, waOpened: !!w});
-      toast(w ? "WhatsApp opened — tap Send to send your order to the shop" : "Order placed — tap the WhatsApp button to send it to the shop");
+      toast("Order sent to WhatsApp — UPI payment opening");
+      setTimeout(()=>{ try { window.location.href = upiPayload(order.total, order.code); } catch(e){} }, 700);
     }
   });
 }
