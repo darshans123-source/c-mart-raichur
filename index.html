@@ -1773,6 +1773,24 @@ border:1.5px solid #99f6e4;box-shadow:none}
 .adminwrap button,.admin button,.panel button,.sheet button,.modal button{border-radius:12px;font-weight:700}
 @media(prefers-reduced-motion:reduce){button,a.appbtn{transition:none}}
 </style>
+<style id="admin-order-alert">
+#adminOrderPopup{position:fixed;inset:0;z-index:9999;background:rgba(2,24,27,.72);display:flex;align-items:center;justify-content:center;padding:18px}
+#adminOrderPopup .aop-card{background:#fff;border-radius:22px;max-width:460px;width:100%;padding:22px;box-shadow:0 24px 70px rgba(0,0,0,.45);border:4px solid #e9bc45;animation:aopPop .35s ease,aopShake .5s ease .35s 3;max-height:92vh;overflow:auto}
+@keyframes aopPop{from{transform:scale(.8);opacity:0}to{transform:scale(1);opacity:1}}
+@keyframes aopShake{0%,100%{transform:translateX(0)}25%{transform:translateX(-6px)}75%{transform:translateX(6px)}}
+#adminOrderPopup .aop-head{background:linear-gradient(135deg,#b91c1c,#dc2626,#f59e0b);color:#fff;border-radius:16px;padding:16px;text-align:center}
+#adminOrderPopup .aop-head b{font-size:30px;letter-spacing:.5px;display:block}
+#adminOrderPopup .aop-amt{font-size:34px;font-weight:900;color:#063b42;text-align:center;margin:14px 0 4px}
+#adminOrderPopup .aop-row{font-size:15px;line-height:1.55;color:#123;margin:7px 0;word-break:break-word}
+#adminOrderPopup .aop-btns{display:grid;gap:10px;margin-top:16px}
+#adminOrderPopup .aop-btns button,#adminOrderPopup .aop-btns a{border:0;border-radius:14px;padding:15px;font-size:16px;font-weight:900;text-align:center;text-decoration:none;cursor:pointer}
+.aop-view{background:linear-gradient(135deg,#0b7a75,#0e948c);color:#fff}
+.aop-wa{background:#22c55e;color:#fff}
+.aop-dismiss{background:#eef2f2;color:#063b42}
+.neworderbadge{background:#dc2626;color:#fff;border-radius:999px;padding:1px 8px;font-size:12px;font-weight:900;margin-left:6px;animation:aopPulse 1s infinite}
+@keyframes aopPulse{50%{transform:scale(1.18)}}
+@media (prefers-reduced-motion:reduce){#adminOrderPopup .aop-card,.neworderbadge{animation:none}}
+</style>
 </head>
 
 <body>
@@ -3124,7 +3142,8 @@ function waCustomerLink(o){
   return "https://wa.me/" + num + "?text=" + encodeURIComponent(msg);
 }
 function adminTabsHTML(){
-  return '<div class="chips admintabs">' + ADMIN_TABS.map(([v,l])=>'<button class="chip' + (adminTab===v?" on":"") + '" data-admintab="' + v + '">' + l + "</button>").join("") + "</div>";
+  const n = (typeof adminUnseenCount==="function") ? adminUnseenCount() : 0;
+  return '<div class="chips admintabs">' + ADMIN_TABS.map(([v,l])=>'<button class="chip' + (adminTab===v?" on":"") + '" data-admintab="' + v + '">' + l + (v==="orders" && n ? '<span class="neworderbadge">' + n + " NEW</span>" : "") + "</button>").join("") + "</div>";
 }
 function adminNoteHTML(){
   return '<div class="notice amber">' + ic("info") + "<div><b>Make Live for All Customers:</b> Add/edit here = instant preview on this device only. Tap <b>Send for Live</b> — product details go on WhatsApp to Darshan, image attach separately in WhatsApp, then the product page + image go live for everyone fast.</div></div>";
@@ -3364,6 +3383,172 @@ function adminSettingsHTML(){
     + '<p class="note" style="margin-bottom:0">Reset removes all Admin edits on this device. Orders and Admin PIN stay.</p></div>';
   return h;
 }
+
+/* Admin new-order alert: poll database every 15s while Admin unlocked, loud sound + popup + vibration */
+let adminSeenOrders = null, adminNewQueue = [], adminAlertOrder = null;
+let adminPollTimer = null, adminAudioCtx = null, adminAlarmTimer = null, adminAlarmStopTimer = null;
+function adminSoundOn(){ return store.get("adminOrderSound", true) !== false; }
+function adminSeenSet(){
+  if (!adminSeenOrders){
+    const saved = store.get("adminSeenOrders", null);
+    adminSeenOrders = new Set(Array.isArray(saved) ? saved : []);
+    adminSeenOrders._seeded = Array.isArray(saved);
+  }
+  return adminSeenOrders;
+}
+function saveAdminSeen(){
+  const seen = adminSeenSet();
+  store.set("adminSeenOrders", Array.from(seen).slice(-500));
+}
+function adminUnseenCount(){ return adminNewQueue.length + (adminAlertOrder ? 1 : 0); }
+function updateAdminOrderBadge(){
+  const n = adminUnseenCount();
+  document.querySelectorAll('[data-admintab="orders"]').forEach(b=>{
+    b.innerHTML = "Orders" + (n ? '<span class="neworderbadge">' + n + " NEW</span>" : "");
+  });
+  const el = document.getElementById("adminUnseenText");
+  if (el) el.textContent = n ? (n + " new order" + (n===1?"":"s") + " waiting") : "No new orders waiting";
+}
+function ensureAdminAudio(){
+  try {
+    const AC = window.AudioContext || window.webkitAudioContext;
+    if (!AC) return false;
+    if (!adminAudioCtx) adminAudioCtx = new AC();
+    if (adminAudioCtx.state === "suspended") adminAudioCtx.resume();
+    return true;
+  } catch(e){ return false; }
+}
+function adminAlarmBeep(){
+  if (!adminSoundOn() || !ensureAdminAudio() || !adminAudioCtx) return;
+  const ctx = adminAudioCtx, t0 = ctx.currentTime + 0.02;
+  [880, 1318, 880, 1318, 1046].forEach((freq, i)=>{
+    const osc = ctx.createOscillator(), gain = ctx.createGain();
+    osc.type = "square"; osc.frequency.value = freq;
+    const t = t0 + i * 0.22;
+    gain.gain.setValueAtTime(0.0001, t);
+    gain.gain.exponentialRampToValueAtTime(0.95, t + 0.03);
+    gain.gain.exponentialRampToValueAtTime(0.0001, t + 0.2);
+    osc.connect(gain); gain.connect(ctx.destination);
+    osc.start(t); osc.stop(t + 0.22);
+  });
+}
+function adminVibrate(){
+  try { if (navigator.vibrate) navigator.vibrate([350,120,350,120,600]); } catch(e){}
+}
+function stopAdminAlarm(){
+  if (adminAlarmTimer){ clearInterval(adminAlarmTimer); adminAlarmTimer = null; }
+  if (adminAlarmStopTimer){ clearTimeout(adminAlarmStopTimer); adminAlarmStopTimer = null; }
+  try { if (navigator.vibrate) navigator.vibrate(0); } catch(e){}
+}
+function startAdminAlarm(){
+  stopAdminAlarm();
+  if (!adminSoundOn()){ adminVibrate(); return; }
+  adminAlarmBeep(); adminVibrate();
+  adminAlarmTimer = setInterval(()=>{ adminAlarmBeep(); adminVibrate(); }, 1700);
+  adminAlarmStopTimer = setTimeout(stopAdminAlarm, 30000);
+}
+function dismissAdminAlert(){
+  const o = adminAlertOrder;
+  if (o && o.code){ adminSeenSet().add(o.code); saveAdminSeen(); }
+  adminAlertOrder = null;
+  stopAdminAlarm();
+  const pop = document.getElementById("adminOrderPopup");
+  if (pop) pop.remove();
+  updateAdminOrderBadge();
+  showNextAdminAlert();
+}
+function showNextAdminAlert(){
+  if (adminAlertOrder || !adminNewQueue.length || !adminUnlocked) return;
+  const o = adminNewQueue.shift();
+  adminAlertOrder = o;
+  const items = (o.items||[]).map(it=>esc(it.name) + " x" + it.qty).join(", ");
+  const addr = [o.address, o.landmark, o.area, o.pincode].filter(Boolean).join(", ");
+  const pop = document.createElement("div");
+  pop.id = "adminOrderPopup";
+  pop.setAttribute("role", "alertdialog");
+  pop.setAttribute("aria-label", "New order received");
+  pop.innerHTML = '<div class="aop-card">'
+    + '<div class="aop-head"><b>NEW ORDER!</b><span>' + esc(o.code||"") + (o.deliveryTomorrow ? " · Delivery tomorrow" : "") + "</span></div>"
+    + '<div class="aop-amt">' + inr(o.total||0) + "</div>"
+    + '<div class="aop-row"><b>Items:</b> ' + (items || "-") + "</div>"
+    + '<div class="aop-row"><b>Customer:</b> ' + esc(o.name||"") + " · " + esc(o.phone||"") + "</div>"
+    + '<div class="aop-row"><b>Address:</b> ' + esc(addr || "-") + "</div>"
+    + '<div class="aop-row"><b>Payment:</b> ' + esc(o.paymentMethod || "UPI") + " · " + esc(o.paymentStatus || "Payment to verify") + "</div>"
+    + (adminNewQueue.length ? '<div class="aop-row"><b>+' + adminNewQueue.length + " more new order" + (adminNewQueue.length===1?"":"s") + " waiting</b></div>" : "")
+    + '<div class="aop-btns">'
+    + '<button class="aop-view" id="aopView" type="button">View Order</button>'
+    + '<a class="aop-wa" id="aopWa" href="' + waCustomerLink(o) + '" target="_blank" rel="noopener">WhatsApp Customer</a>'
+    + '<button class="aop-dismiss" id="aopDismiss" type="button">Dismiss</button>'
+    + "</div></div>";
+  document.body.appendChild(pop);
+  document.getElementById("aopDismiss").addEventListener("click", dismissAdminAlert);
+  document.getElementById("aopWa").addEventListener("click", ()=>{ setTimeout(dismissAdminAlert, 300); });
+  document.getElementById("aopView").addEventListener("click", ()=>{
+    dismissAdminAlert();
+    adminTab = "orders";
+    go({name:"admin"});
+  });
+  updateAdminOrderBadge();
+  startAdminAlarm();
+}
+function pollAdminOrders(){
+  if (!adminUnlocked) return Promise.resolve(false);
+  return loadRemoteOrders().then(()=>{
+    if (!adminUnlocked) return false;
+    const orders = mergedOrders();
+    const seen = adminSeenSet();
+    if (!seen._seeded){
+      orders.forEach(o=>{ if (o.code) seen.add(o.code); });
+      seen._seeded = true; saveAdminSeen();
+      return true;
+    }
+    const fresh = orders.filter(o=>o.code && !seen.has(o.code)
+      && !adminNewQueue.some(q=>q.code===o.code)
+      && (!adminAlertOrder || adminAlertOrder.code!==o.code));
+    fresh.reverse().forEach(o=>adminNewQueue.push(o));
+    if (fresh.length){ updateAdminOrderBadge(); showNextAdminAlert(); }
+    return true;
+  }).catch(()=>false);
+}
+function startAdminOrderPoll(){
+  if (adminPollTimer || !adminUnlocked) return;
+  pollAdminOrders();
+  adminPollTimer = setInterval(pollAdminOrders, 15000);
+}
+function stopAdminOrderPoll(){
+  if (adminPollTimer){ clearInterval(adminPollTimer); adminPollTimer = null; }
+  stopAdminAlarm();
+  if (adminAlertOrder){ adminNewQueue.unshift(adminAlertOrder); adminAlertOrder = null; }
+  const pop = document.getElementById("adminOrderPopup");
+  if (pop) pop.remove();
+}
+function adminAlertBarHTML(){
+  const on = adminSoundOn(), n = adminUnseenCount();
+  return '<div class="notice amber">' + ic("alert") + "<div><b>New order alert:</b> while Admin is open, new orders pop up with a loud warning sound every 15 seconds check. "
+    + "Browser sound needs one first tap — tap <b>Enable order sound</b> once after opening Admin. "
+    + '<span id="adminUnseenText">' + (n ? n + " new order" + (n===1?"":"s") + " waiting" : "No new orders waiting") + "</span>"
+    + '<div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:10px">'
+    + '<button class="chip on" type="button" id="adminEnableSound">Enable order sound (test)</button>'
+    + '<button class="chip" type="button" id="adminSoundToggle">Sound: ' + (on ? "ON" : "OFF") + "</button>"
+    + "</div></div></div>";
+}
+function bindAdminAlert(){
+  const en = document.getElementById("adminEnableSound");
+  if (en) en.addEventListener("click", ()=>{
+    store.set("adminOrderSound", true);
+    ensureAdminAudio(); adminAlarmBeep(); adminVibrate();
+    toast("Order sound enabled");
+    render();
+  });
+  const tg = document.getElementById("adminSoundToggle");
+  if (tg) tg.addEventListener("click", ()=>{
+    const next = !adminSoundOn();
+    store.set("adminOrderSound", next);
+    if (!next) stopAdminAlarm(); else { ensureAdminAudio(); adminAlarmBeep(); }
+    toast("Order sound " + (next ? "ON" : "OFF"));
+    render();
+  });
+}
 function adminHTML(){
   const pin = store.get("adminPin", null);
   let h = '<div class="wrap"><div class="listhead"><button class="backbtn" data-act="home" aria-label="Back">' + ic("left") + '</button><div><h2>Shop Admin</h2>'
@@ -3375,7 +3560,7 @@ function adminHTML(){
       + '<p class="note" style="margin-bottom:0">After unlocking you can add/edit products, categories, prices, shop settings and order status. Orders + customers sync to the free database; product add/edit preview stays on this device until you tap Make Live.</p></div></form></div>';
     return h;
   }
-  h += '<div class="adminlayout">' + adminTabsHTML() + '<div class="adminmain">' + adminNoteHTML();
+  h += '<div class="adminlayout">' + adminTabsHTML() + '<div class="adminmain">' + adminAlertBarHTML() + adminNoteHTML();
   if (adminTab==="dashboard") h += adminDashboardHTML();
   else if (adminTab==="products") h += adminProductsHTML();
   else if (adminTab==="add") h += productFormHTML(editingId && editingId!=="new" ? byId[editingId] : null);
@@ -3733,8 +3918,10 @@ function bindAdmin(){
     else if (pin === saved){ adminUnlocked = true; render(); Promise.all([loadRemoteOrders(),loadRemoteCustomers()]).then(()=>{ if (adminUnlocked && view.name==="admin") render(); }); }
     else toast("Wrong PIN");
   });
+  bindAdminAlert();
+  if (adminUnlocked) startAdminOrderPoll();
   const lock = $("#adminLock");
-  if (lock) lock.addEventListener("click", ()=>{ adminUnlocked = false; render(); });
+  if (lock) lock.addEventListener("click", ()=>{ stopAdminOrderPoll(); adminUnlocked = false; render(); });
   document.querySelectorAll("[data-admintab]").forEach(b=>b.addEventListener("click", ()=>{
     adminTab = b.dataset.admintab;
     if (adminTab==="orders" || adminTab==="dashboard" || adminTab==="payments" || adminTab==="customers") Promise.all([loadRemoteOrders(),loadRemoteCustomers()]).then(()=>{ if (adminUnlocked && view.name==="admin") render(); });
@@ -4090,7 +4277,7 @@ $("#chatForm").addEventListener("submit", e=>{
 document.querySelectorAll("#quickChips .chip").forEach(c=>c.addEventListener("click", ()=>askAssistant(c.dataset.q)));
 let lastOpenState = storeState().open;
 setInterval(()=>{ renderHeader(); const o = storeState().open; if (o !== lastOpenState){ lastOpenState = o; if (view.name==="home") render(); } }, 60000);
-window.CMART = {tomorrowLabel, tomorrowNoteHTML, searchProducts, renderSuggest, closeSuggest, upiPayload, dynamicQrHTML, waLink, orderMessage, notifyShop, QREnc, assistantReply, checkPincode, storeState, cartSubtotal, deliveryFee, placeOrder, addToCart, PRODUCTS, CATS, adminData, saveAdminData, rebuildCatalog, waCustomerLink, getProducts:()=>PRODUCTS, getAllProducts:()=>ALL_PRODUCTS, getCats:()=>CATS, getSettings:()=>S, customerSession, saveCustomer, openLogin, useMyLocation, haversineKm, mapsLink, savedLocation, gpsStatusHTML, mergedOrders, loadRemoteOrders, mergedCustomers, loadRemoteCustomers, adminCustomersHTML};
+window.CMART = {tomorrowLabel, tomorrowNoteHTML, searchProducts, renderSuggest, closeSuggest, upiPayload, dynamicQrHTML, waLink, orderMessage, notifyShop, QREnc, assistantReply, checkPincode, storeState, cartSubtotal, deliveryFee, placeOrder, addToCart, PRODUCTS, CATS, adminData, saveAdminData, rebuildCatalog, waCustomerLink, getProducts:()=>PRODUCTS, getAllProducts:()=>ALL_PRODUCTS, getCats:()=>CATS, getSettings:()=>S, customerSession, saveCustomer, openLogin, useMyLocation, haversineKm, mapsLink, savedLocation, gpsStatusHTML, mergedOrders, loadRemoteOrders, mergedCustomers, loadRemoteCustomers, adminCustomersHTML, pollAdminOrders, showNextAdminAlert, dismissAdminAlert, adminUnseenCount, startAdminOrderPoll};
 render();
 </script>
 
