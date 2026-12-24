@@ -2005,7 +2005,8 @@ function sbUpsert(table, row){
 window.CMART_DB = {
   saveCustomer(c){
     if (!c || !/^[6-9]\d{9}$/.test(c.phone||"")) return Promise.resolve(false);
-    const data = {...c}; Object.keys(data).forEach(k=>{ if (data[k]===undefined) delete data[k]; });
+    /* database stores ONLY name + phone (+ updatedAt); address/GPS stay in the order record + on device */
+    const data = {name:c.name||"", phone:c.phone, updatedAt:c.updatedAt||new Date().toISOString()};
     return sbUpsert("customers", {phone:c.phone, data});
   },
   saveOrder(o){
@@ -2031,7 +2032,7 @@ function loadRemoteOrders(){
 function loadRemoteCustomers(){
   if (remoteCustomersLoading) return Promise.resolve(false);
   remoteCustomersLoading = true;
-  return sbFetch("customers?select=phone,data,updated_at&order=updated_at.desc&limit=500")
+  return sbFetch("customers?select=phone,data,updated_at&order=updated_at.desc&limit=1000")
     .then(r=>r.ok ? r.json() : [])
     .then(rows=>{ remoteCustomers = (rows||[]).map(r=>({...((r&&r.data)||{}), phone:(r.data&&r.data.phone)||r.phone, _dbUpdatedAt:r.updated_at})).filter(c=>c.phone); return true; })
     .catch(()=>false)
@@ -2050,9 +2051,9 @@ function mergedCustomers(){
   });
   return Object.values(map).map(c=>{
     const o = lastOrder[c.phone] || {};
-    return {...c, name:c.name||o.name||"", address:c.address||o.address||"", area:c.area||o.area||"",
-      landmark:c.landmark||o.landmark||"", pincode:c.pincode||o.pincode||"",
-      location:c.location||o.location||null, orderCount:counts[c.phone]||0,
+    return {...c, name:c.name||o.name||"", address:o.address||"", area:o.area||"",
+      landmark:o.landmark||"", pincode:o.pincode||"",
+      location:o.location||null, orderCount:counts[c.phone]||0,
       lastSeen:c.updatedAt||c._dbUpdatedAt||c.loginAt||""};
   }).sort((a,b)=>String(b.lastSeen||"").localeCompare(String(a.lastSeen||"")));
 }
@@ -3209,7 +3210,7 @@ function custRowsHTML(){
 function adminCustomersHTML(){
   const list = mergedCustomers();
   return '<div class="panel"><h3>' + ic("user") + "Customers — logged-in users (" + list.length + ")</h3>"
-    + '<div class="notice amber">' + ic("info") + "<div>Users who <b>login with their phone number</b> on the website appear here automatically (name, phone, address, GPS if they allowed location, orders count). <b>Privacy:</b> use this only for shop delivery/service — do not share customer numbers outside the shop.</div></div>"
+    + '<div class="notice amber">' + ic("info") + "<div>Users who <b>login with their phone number</b> appear here automatically. Database stores <b>only name + phone</b> per customer; order history is in Orders, and address/GPS shown here comes from their latest order. <b>Privacy:</b> use this only for shop delivery/service — do not share customer numbers outside the shop.</div></div>"
     + '<div class="field"><label>Search by name / phone / area</label>'
     + '<input id="custSearch" placeholder="e.g. Darshan or 98xxxxxxxx" value="' + esc(adminCustQuery) + '"></div>'
     + '<div id="custList">' + custRowsHTML() + "</div></div>";
