@@ -19,6 +19,7 @@ Blinkit/Flipkart-style single-store ordering website for **C Mart, Raichur** (Sh
 ## Features
 
 - Mobile-first storefront matching the approved preview: glass deep-green/gold header with wide logo, SVG icons (no emoji), category strip + grid, 3 moving offer banners, Deals of the day, Best sellers, per-category rails, trust strip
+- Categories (serial order): Personal Care, Baby Care, Perfumes, Fashion, Grocery, Toys, Electronics, Smart Gadgets, Home Appliances (Small), Watches, Footwear, Sunglasses, Sports & Fitness, Food & Health, Pet Store, Furnishing, Auto Accessories, Appliances, Home Decor. Empty categories show "Products coming soon"; products live in GitHub code, Supabase stores orders + customers only.
 - Listing with category chips, sort (Popular / price / discount), Offers-only + In-stock filters, working Wishlist
 - Product page: offers box, Raichur pincode delivery check (584xxx), quantity, similar products, sticky Add to Cart / Buy Now
 - Product pages with offers, quantity, Add to Cart / Buy Now, similar products
