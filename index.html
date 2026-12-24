@@ -1757,9 +1757,9 @@ let pdQty = 1, bannerIdx = 0, bannerTimer = null;
 const cartCount = () => Object.values(cart).reduce((a,b)=>a+b,0);
 const cartSubtotal = () => Object.entries(cart).reduce((a,[id,q])=>a + (byId[id]?byId[id].price*q:0), 0);
 const TEST_PRODUCT_ID = 9999;
-isTestOnlyCart = () => { const ids = Object.keys(cart).filter(id=>byId[id] && cart[id]>0); return ids.length>0 && ids.every(id=>+id===TEST_PRODUCT_ID); };
-minOrderOk = sub => isTestOnlyCart() || sub >= S.minOrder;
-deliveryFee = sub => { if (isTestOnlyCart()) return 0; const normal = sub - (cart[TEST_PRODUCT_ID]||0)*(byId[TEST_PRODUCT_ID]?byId[TEST_PRODUCT_ID].price:1); return normal >= S.freeAbove ? 0 : S.deliveryFee; };
+const isTestOnlyCart = () => { const ids = Object.keys(cart).filter(id=>byId[id] && cart[id]>0); return ids.length>0 && ids.every(id=>+id===TEST_PRODUCT_ID); };
+const minOrderOk = sub => isTestOnlyCart() || sub >= S.minOrder;
+const deliveryFee = sub => { if (isTestOnlyCart()) return 0; const normal = sub - (cart[TEST_PRODUCT_ID]||0)*(byId[TEST_PRODUCT_ID]?byId[TEST_PRODUCT_ID].price:1); return normal >= S.freeAbove ? 0 : S.deliveryFee; };
 function saveCart(){ store.set("cart", cart); renderBadges(); }
 function saveWish(){ store.set("wish", wish); renderBadges(); }
 /* customer phone login (no OTP): session in cmart_customer; Supabase sync plugs into window.CMART_DB */
@@ -3372,7 +3372,7 @@ document.addEventListener("click", e=>{
   if (d.pdbuy){ const id=+d.pdbuy, p=byId[id];
     if (p.stock<=0){ toast("Out of stock"); return; }
     cart[id] = Math.min(p.stock, (cart[id]||0)+pdQty); saveCart();
-    if (cartSubtotal() < S.minOrder){ toast("Minimum order is " + inr(S.minOrder) + " — add a little more"); go({name:"cart"}); }
+    if (!minOrderOk(cartSubtotal())){ toast("Minimum order is " + inr(S.minOrder) + " — add a little more"); go({name:"cart"}); }
     else go({name:"checkout"});
     return; }
   if (d.track){ const [code, phone] = d.track.split("|");
@@ -3390,7 +3390,7 @@ document.addEventListener("click", e=>{
   else if (act==="checkout"){
     const st = storeState();
     if (!st.open){ toast("Store is closed — ordering opens at " + st.opensLabel); return; }
-    if (cartSubtotal() < S.minOrder){ toast("Minimum order is " + inr(S.minOrder)); return; }
+    if (!minOrderOk(cartSubtotal())){ toast("Minimum order is " + inr(S.minOrder)); return; }
     go({name:"checkout"});
   }
   else if (act==="back") go(lastListView.name==="list" ? lastListView : {name:"home"});
