@@ -2862,7 +2862,7 @@ function upiAppBtnsHTML(total, code, submit){
   return '<p class="note" style="margin:12px 0 0;font-weight:800;color:#065f46">Pay with your app — ' + inr(total) + ' auto-fills, free, no extra charge</p><div class="appbtns">'
     + apps.map(a=> submit
         ? '<button class="appbtn ' + a[0] + '" type="submit" name="payMode" value="' + a[0] + '">' + a[1] + "</button>"
-        : '<a class="appbtn ' + a[0] + '" href="' + upiAppLink(a[0], total, code) + '">' + a[1] + "</a>").join("")
+        : '<a class="appbtn ' + a[0] + '" data-paymethod="' + a[0] + '" href="' + upiAppLink(a[0], total, code) + '">' + a[1] + "</a>").join("")
     + "</div>";
 }
 function dynamicQrHTML(total, code){
@@ -2904,7 +2904,8 @@ function checkoutHTML(){
   h += "</form></div>";
   return h;
 }
-function placeOrder(form){
+const PAY_METHODS = {qr:"QR scan", gpay:"Google Pay", phonepe:"PhonePe", paytm:"Paytm", upi:"UPI app (normal Pay)"};
+function placeOrder(form, mode){
   const st = storeState();
   if (!st.open){ toast("Store is closed — ordering opens at " + st.opensLabel); return null; }
   const fd = new FormData(form);
@@ -2923,7 +2924,7 @@ function placeOrder(form){
   const fee = deliveryFee(sub);
   const code = pendingCode || newOrderCode(); pendingCode=null; pendingSig="";
   const order = {code, phone:cust.phone, name:cust.name, address:cust.address, area:cust.area,
-    landmark:cust.landmark, pincode:cust.pincode, note:cust.note, paymentStatus:"Payment pending",
+    landmark:cust.landmark, pincode:cust.pincode, note:cust.note, paymentStatus:"Payment pending", paymentMode:(mode||"upi"), paymentMethod:(PAY_METHODS[mode]||PAY_METHODS.upi),
     items: ids.map(id=>({id:+id, name:byId[id].name, variant:byId[id].variant, price:byId[id].price, qty:cart[id]})),
     subtotal:sub, fee, total:sub+fee, status:0, placedAt:new Date().toISOString(), location: savedLocation()};
   const orders = store.get("orders", []); orders.unshift(order); store.set("orders", orders);
@@ -2949,7 +2950,7 @@ function orderMessage(order){
   lines.push("", "Item total: " + inr(order.subtotal),
     "Delivery: " + (order.fee===0 ? (order.items.every(it=>it.id===9999) ? "FREE (test)" : "FREE") : inr(order.fee)),
     "Total: " + inr(order.total) + " (UPI payment)",
-    "Payment done via UPI — please verify in bank", "",
+    "Payment done via " + (order.paymentMethod || "UPI") + " — please verify in bank", "",
     "Name: " + order.name, "Mobile: " + order.phone,
     "Address: " + order.address + ", " + order.area + (order.landmark?", near "+order.landmark:"") + " — " + order.pincode);
   if (order.location) lines.push("Location: " + mapsLink(order.location) + (order.location.inRange ? "" : " (outside Raichur city limits)"));
@@ -3036,8 +3037,8 @@ function catsHTML(){
 }
 /* admin: full edit/add (products, categories, settings, orders) — saved on this device */
 let adminUnlocked = false;
-let adminTab = "dashboard", adminQuery = "", editingId = null, pendingImg = undefined;
-const ADMIN_TABS = [["dashboard","Dashboard"],["products","Products"],["add","Add Product"],["categories","Categories"],["orders","Orders"],["settings","Settings"]];
+let adminTab = "dashboard", adminQuery = "", adminPayQuery = "", editingId = null, pendingImg = undefined;
+const ADMIN_TABS = [["dashboard","Dashboard"],["products","Products"],["add","Add Product"],["categories","Categories"],["orders","Orders"],["payments","UPI Payments"],["settings","Settings"]];
 function waCustomerLink(o){
   const phone = String(o.phone||"").replace(/\D/g,"");
   const num = phone.length===10 ? "91"+phone : phone;
@@ -3146,6 +3147,69 @@ function adminOrdersHTML(){
     + ' <a class="chip on" style="text-decoration:none" href="' + waCustomerLink(o) + '" target="_blank" rel="noopener">' + ic("msg") + "WhatsApp customer</a></div>").join("");
   return h + "</div>";
 }
+
+/* Admin UPI Payment Dashboard: QR vs app vs normal Pay, owner verify (no gateway = no auto bank detection) */
+function payStatusOf(o){ return o.paymentStatus || "Payment to verify"; }
+function payBadge(o){
+  const st = payStatusOf(o);
+  const col = st==="Verified" ? "#047857" : st==="Payment rejected" ? "#b91c1c" : st==="Payment pending" ? "#b45309" : "#1d4ed8";
+  return '<span style="background:' + col + ';color:#fff;border-radius:999px;padding:3px 10px;font-size:12px;font-weight:800">' + esc(st) + "</span>";
+}
+function payRowsHTML(){
+  const q = adminPayQuery.trim().toLowerCase();
+  const orders = mergedOrders().filter(o=>!q || String(o.code).toLowerCase().includes(q)
+    || String(o.phone||"").includes(q) || String(o.name||"").toLowerCase().includes(q));
+  if (!orders.length) return '<div class="empty">' + ic("wallet") + "<b>No payments found</b>Orders paid by QR scan, Google Pay, PhonePe, Paytm or normal UPI Pay will appear here.</div>";
+  return orders.map(o=>{
+    const st = payStatusOf(o);
+    const when = o.placedAt ? new Date(o.placedAt).toLocaleString("en-IN",{day:"numeric",month:"short",hour:"numeric",minute:"2-digit"}) : "";
+    return '<div class="adminorder"><div style="display:flex;justify-content:space-between;gap:10px;align-items:center">'
+      + "<b>" + esc(o.code) + '</b><b style="font-size:19px">' + inr(o.total) + "</b></div>"
+      + '<div style="margin:7px 0;display:flex;gap:7px;flex-wrap:wrap;align-items:center">'
+      + '<span style="background:#ecfdf5;color:#065f46;border:1px solid #6ee7b7;border-radius:999px;padding:3px 10px;font-size:12px;font-weight:800">'
+      + esc(o.paymentMethod || "UPI (method not recorded)") + "</span>" + payBadge(o) + "</div>"
+      + esc(o.name||"") + " · " + esc(o.phone||"") + (when ? " · " + when : "")
+      + '<div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:10px">'
+      + (st!=="Verified" ? '<button class="chip on" data-payverify="' + esc(o.code) + '">✓ Verify payment</button>' : "")
+      + (st!=="Payment rejected" ? '<button class="chip" data-payreject="' + esc(o.code) + '" style="color:#b91c1c;border-color:#fca5a5">Reject</button>' : "")
+      + '<a class="chip" style="text-decoration:none" href="' + waCustomerLink(o) + '" target="_blank" rel="noopener">' + ic("msg") + "WhatsApp customer</a></div></div>";
+  }).join("");
+}
+function adminPaymentsHTML(){
+  const orders = mergedOrders();
+  const today = new Date().toDateString();
+  const sum = list => list.reduce((a,o)=>a+(+o.total||0),0);
+  const verified = orders.filter(o=>payStatusOf(o)==="Verified");
+  const verifiedToday = verified.filter(o=>new Date(o.placedAt).toDateString()===today);
+  const toVerify = orders.filter(o=>payStatusOf(o)==="Payment to verify");
+  const pending = orders.filter(o=>payStatusOf(o)==="Payment pending");
+  const byMethod = {};
+  orders.forEach(o=>{ const m=o.paymentMethod||"UPI (method not recorded)"; byMethod[m]=(byMethod[m]||0)+1; });
+  let h = '<div class="panel"><h3>' + ic("wallet") + "UPI Payment Dashboard</h3>"
+    + '<div class="notice amber">' + ic("info") + "<div>QR scan / Google Pay / PhonePe / Paytm / normal Pay — method customer chose is shown per order. <b>Automatic bank detection needs a payment gateway</b>, so check your bank/UPI app for the amount + order code, then tap <b>Verify</b> here. Status syncs to the database.</div></div>"
+    + '<div class="infocard" style="grid-template-columns:1fr 1fr">'
+    + '<div class="it">' + ic("check") + "<div><b>" + inr(sum(verifiedToday)) + "</b>Verified today (" + verifiedToday.length + " orders)</div></div>"
+    + '<div class="it">' + ic("clock") + "<div><b>" + inr(sum(toVerify)+sum(pending)) + "</b>Pending verify (" + (toVerify.length+pending.length) + " orders)</div></div>"
+    + '<div class="it">' + ic("wallet") + "<div><b>" + inr(sum(verified)) + "</b>Verified total (" + verified.length + " orders)</div></div>"
+    + '<div class="it">' + ic("rupee") + "<div><b>" + orders.length + "</b>Total orders · "
+    + Object.keys(byMethod).map(m=>esc(m)+": "+byMethod[m]).join(" · ") + "</div></div></div>"
+    + '<div class="field"><label>Search by order code / phone / name</label>'
+    + '<input id="paySearch" placeholder="e.g. CMABC12 or 98xxxxxxxx" value="' + esc(adminPayQuery) + '"></div>'
+    + '<div id="payList">' + payRowsHTML() + "</div></div>";
+  return h;
+}
+function bindPayRows(){
+  document.querySelectorAll("[data-payverify],[data-payreject]").forEach(b=>b.addEventListener("click",()=>{
+    const code = b.dataset.payverify || b.dataset.payreject;
+    const order = mergedOrders().find(o=>o.code===code);
+    if (!order) return;
+    order.paymentStatus = b.dataset.payverify ? "Verified" : "Payment rejected";
+    order.paymentVerifiedAt = new Date().toISOString();
+    syncOrderStatus(order);
+    toast(b.dataset.payverify ? "Payment verified: " + code : "Payment rejected: " + code);
+    render();
+  }));
+}
 function adminSettingsHTML(){
   let h = '<form id="settingsForm"><div class="panel"><h3>' + ic("shield") + "Shop settings</h3>"
     + '<div class="frow"><div class="field"><label>Shop phone</label><input name="phone" inputmode="numeric" maxlength="10" value="' + esc(S.phone) + '"></div>'
@@ -3185,6 +3249,7 @@ function adminHTML(){
   else if (adminTab==="add") h += productFormHTML(editingId && editingId!=="new" ? byId[editingId] : null);
   else if (adminTab==="categories") h += adminCategoriesHTML();
   else if (adminTab==="orders") h += adminOrdersHTML();
+  else if (adminTab==="payments") h += adminPaymentsHTML();
   else if (adminTab==="settings") h += adminSettingsHTML();
   h += '<button class="bigbtn ghost" id="adminLock" style="margin-top:6px">Lock Admin</button></div></div></div>';
   return h;
@@ -3325,7 +3390,7 @@ function render(){
       main.innerHTML = '<div class="wrap"><div class="panel" style="text-align:center;padding:28px 20px"><h3 style="justify-content:center">Login with phone number to continue</h3><p class="note" style="font-size:14px;margin:8px 0 16px">Payment page opens only after phone-number login. Browsing and adding to cart works without login.</p><button class="bigbtn" data-act="login">Login with phone number</button><button class="bigbtn ghost" data-act="cart" style="margin-top:10px">Back to cart</button></div></div>';
     } else { main.innerHTML = checkoutHTML(); bindCheckout(); }
   }
-  else if (view.name==="confirm"){ main.innerHTML = confirmHTML(view.order, view.waOpened); const wb=$("#waSendBtn"); if (wb) wb.addEventListener("click", (ev)=>{
+  else if (view.name==="confirm"){ main.innerHTML = confirmHTML(view.order, view.waOpened); document.querySelectorAll("[data-paymethod]").forEach(a=>a.addEventListener("click",()=>{ const m=a.dataset.paymethod; view.order.paymentMode=m; view.order.paymentMethod=PAY_METHODS[m]||m; const os=store.get("orders",[]); const oo=os.find(x=>x.code===view.order.code); if(oo){ oo.paymentMode=m; oo.paymentMethod=view.order.paymentMethod; store.set("orders",os); try{window.CMART_DB.saveOrder(oo);}catch(e){} } })); const wb=$("#waSendBtn"); if (wb) wb.addEventListener("click", (ev)=>{
     const markPaid = ()=>{ try{localStorage.removeItem("cmart_pending_wa");}catch(e){} if (pendingWa) pendingWa.sent=true; const os=store.get("orders",[]); const oo=os.find(x=>x.code===view.order.code); if (oo && oo.paymentStatus==="Payment pending"){ oo.paymentStatus="Payment to verify"; store.set("orders",os); view.order.paymentStatus="Payment to verify"; try{window.CMART_DB.saveOrder(oo);}catch(e){} } };
     if (view.waOpened==="waiting"){
       ev.preventDefault(); markPaid(); showPaySuccess(view.order); wb.textContent = "Sending order to shop…";
@@ -3485,7 +3550,7 @@ function bindCheckout(){
     e.preventDefault();
     if (!requireLoginForCheckout()) return;
     const mode = (e.submitter && e.submitter.value) || (document.activeElement && document.activeElement.value) || "upi";
-    const order = placeOrder(form);
+    const order = placeOrder(form, mode);
     if (order && mode === "qr"){
       armWhatsAppAfterPayment(order);
       openWhatsAppForOrder(order);
@@ -3539,7 +3604,7 @@ function bindAdmin(){
   if (lock) lock.addEventListener("click", ()=>{ adminUnlocked = false; render(); });
   document.querySelectorAll("[data-admintab]").forEach(b=>b.addEventListener("click", ()=>{
     adminTab = b.dataset.admintab;
-    if (adminTab==="orders" || adminTab==="dashboard") loadRemoteOrders().then(()=>{ if (adminUnlocked && view.name==="admin") render(); });
+    if (adminTab==="orders" || adminTab==="dashboard" || adminTab==="payments") loadRemoteOrders().then(()=>{ if (adminUnlocked && view.name==="admin") render(); });
     if (adminTab==="add" && editingId!=="new" && !byId[editingId]) editingId = "new";
     if (adminTab==="add" && b.textContent.trim().startsWith("Add")){ editingId = "new"; pendingImg = undefined; }
     render();
@@ -3648,6 +3713,14 @@ function bindAdmin(){
     order.status = +sel.value;
     syncOrderStatus(order); toast("Order status updated");
   }));
+  /* UPI payments dashboard */
+  const paySearch = $("#paySearch");
+  if (paySearch) paySearch.addEventListener("input", ()=>{
+    adminPayQuery = paySearch.value;
+    const list = $("#payList"); if (list) list.innerHTML = payRowsHTML();
+    bindPayRows();
+  });
+  bindPayRows();
   /* settings */
   const sf = $("#settingsForm");
   if (sf) sf.addEventListener("submit", e=>{
