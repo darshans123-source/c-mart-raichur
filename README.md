@@ -10,9 +10,9 @@ Blinkit/Flipkart-style single-store ordering website for **C Mart, Raichur** (Sh
 
 ## Supabase database (free)
 
-- Project `c-mart-raichur` — tables `products` / `orders` / `customers` (jsonb `data`), RLS with anon policies.
+- Project `c-mart-raichur` — database ONLY for `orders` + `customers` (jsonb `data`), RLS with anon policies. Products live in GitHub code (built-in catalog in `index.html`) — no product database sync, database stays small.
 - Client uses the anon/public key only (safe with RLS); never put the service_role key or DB password in code/chat.
-- Syncs: customer login profile, every order + payment/status updates, Admin product add/edit/hide/delete (product overrides load on site start and merge over the built-in catalog).
+- Syncs: customer login profile, every order + payment/status updates. Admin product add/edit/hide/delete stays device-local + Export/Import JSON; permanent product changes go in GitHub code.
 - Stays on-device: cart, wishlist, Admin PIN, categories/settings edits (Export/Import JSON moves those).
 - Offline/database-down fallback: localStorage keeps working; WhatsApp order flow unchanged.
 

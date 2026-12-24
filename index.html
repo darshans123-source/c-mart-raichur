@@ -1861,19 +1861,14 @@ const store = {
 let CATS = [], ALL_CATS = [], PRODUCTS = [], ALL_PRODUCTS = [], S = {}, byId = {}, catById = {};
 const emptyAdminData = () => ({prodEdits:{}, prodAdded:[], prodDeleted:[], catEdits:{}, catAdded:[], settings:{}});
 function adminData(){ const d = store.get("adminData", emptyAdminData()); return {...emptyAdminData(), ...(d||{})}; }
-function saveAdminData(d){ const ok = store.set("adminData", d); if (ok){ rebuildCatalog(); try{ syncAdminProducts(d); }catch(e){} } return ok; }
-let remoteProdOverrides = store.get("remoteProducts", {}) || {};
+function saveAdminData(d){ const ok = store.set("adminData", d); if (ok) rebuildCatalog(); return ok; } /* products in GitHub code; Admin edits device-local + Export/Import, no database */
 function rebuildCatalog(){
   const d = adminData();
   ALL_CATS = [...DATA.categories.map(c=>({...c, ...(d.catEdits[c.id]||{})})), ...d.catAdded];
   CATS = ALL_CATS.filter(c=>!c.hidden);
   catById = {}; ALL_CATS.forEach(c=>catById[c.id]=c);
   const del = new Set(d.prodDeleted);
-  Object.entries(remoteProdOverrides).forEach(([id,p])=>{ if (p && p.deleted) del.add(+id); });
-  const localAddedIds = new Set(d.prodAdded.map(p=>p.id));
-  const remoteAdded = Object.values(remoteProdOverrides).filter(p=>p && !p.deleted && p.id && !DATA.products.some(x=>x.id===p.id) && !localAddedIds.has(p.id));
-  ALL_PRODUCTS = [...DATA.products.filter(p=>!del.has(p.id)).map(p=>({active:true, ...p, ...(remoteProdOverrides[p.id]||{}), ...(d.prodEdits[p.id]||{})})),
-                  ...remoteAdded.filter(p=>!del.has(p.id)).map(p=>({active:true, ...p})),
+  ALL_PRODUCTS = [...DATA.products.filter(p=>!del.has(p.id)).map(p=>({active:true, ...p, ...(d.prodEdits[p.id]||{})})),
                   ...d.prodAdded.filter(p=>!del.has(p.id)).map(p=>({active:true, ...p}))];
   PRODUCTS = ALL_PRODUCTS.filter(p=>p.active!==false && !(catById[p.cat] && catById[p.cat].hidden));
   byId = {}; ALL_PRODUCTS.forEach(p=>byId[p.id]=p);
@@ -1947,7 +1942,7 @@ const deliveryFee = sub => { if (isTestOnlyCart()) return 0; const normal = sub 
 function saveCart(){ store.set("cart", cart); renderBadges(); }
 function saveWish(){ store.set("wish", wish); renderBadges(); }
 /* customer phone login (no OTP): session in cmart_customer; Supabase sync plugs into window.CMART_DB */
-/* Supabase free database (anon public key + RLS; orders/customers/product edits sync, localStorage fallback) */
+/* Supabase free database (anon public key + RLS; ONLY orders + customers sync, products in GitHub code, localStorage fallback) */
 const SB_URL = "https://zujioihuhocukthfumdw.supabase.co";
 const SB_ANON = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Inp1amlvaWh1aG9jdWt0aGZ1bWR3Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTgxMDU3OTUsImV4cCI6MjExMzY4MTc5NX0.6ixD6goa5hT0eTXg-FGajmmFY-rx-ysdMwTFL5HI3S0";
 let remoteOrders = [], remoteOrdersLoading = false;
@@ -1972,30 +1967,8 @@ window.CMART_DB = {
   saveOrder(o){
     if (!o || !o.code) return Promise.resolve(false);
     return sbUpsert("orders", {id:o.code, phone:o.phone||null, data:o});
-  },
-  saveProduct(p){
-    if (!p || !p.id) return Promise.resolve(false);
-    return sbUpsert("products", {id:p.id, data:p});
   }
 };
-function syncAdminProducts(d){
-  const rows = [];
-  Object.keys(d.prodEdits||{}).forEach(id=>{ const p = byId[id]; if (p) rows.push({id:p.id, data:p}); });
-  (d.prodAdded||[]).forEach(p=>{ if (p && p.id) rows.push({id:p.id, data:byId[p.id]||p}); });
-  (d.prodDeleted||[]).forEach(id=>rows.push({id:+id, data:{id:+id, deleted:true}}));
-  if (!rows.length) return Promise.resolve(false);
-  rows.forEach(r=>{ remoteProdOverrides[r.id] = r.data; });
-  store.set("remoteProducts", remoteProdOverrides);
-  return sbUpsert("products", rows);
-}
-function loadRemoteProducts(){
-  return sbFetch("products?select=id,data").then(r=>r.ok ? r.json() : []).then(rows=>{
-    if (!Array.isArray(rows)) return false;
-    const map = {}; rows.forEach(r=>{ if (r && r.data) map[r.id] = r.data; });
-    remoteProdOverrides = map; store.set("remoteProducts", map); rebuildCatalog();
-    return true;
-  }).catch(()=>false);
-}
 function mergedOrders(){
   const map = {};
   store.get("orders", []).forEach(o=>{ if (o && o.code) map[o.code] = o; });
@@ -3014,7 +2987,7 @@ function adminTabsHTML(){
   return '<div class="chips admintabs">' + ADMIN_TABS.map(([v,l])=>'<button class="chip' + (adminTab===v?" on":"") + '" data-admintab="' + v + '">' + l + "</button>").join("") + "</div>";
 }
 function adminNoteHTML(){
-  return '<div class="notice amber">' + ic("info") + "<div>Admin product edits and orders save to the <b>free Supabase database</b> and on this device as backup. Categories/settings stay on this device — use Export in Settings to move those.</div></div>";
+  return '<div class="notice amber">' + ic("info") + "<div>Product add/edit: <b>GitHub code / Export-Import</b> — edits save on this device only, database only orders + customers. Orders save to the free Supabase database and on this device as backup.</div></div>";
 }
 function adminDashboardHTML(){
   const orders = mergedOrders();
@@ -3142,7 +3115,7 @@ function adminHTML(){
     h += '<form id="pinForm"><div class="panel"><h3>' + ic("lock") + (pin ? "Enter Admin PIN" : "Create Admin PIN") + "</h3>"
       + '<div class="field"><label>' + (pin ? "PIN" : "Set a 6–8 digit PIN for the shop") + '</label><input name="pin" inputmode="numeric" maxlength="8" placeholder="6–8 digits" required></div>'
       + '<button class="bigbtn" type="submit">' + (pin ? "Unlock" : "Create PIN & open") + "</button>"
-      + '<p class="note" style="margin-bottom:0">After unlocking you can add/edit products, categories, prices, shop settings and order status. Product edits and orders sync to the free database; this device keeps a backup copy.</p></div></form></div>';
+      + '<p class="note" style="margin-bottom:0">After unlocking you can add/edit products, categories, prices, shop settings and order status. Orders + customers sync to the free database; product add/edit stays in GitHub code / Export-Import on this device.</p></div></form></div>';
     return h;
   }
   h += '<div class="adminlayout">' + adminTabsHTML() + '<div class="adminmain">' + adminNoteHTML();
@@ -3804,8 +3777,7 @@ $("#chatForm").addEventListener("submit", e=>{
 document.querySelectorAll("#quickChips .chip").forEach(c=>c.addEventListener("click", ()=>askAssistant(c.dataset.q)));
 let lastOpenState = storeState().open;
 setInterval(()=>{ renderHeader(); const o = storeState().open; if (o !== lastOpenState){ lastOpenState = o; if (view.name==="home") render(); } }, 60000);
-loadRemoteProducts().then(ok=>{ if (ok && (view.name==="home" || view.name==="list" || view.name==="cats")) render(); });
-window.CMART = {searchProducts, renderSuggest, closeSuggest, upiPayload, dynamicQrHTML, waLink, orderMessage, notifyShop, QREnc, assistantReply, checkPincode, storeState, cartSubtotal, deliveryFee, placeOrder, addToCart, PRODUCTS, CATS, adminData, saveAdminData, rebuildCatalog, waCustomerLink, getProducts:()=>PRODUCTS, getAllProducts:()=>ALL_PRODUCTS, getCats:()=>CATS, getSettings:()=>S, customerSession, saveCustomer, openLogin, useMyLocation, haversineKm, mapsLink, savedLocation, gpsStatusHTML, mergedOrders, loadRemoteOrders, loadRemoteProducts};
+window.CMART = {searchProducts, renderSuggest, closeSuggest, upiPayload, dynamicQrHTML, waLink, orderMessage, notifyShop, QREnc, assistantReply, checkPincode, storeState, cartSubtotal, deliveryFee, placeOrder, addToCart, PRODUCTS, CATS, adminData, saveAdminData, rebuildCatalog, waCustomerLink, getProducts:()=>PRODUCTS, getAllProducts:()=>ALL_PRODUCTS, getCats:()=>CATS, getSettings:()=>S, customerSession, saveCustomer, openLogin, useMyLocation, haversineKm, mapsLink, savedLocation, gpsStatusHTML, mergedOrders, loadRemoteOrders};
 render();
 </script>
 
