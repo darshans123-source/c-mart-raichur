@@ -2567,11 +2567,11 @@ function checkoutHTML(){
     + '<div class="payamt">' + inr(total) + '</div>'
     + '<p class="note" style="margin-top:0">Scan this QR — <b>' + inr(total) + "</b> amount auto-fills in your UPI app. Order code <b>" + pendingCode + "</b>. No Cash on Delivery.</p>"
     + dynamicQrHTML(total, pendingCode)
-    + '<p class="note">One tap below does both — your UPI app opens with <b>' + inr(total) + '</b> filled and your order goes direct to the shop on WhatsApp. Or scan the QR above to pay.</p>'
+    + '<p class="note">Tap <b>Pay</b> below — your UPI app opens with <b>' + inr(total) + '</b> filled. <b>After payment, come back to this page and your order goes direct to the shop on WhatsApp.</b> Or scan the QR above to pay.</p>'
     + '<div class="upirow"><span class="upiid">' + S.upiId + '</span><button type="button" class="copybtn" id="copyUpi">' + ic("copy") + "Copy UPI ID</button></div>"
-    + '<p class="note">No extra step on this website. In WhatsApp, tap Send to finish sending your order. The shop verifies your payment in the bank before delivery. Cancellation after delivery: ₹99 deducted, balance refunded in 2 working days.</p>'
+    + '<p class="note">Payment first, then WhatsApp — no separate order step. In WhatsApp, tap Send to finish. The shop verifies your payment in the bank before delivery. Cancellation after delivery: ₹99 deducted, balance refunded in 2 working days.</p>'
     + "</div>";
-  h += '<button class="bigbtn gold" type="submit"' + (!st.open ? " disabled" : "") + ">" + ic("check") + "Pay " + inr(total) + " & Send order" + "</button>";
+  h += '<button class="bigbtn gold" type="submit"' + (!st.open ? " disabled" : "") + ">" + ic("wallet") + "Pay " + inr(total) + "</button>";
   if (!st.open) h += '<p class="note" style="text-align:center;margin-top:10px">Ordering is blocked while the store is closed.</p>';
   h += "</form></div>";
   return h;
@@ -2595,7 +2595,7 @@ function placeOrder(form){
   const fee = deliveryFee(sub);
   const code = pendingCode || newOrderCode(); pendingCode=null; pendingSig="";
   const order = {code, phone:cust.phone, name:cust.name, address:cust.address, area:cust.area,
-    landmark:cust.landmark, pincode:cust.pincode, note:cust.note, paymentStatus:"Payment to verify",
+    landmark:cust.landmark, pincode:cust.pincode, note:cust.note, paymentStatus:"Payment pending",
     items: ids.map(id=>({id:+id, name:byId[id].name, variant:byId[id].variant, price:byId[id].price, qty:cart[id]})),
     subtotal:sub, fee, total:sub+fee, status:0, placedAt:new Date().toISOString(), location: savedLocation()};
   const orders = store.get("orders", []); orders.unshift(order); store.set("orders", orders);
@@ -2611,7 +2611,7 @@ function timelineHTML(status){
   if (status >= 5) return '<div class="notice red">' + ic("alert") + "<div>This order was cancelled by the shop. Please call " + S.phone + " for help.</div></div>";
   return '<div class="timeline">' + STATUSES.slice(0,5).map((s,i)=>{
     const cls = i < status ? "done" : i === status ? "done now" : "";
-    const sub = ["We received your prepaid order","Shop confirms your UPI payment","Your items are being packed","Delivery " + S.deliveryText,"Enjoy your order"][i];
+    const sub = ["Payment done, order sent on WhatsApp","Shop confirms your UPI payment","Your items are being packed","Delivery " + S.deliveryText,"Enjoy your order"][i];
     return '<div class="tstep ' + cls + '"><div class="tdot">' + ic(i<=status?"check":"clock") + "</div><div><b>" + s + "</b><span>" + sub + "</span></div></div>";
   }).join("") + "</div>";
 }
@@ -2621,7 +2621,7 @@ function waLink(order){
   lines.push("", "Item total: " + inr(order.subtotal),
     "Delivery: " + (order.fee===0?"FREE":inr(order.fee)),
     "Total: " + inr(order.total) + " (UPI payment)",
-    "Payment via UPI — please verify in bank", "",
+    "Payment done via UPI — please verify in bank", "",
     "Name: " + order.name, "Mobile: " + order.phone,
     "Address: " + order.address + ", " + order.area + (order.landmark?", near "+order.landmark:"") + " — " + order.pincode);
   if (order.location) lines.push("Location: " + mapsLink(order.location) + (order.location.inRange ? "" : " (outside Raichur city limits)"));
@@ -2629,9 +2629,12 @@ function waLink(order){
   return "https://wa.me/" + S.whatsapp + "?text=" + encodeURIComponent(lines.join("\n"));
 }
 function confirmHTML(order, waOpened){
-  let h = '<div class="wrap"><div class="ordercard"><span class="deco"></span><div class="tick">' + ic("check") + "</div>"
-    + "<h2>Order placed, " + esc(order.name.split(" ")[0]) + "!</h2>"
-    + "<p>Your order has gone direct to the shop on WhatsApp and your UPI app opened with the amount filled. The shop will verify your payment in the bank and confirm before delivery. Delivery " + esc(S.deliveryText) + " within Raichur city limits.</p>"
+  const waiting = waOpened === "waiting";
+  let h = '<div class="wrap"><div class="ordercard"><span class="deco"></span><div class="tick">' + ic(waiting ? "wallet" : "check") + "</div>"
+    + "<h2>" + (waiting ? "Pay " + inr(order.total) + " in your UPI app" : "Order placed, " + esc(order.name.split(" ")[0]) + "!") + "</h2>"
+    + "<p>" + (waiting
+        ? "Complete the payment, then <b>come back to this page</b> — your order will go <b>direct to the shop on WhatsApp</b> automatically. Paid by scanning the QR? Tap the green button below."
+        : "Payment done — your order has gone direct to the shop on WhatsApp. The shop will verify your payment in the bank and confirm before delivery. Delivery " + esc(S.deliveryText) + " within Raichur city limits.") + "</p>"
     + '<span class="code">Order code: ' + order.code + "</span></div>";
   h += '<div class="panel"><h3>' + ic("package") + "Order status</h3>" + timelineHTML(order.status) + "</div>";
   h += '<div class="panel"><h3>' + ic("basket") + "Your items</h3>"
@@ -2639,9 +2642,9 @@ function confirmHTML(order, waOpened){
     + '<div class="billrow"><span>Delivery</span><b>' + (order.fee===0?"FREE":inr(order.fee)) + "</b></div>"
     + '<div class="billrow total"><span>Pay by UPI</span><span>' + inr(order.total) + "</span></div>"
     + '<p class="note">Payment to verify by the shop · Keep your order code <b>' + order.code + "</b> safe.</p></div>";
-  h += '<a class="bigbtn wa" href="' + waLink(order) + '" target="_blank" rel="noopener">' + ic("msg") + "Open WhatsApp order again</a>"
-    + '<a class="bigbtn gold" href="' + upiPayload(order.total, order.code) + '">' + ic("wallet") + "Open UPI payment · " + inr(order.total) + "</a>"
-    + '<p class="note" style="text-align:center;margin:10px 0">Only if WhatsApp or your UPI app did not open automatically, use the buttons above. In WhatsApp, tap Send to finish.</p>'
+  h += '<a class="bigbtn wa" id="waSendBtn" href="' + waLink(order) + '" target="_blank" rel="noopener">' + ic("msg") + (waiting ? "Payment done → Send order on WhatsApp" : "Open WhatsApp order again") + "</a>"
+    + '<a class="bigbtn gold" href="' + upiPayload(order.total, order.code) + '">' + ic("wallet") + (waiting ? "Open UPI payment again · " : "Open UPI payment · ") + inr(order.total) + "</a>"
+    + '<p class="note" style="text-align:center;margin:10px 0">' + (waiting ? "Returning from your UPI app opens WhatsApp automatically. If it does not, tap the green button. In WhatsApp, tap Send to finish." : "Only if WhatsApp did not open automatically, use the green button above. In WhatsApp, tap Send to finish.") + "</p>"
     + '<div class="notice amber">' + ic("info") + "<div>Order tracking works on this same phone/browser. Save your order code and mobile number to check status in Orders.</div></div>"
     + '<button class="bigbtn ghost" data-act="home">Continue shopping</button></div>';
   return h;
@@ -2962,7 +2965,7 @@ function render(){
   else if (view.name==="product"){ const pp = byId[view.id]; if (!pp || pp.active===false){ main.innerHTML = homeHTML(); startBanner(); } else { main.innerHTML = productHTML(pp); bindProduct(); } }
   else if (view.name==="cart"){ main.innerHTML = cartHTML(); }
   else if (view.name==="checkout"){ main.innerHTML = checkoutHTML(); bindCheckout(); }
-  else if (view.name==="confirm"){ main.innerHTML = confirmHTML(view.order, view.waOpened); }
+  else if (view.name==="confirm"){ main.innerHTML = confirmHTML(view.order, view.waOpened); const wb=$("#waSendBtn"); if (wb) wb.addEventListener("click", ()=>{ try{localStorage.removeItem("cmart_pending_wa");}catch(e){} if (pendingWa) pendingWa.sent=true; }); }
   else if (view.name==="orders"){ main.innerHTML = ordersHTML(view.found); bindOrders(); }
   else if (view.name==="cats"){ main.innerHTML = catsHTML(); }
   else if (view.name==="admin"){ main.innerHTML = adminHTML(); bindAdmin(); }
@@ -2981,6 +2984,50 @@ function bindProduct(){
     msg.textContent = r.msg; msg.className = "pinmsg " + (r.ok ? "ok" : "bad");
   });
 }
+/* Payment FIRST, then direct WhatsApp: Pay opens UPI; returning to this page auto-opens WhatsApp to the owner. */
+let pendingWa = null;
+function armWhatsAppAfterPayment(order){
+  pendingWa = {code: order.code, at: Date.now(), left: false, sent: false};
+  try { localStorage.setItem("cmart_pending_wa", JSON.stringify(pendingWa)); } catch(e){}
+}
+function pendingWaOrder(){
+  let pw = pendingWa;
+  if (!pw){ try { pw = JSON.parse(localStorage.getItem("cmart_pending_wa") || "null"); } catch(e){} }
+  if (!pw || pw.sent) return null;
+  const order = store.get("orders", []).find(o=>o.code===pw.code);
+  return order ? {pw, order} : null;
+}
+function openWhatsAppForOrder(order){
+  let w = null;
+  try { w = window.open(waLink(order), "_blank"); } catch(e){}
+  if (w){
+    if (pendingWa) pendingWa.sent = true;
+    try { localStorage.removeItem("cmart_pending_wa"); } catch(e){}
+    const orders = store.get("orders", []);
+    const o = orders.find(x=>x.code===order.code);
+    if (o && o.paymentStatus === "Payment pending"){ o.paymentStatus = "Payment to verify"; store.set("orders", orders); }
+    toast("Payment done — order sent direct to WhatsApp");
+    if (view && view.name === "confirm") go({name:"confirm", order, waOpened:true}, true);
+  }
+  return !!w;
+}
+function onReturnFromPayment(){
+  const found = pendingWaOrder();
+  if (!found) return;
+  if (!found.pw.left && Date.now() - found.pw.at < 4000) return;
+  openWhatsAppForOrder(found.order);
+}
+document.addEventListener("visibilitychange", ()=>{
+  if (document.visibilityState === "hidden"){
+    const found = pendingWaOrder();
+    if (found){ found.pw.left = true; pendingWa = found.pw;
+      try { localStorage.setItem("cmart_pending_wa", JSON.stringify(pendingWa)); } catch(e){} }
+  } else if (document.visibilityState === "visible"){
+    setTimeout(onReturnFromPayment, 350);
+  }
+});
+window.addEventListener("focus", ()=>setTimeout(onReturnFromPayment, 350));
+window.addEventListener("pageshow", ()=>setTimeout(onReturnFromPayment, 350));
 function bindCheckout(){
   const copy = $("#copyUpi");
   if (copy) copy.addEventListener("click", async ()=>{
@@ -2992,11 +3039,10 @@ function bindCheckout(){
     e.preventDefault();
     const order = placeOrder(form);
     if (order){
-      let w=null;
-      try { w = window.open(waLink(order), "_blank"); } catch(e){}
-      go({name:"confirm", order, waOpened: !!w});
-      toast("Order sent to WhatsApp — UPI payment opening");
-      setTimeout(()=>{ try { window.location.href = upiPayload(order.total, order.code); } catch(e){} }, 700);
+      armWhatsAppAfterPayment(order);
+      go({name:"confirm", order, waOpened:"waiting"});
+      toast("Pay " + inr(order.total) + " — after payment, WhatsApp opens direct");
+      setTimeout(()=>{ try { window.location.href = upiPayload(order.total, order.code); } catch(e){} }, 500);
     }
   });
 }
