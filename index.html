@@ -1240,6 +1240,81 @@ footer a{color:#f3d27a}
 .rv.in{opacity:1;transform:none;transition:opacity .55s ease,transform .55s cubic-bezier(.22,.8,.3,1)}
 @media(prefers-reduced-motion:reduce){.rv{opacity:1;transform:none}.cartbar button,.toast.show{animation:none}button{transition:none}}
 </style>
+
+<style>
+/* ===== Full QA fix (2026-12-24, Darshan screenshots) =====
+   No truncation/clip/overlap anywhere; design unchanged. */
+/* content-visibility caused wrong section heights/clipping on phone */
+.sec,footer,.trust{content-visibility:visible;contain-intrinsic-size:none}
+/* 1. card: no unit text, ADD clean right */
+.cunit{justify-content:flex-end}
+.cunit .unit{display:none!important}
+/* 5. product name: 2 clean lines, no mid-word break */
+.pname,.card .pname{font-size:13px;line-height:1.34;min-height:35px;overflow-wrap:break-word;word-break:normal;hyphens:none}
+.sugname{overflow-wrap:break-word;word-break:normal}
+.cprice{flex-wrap:wrap;row-gap:0}
+.card{min-width:0;max-width:100%}
+.grid .card,.rail .card{min-width:0}
+/* 2. category strip: full labels + count visible */
+.catstrip{align-items:flex-start;padding:6px 2px 16px;scroll-padding-inline:2px}
+.catitem{width:88px;min-width:88px;flex:0 0 88px;padding:2px 2px 4px}
+.catitem>span:last-child{display:block;font-size:12px;line-height:1.28;overflow-wrap:break-word}
+.catitem small.catcount{margin-top:2px;line-height:1.25}
+.catgrid .catitem{width:auto;min-width:0;flex:none}
+.catgrid{align-items:start;row-gap:16px}
+/* 3. listing sidebar labels never clipped */
+.listside{width:94px;flex:0 0 94px;padding:8px 5px;margin-right:8px;overflow-x:hidden}
+.sidecat{padding:9px 3px;overflow:hidden}
+.sidecat>span:last-child{display:block;width:100%;font-size:11px;line-height:1.28;overflow-wrap:break-word;text-align:center}
+.sidecat.on:before{left:0}
+.sidecatimg{width:52px;height:52px}
+@media(min-width:768px){.listside{width:112px;flex-basis:112px}}
+@media(min-width:1024px){
+ .listside{width:210px;flex-basis:210px;padding:14px 10px;margin-right:22px}
+ .sidecat{padding:8px}
+ .sidecat>span:last-child{text-align:left;font-size:13.5px}
+ .catitem{width:auto;min-width:0;flex:none}
+}
+/* header/search fit */
+.searchbar input{min-width:0;text-overflow:ellipsis}
+.deliv .where{overflow-wrap:break-word}
+.hrow{min-width:0}
+/* banner text never under photo */
+.bslide{padding-bottom:38px}
+.bslide h2,.bslide p,.bslide .tag,.bslide .cta{max-width:calc(100% - 124px)}
+@media(max-width:420px){.bslide h2,.bslide p,.bslide .tag,.bslide .cta{max-width:calc(100% - 104px)}.bslide p{font-size:13px}}
+/* info/trust/deals fit */
+.infocard .it,.trust .tc,.deals,.panel{min-width:0;overflow-wrap:break-word}
+.infocard{grid-template-columns:repeat(2,minmax(0,1fr))}
+@media(min-width:640px){.infocard{grid-template-columns:repeat(4,minmax(0,1fr))}}
+.trust{grid-template-columns:repeat(3,minmax(0,1fr))}
+.sechead>div{min-width:0}
+.seeall{flex:none}
+/* bottom nav / view cart / content clearance */
+main{padding-bottom:calc(104px + env(safe-area-inset-bottom))}
+footer{padding-bottom:calc(140px + env(safe-area-inset-bottom))}
+.cartbar{bottom:calc(88px + env(safe-area-inset-bottom));max-width:calc(100% - 24px)}
+.pdbar{bottom:calc(88px + env(safe-area-inset-bottom))}
+@media(min-width:1024px){main{padding-bottom:44px}footer{padding-bottom:38px}.cartbar{bottom:26px}.pdbar{bottom:auto}}
+/* cart/checkout/orders/wishlist/admin fit */
+.citem,.adminprod,.admincat,.adminorder{min-width:0;flex-wrap:wrap}
+.cinfo,.adminprod>div{min-width:0;overflow-wrap:break-word}
+.frow{grid-template-columns:repeat(2,minmax(0,1fr))}
+.field{min-width:0}
+.field input,.field textarea,.field select{max-width:100%;box-sizing:border-box}
+.kv b{min-width:0;overflow-wrap:break-word}
+.billrow{gap:12px}.billrow span:last-child{white-space:nowrap}
+.qrbox img,.qrbox .dynqr svg{max-width:100%}
+.upiid{max-width:100%}
+.admintabs{overflow-x:auto;scrollbar-width:none}
+.admintabs::-webkit-scrollbar{display:none}
+.admintabs button{white-space:nowrap;flex:none}
+.filterrow,.chips{max-width:100%}
+.listhead h2{overflow-wrap:break-word}
+.pdname{overflow-wrap:break-word}
+.sugitem{min-width:0}.sugname{min-width:0}
+img{max-width:100%}
+</style>
 </head>
 <body>
 <div class="col" id="col">
@@ -1256,7 +1331,7 @@ footer a{color:#f3d27a}
   </div>
   <form class="searchbar" id="searchForm">
    <span data-ic="search"></span>
-   <input id="searchInput" placeholder="Search for shampoo, soap and more" autocomplete="off" role="combobox" aria-expanded="false" aria-controls="searchSuggest" aria-autocomplete="list">
+   <input id="searchInput" placeholder="Search shampoo, soap…" autocomplete="off" role="combobox" aria-expanded="false" aria-controls="searchSuggest" aria-autocomplete="list">
    <button type="submit">Search</button>
    <div class="suggest" id="searchSuggest" role="listbox" hidden></div>
   </form>
@@ -1450,7 +1525,7 @@ function cardHTML(p){
     + '<div class="cbox">'
     + '<button class="heart' + (wished?" on":"") + '" data-wish="' + p.id + '" aria-label="Wishlist">' + ic("heart") + "</button>"
     + '<button class="pimg" data-open="' + p.id + '" aria-label="' + esc(p.name) + '">' + imgHTML(p) + "</button>"
-    + '<div class="cunit"><span class="unit">' + esc((p.variant||"").length<=10 ? (p.variant||"") : "") + "</span>" + addControl(p) + "</div>"
+    + '<div class="cunit">' + addControl(p) + "</div>"
     + "</div>"
     + '<div class="cprice"><span class="price">' + inr(p.price) + "</span>"
     + (p.mrp > p.price ? '<span class="mrp">' + inr(p.mrp) + "</span>" : "")
@@ -1483,15 +1558,15 @@ function homeHTML(){
   const best = PRODUCTS.filter(p=>p.featured);
   let h = '<div class="wrap">';
   if (!st.open) h += '<div class="closedbanner">' + ic("clock") + "<div>Store is closed now. We open at " + st.opensLabel + " — you can browse and add items, ordering opens with the store.</div></div>";
+  h += '<div class="banner" id="banner"><div class="btrack" id="btrack">'
+    + BANNERS.map(b=>{const bp=PRODUCTS.find(p=>p.id===b.img);const bh=b.cls==="b2"?"FREE delivery "+inr(S.freeAbove)+"+":b.h;const bpTxt=b.cls==="b2"?"Below "+inr(S.freeAbove)+", delivery fee is "+inr(S.deliveryFee)+". Delivery "+S.deliveryText+" in Raichur city limits.":b.p;return '<button class="bslide ' + b.cls + '" data-banner="' + b.act + '"><span class="deco"></span><span class="deco2"></span>' + (bp&&bp.img?'<img class="bimg" src="'+bp.img+'" alt="" loading="lazy" decoding="async">':"") + '<span class="tag">' + b.tag + "</span><h2>" + bh + "</h2><p>" + bpTxt + '</p><span class="cta">' + b.cta + " " + ic("right") + "</span></button>";}).join("")
+    + '</div><div class="dots" id="bdots">' + BANNERS.map((_,i)=>'<button data-dot="' + i + '" aria-label="Banner ' + (i+1) + '"></button>').join("") + "</div></div>";
   h += '<div class="infocard">'
     + '<div class="it">' + ic("clock") + "<div><b>" + hoursLabel() + "</b>Open all days</div></div>"
     + '<div class="it">' + ic("truck") + "<div><b>Delivery " + esc(S.deliveryText) + "</b>Raichur city limits · FREE " + inr(S.freeAbove) + "+</div></div>"
     + '<div class="it">' + ic("wallet") + "<div><b>Prepaid UPI only</b>No Cash on Delivery</div></div>"
     + '<div class="it">' + ic("phone") + '<div><b><a href="tel:+91' + S.phone + '">' + S.phone + "</a></b>Call the store</div></div>"
     + "</div>";
-  h += '<div class="banner" id="banner"><div class="btrack" id="btrack">'
-    + BANNERS.map(b=>{const bp=PRODUCTS.find(p=>p.id===b.img);const bh=b.cls==="b2"?"FREE delivery "+inr(S.freeAbove)+"+":b.h;const bpTxt=b.cls==="b2"?"Below "+inr(S.freeAbove)+", delivery fee is "+inr(S.deliveryFee)+". Delivery "+S.deliveryText+" in Raichur city limits.":b.p;return '<button class="bslide ' + b.cls + '" data-banner="' + b.act + '"><span class="deco"></span><span class="deco2"></span>' + (bp&&bp.img?'<img class="bimg" src="'+bp.img+'" alt="" loading="lazy" decoding="async">':"") + '<span class="tag">' + b.tag + "</span><h2>" + bh + "</h2><p>" + bpTxt + '</p><span class="cta">' + b.cta + " " + ic("right") + "</span></button>";}).join("")
-    + '</div><div class="dots" id="bdots">' + BANNERS.map((_,i)=>'<button data-dot="' + i + '" aria-label="Banner ' + (i+1) + '"></button>').join("") + "</div></div>";
   h += '<div class="sec"><div class="sechead"><div><span class="kicker">Browse</span><h2>Shop by category</h2></div></div><div class="catstrip">'
     + CATS.map(catTileHTML).join("") + "</div></div>";
   h += '<section class="deals"><div class="sechead"><div><span class="kicker">Limited offers</span><h2>Deals of the day</h2><div class="sub">Up to ' + (deals.length?offPct(deals[0]):0) + '% off · Prices include all taxes</div></div>'
