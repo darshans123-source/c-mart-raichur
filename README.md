@@ -2,6 +2,8 @@
 
 Blinkit/Flipkart-style single-store ordering website for **C Mart, Raichur** (Shop Smart Save More), built as one self-contained `index.html` — no build step, no dependencies. All product photos, the shop logo and the UPI QR are embedded in the file.
 
+**Live site: https://www.cmartonline.in** (custom domain; https://c-mart-raichur.vercel.app also works, canonical/OG/JSON-LD point to cmartonline.in)
+
 ## Deploy on Vercel
 
 1. Import this GitHub repo in Vercel (framework preset: **Other**).
