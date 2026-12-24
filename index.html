@@ -3080,7 +3080,21 @@ function adminTabsHTML(){
   return '<div class="chips admintabs">' + ADMIN_TABS.map(([v,l])=>'<button class="chip' + (adminTab===v?" on":"") + '" data-admintab="' + v + '">' + l + "</button>").join("") + "</div>";
 }
 function adminNoteHTML(){
-  return '<div class="notice amber">' + ic("info") + "<div>Product add/edit: <b>GitHub code / Export-Import</b> — edits save on this device only, database only orders + customers. Orders save to the free Supabase database and on this device as backup.</div></div>";
+  return '<div class="notice amber">' + ic("info") + "<div><b>Product live for all customers = GitHub push.</b> Add/edit here = instant preview on this device only. Tap <b>Send for GitHub Live</b> — product details go on WhatsApp to Darshan, image attach separately in WhatsApp, then Astra/Darshan pushes to GitHub code and the product page + image go live for everyone fast. Products stay out of Supabase (database only orders + customers).</div></div>";
+}
+function waGitHubLiveLink(f){
+  const cat = catById[f.cat] ? catById[f.cat].name : f.cat;
+  const lines = ["C Mart — Send for GitHub Live (product add/update)",
+    "Name: " + f.name,
+    "Price: ₹" + f.price + (f.mrp && f.mrp>f.price ? "  MRP: ₹" + f.mrp : ""),
+    "Category: " + cat,
+    "Unit: " + (f.variant||"1 pc"),
+    "Stock: " + (f.stock==null?"":f.stock),
+    "Best seller: " + (f.featured?"Yes":"No") + " · Show on website: " + (f.active===false?"No (hidden)":"Yes"),
+    f.desc ? "Description: " + f.desc : "",
+    "Image: attaching product photo separately in this WhatsApp chat — please make white-background good image.",
+    "Please add/update in GitHub code and make live fast for all customers. (cmartonline.in)"].filter(Boolean);
+  return "https://wa.me/916362153234?text=" + encodeURIComponent(lines.join("\n"));
 }
 function adminDashboardHTML(){
   const orders = mergedOrders();
@@ -3113,6 +3127,7 @@ function adminProdRows(){
       + "<span>" + esc(catById[p.cat]?catById[p.cat].name:"") + " · " + esc(p.variant) + "</span>"
       + "<span>" + inr(p.price) + (p.mrp>p.price?' <s>'+inr(p.mrp)+"</s>":"") + " · Stock " + p.stock + (p.featured?" · Best seller":"") + "</span></div>"
       + '<div class="adminprodacts"><button class="chip on" data-adminedit="' + p.id + '">Edit</button>'
+      + '<a class="chip" style="text-decoration:none;background:#ecfdf5;color:#065f46;border-color:#6ee7b7" target="_blank" rel="noopener" href="' + waGitHubLiveLink(p) + '">' + ic("msg") + "Send for GitHub Live</a>"
       + '<button class="chip" data-adminhide="' + p.id + '">' + (hid?"Show":"Hide") + "</button>"
       + '<button class="chip danger" data-admindelete="' + p.id + '">Delete</button></div></div>';
   }).join("");
@@ -3145,7 +3160,9 @@ function productFormHTML(p){
     + '<select id="adminPhotoPick"><option value="">Pick existing photo…</option>'
     + ALL_PRODUCTS.filter(x=>x.img && (!p.id || x.id!==p.id)).map(x=>'<option value="' + x.id + '">' + esc(x.name) + "</option>").join("")
     + '</select> <button type="button" class="chip danger" id="adminPhotoRemove">Remove photo</button></div>'
-    + '<button class="bigbtn" type="submit">' + ic("check") + (isNew?"Add product":"Save changes") + "</button>"
+    + '<button class="bigbtn" type="submit">' + ic("check") + (isNew?"Add product (preview on this device)":"Save changes (preview on this device)") + "</button>"
+    + '<button class="bigbtn" type="button" id="sendGitHubLive" style="margin-top:10px;background:linear-gradient(135deg,#059669,#0b7a75);color:#fff">' + ic("msg") + "Send for GitHub Live — WhatsApp Darshan</button>"
+    + '<p class="note">Fast live workflow: fill name, price, category, unit + photo above → tap <b>Send for GitHub Live</b> → WhatsApp opens to Darshan (63621 53234) with all details → attach the product image in that chat → GitHub push → product page + image live for all customers. Saving here alone is only this-device preview.</p>'
     + '<button class="bigbtn ghost" type="button" data-admintab="products" style="margin-top:10px">Back to products</button>'
     + "</div></form>";
   return h;
@@ -3717,6 +3734,20 @@ function bindAdmin(){
     });
     const rm = $("#adminPhotoRemove");
     if (rm) rm.addEventListener("click", ()=>{ pendingImg = ""; preview(""); });
+    const gl = $("#sendGitHubLive");
+    if (gl) gl.addEventListener("click", ()=>{
+      const fd = new FormData(pf);
+      const name = (fd.get("name")||"").trim();
+      const price = Math.round(+fd.get("price")||0);
+      if (!name){ toast("Product name is required"); return; }
+      if (!price || price<1){ toast("Enter a selling price"); return; }
+      let mrp = Math.round(+fd.get("mrp")||0); if (!mrp || mrp<price) mrp = price;
+      const f = {name, cat:+fd.get("cat"), variant:(fd.get("variant")||"1 pc").trim()||"1 pc",
+        price, mrp, stock:Math.max(0, Math.round(+fd.get("stock")||0)),
+        desc:(fd.get("desc")||"").trim(), featured:fd.get("featured")==="1", active:fd.get("active")==="1"};
+      window.open(waGitHubLiveLink(f), "_blank", "noopener");
+      toast("WhatsApp open aytu — product image attach madi kalsi");
+    });
     pf.addEventListener("submit", e=>{
       e.preventDefault();
       const fd = new FormData(pf);

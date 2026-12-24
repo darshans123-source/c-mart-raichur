@@ -55,7 +55,7 @@ Blinkit/Flipkart-style single-store ordering website for **C Mart, Raichur** (Sh
 
 ## Updating products
 
-Use the in-site Admin (footer → Admin login) to add/edit products, categories and settings — edits apply immediately on that device and can be exported/imported as JSON. The original catalog lives in the `DATA` JSON near the top of the `<script>` in `index.html`; editing it and pushing redeploys via Vercel. Product photos are base64 data URIs.
+**Fast GitHub-live workflow (product add/update + image):** Admin (footer → Admin login → PIN → Add Product / Edit) → fill name, price, MRP, category, unit, description + photo → tap **Send for GitHub Live** → WhatsApp opens to Darshan 63621 53234 with all product details → attach the product image separately in that WhatsApp chat → Astra/Darshan adds/updates it in GitHub code (`DATA` JSON in `index.html`, photos as base64 data URIs) and pushes → Vercel redeploys → product page + image live for all customers fast. Saving in Admin alone is instant preview on that device only (Export/Import JSON moves edits between phones); products stay out of Supabase — database only orders + customers.
 
 ---
 
