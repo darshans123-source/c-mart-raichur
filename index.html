@@ -1113,6 +1113,46 @@ img{user-select:none;-webkit-user-drag:none}
  .btrack{transition:none}
 }
 </style>
+
+<style>
+/* ===== Card perf + clean cards (2026-12-24, Darshan screenshots) =====
+   Lag root cause: backdrop-blur on every card heart + category tiles +
+   see-all pills + chips + the big deals panel, all repainting over the
+   scrolling page, plus heavy card shadows. Glass stays on header/nav/
+   banners/panels only; cards are solid white and cheap to paint. */
+.card{background:#fff;border:1px solid #e7efe3;border-radius:16px;padding:6px;box-shadow:0 1px 3px rgba(4,61,15,.05);backdrop-filter:none;-webkit-backdrop-filter:none;contain:layout paint;display:flex;flex-direction:column}
+.card:hover{transform:none;box-shadow:0 1px 3px rgba(4,61,15,.05)}
+@media(hover:hover) and (min-width:1024px){.card:hover{transform:translateY(-3px)}}
+.cbox{background:#fff;border:1px solid #edf2ea;border-radius:12px;padding:8px 8px 0;box-shadow:none;backdrop-filter:none;-webkit-backdrop-filter:none}
+.cbox .pimg{height:118px}
+.listmain .cbox .pimg{height:104px}
+@media(min-width:768px){.cbox .pimg{height:150px}.listmain .cbox .pimg{height:140px}}
+@media(min-width:1024px){.cbox .pimg{height:168px}.listmain .cbox .pimg{height:158px}}
+.cbox .pimg img{image-rendering:auto}
+.heart,.cbox .heart{background:#fff;backdrop-filter:none;-webkit-backdrop-filter:none;box-shadow:0 1px 4px rgba(0,0,0,.14)}
+.catic{background:#eef6ea;backdrop-filter:none;-webkit-backdrop-filter:none}
+.seeallpill{background:#fff;backdrop-filter:none;-webkit-backdrop-filter:none;box-shadow:0 1px 4px rgba(4,61,15,.07)}
+.fchip,.chip{background:#fff;backdrop-filter:none;-webkit-backdrop-filter:none}
+.infocard,.trust .tc{background:#fff;backdrop-filter:none;-webkit-backdrop-filter:none;box-shadow:0 1px 4px rgba(4,61,15,.06)}
+.deals{background:#fffdf0;backdrop-filter:none;-webkit-backdrop-filter:none;box-shadow:0 1px 4px rgba(4,61,15,.06)}
+/* unit + ADD row: unit full text or nothing, never 1-letter truncation */
+.cunit{display:flex;align-items:center;justify-content:space-between;gap:8px;margin:6px -8px 0;padding:6px 8px;border-top:1px solid #f1f4ef;min-height:48px}
+.cunit .unit{flex:1 1 auto;min-width:0;font-size:12px;font-weight:700;color:#4b5563;white-space:nowrap;overflow:hidden;text-overflow:clip}
+.addbtn{width:72px;min-width:72px;height:36px;min-height:36px;padding:0;box-shadow:none;flex:none}
+.stepper{width:72px;height:36px;min-height:36px;box-shadow:none;flex:none;justify-content:space-between}
+.stepper button{width:24px;min-width:24px;height:36px;min-height:36px;padding:0}
+.stepper b{min-width:18px}
+@media(min-width:1024px){.addbtn,.stepper{width:86px;height:38px;min-height:38px}.stepper button{width:28px;min-width:28px;height:38px;min-height:38px}}
+/* equal heights + aligned price/name in rails and grids */
+.rail{align-items:stretch}
+.rail .card,.grid .card{height:auto}
+.cprice{display:flex;align-items:baseline;gap:6px;margin-top:8px;flex-wrap:nowrap;white-space:nowrap;min-height:24px}
+.coffer{min-height:15px}
+.card .pname{min-height:36px;margin-top:3px}
+.card .stocknote{margin-top:auto;padding-top:2px}
+/* skip painting off-screen home sections while scrolling */
+.sec{content-visibility:auto;contain-intrinsic-size:auto 430px}
+</style>
 </head>
 <body>
 <div class="col" id="col">
@@ -1323,7 +1363,7 @@ function cardHTML(p){
     + '<div class="cbox">'
     + '<button class="heart' + (wished?" on":"") + '" data-wish="' + p.id + '" aria-label="Wishlist">' + ic("heart") + "</button>"
     + '<button class="pimg" data-open="' + p.id + '" aria-label="' + esc(p.name) + '">' + imgHTML(p) + "</button>"
-    + '<div class="cunit"><span class="unit">' + esc(p.variant||"") + "</span>" + addControl(p) + "</div>"
+    + '<div class="cunit"><span class="unit">' + esc((p.variant||"").length<=10 ? (p.variant||"") : "") + "</span>" + addControl(p) + "</div>"
     + "</div>"
     + '<div class="cprice"><span class="price">' + inr(p.price) + "</span>"
     + (p.mrp > p.price ? '<span class="mrp">' + inr(p.mrp) + "</span>" : "")
@@ -2688,7 +2728,8 @@ $("#chatForm").addEventListener("submit", e=>{
   $("#chatInput").value = ""; askAssistant(v);
 });
 document.querySelectorAll("#quickChips .chip").forEach(c=>c.addEventListener("click", ()=>askAssistant(c.dataset.q)));
-setInterval(()=>{ renderHeader(); if (view.name==="home") render(); }, 60000);
+let lastOpenState = storeState().open;
+setInterval(()=>{ renderHeader(); const o = storeState().open; if (o !== lastOpenState){ lastOpenState = o; if (view.name==="home") render(); } }, 60000);
 window.CMART = {searchProducts, renderSuggest, closeSuggest, upiPayload, dynamicQrHTML, waLink, QREnc, assistantReply, checkPincode, storeState, cartSubtotal, deliveryFee, placeOrder, addToCart, PRODUCTS, CATS, adminData, saveAdminData, rebuildCatalog, waCustomerLink, getProducts:()=>PRODUCTS, getAllProducts:()=>ALL_PRODUCTS, getCats:()=>CATS, getSettings:()=>S};
 render();
 </script>
