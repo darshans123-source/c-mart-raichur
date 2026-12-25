@@ -3844,7 +3844,7 @@ function catsHTML(){
 }
 /* admin: full edit/add (products, categories, settings, orders) — saved on this device */
 let adminUnlocked = false;
-let adminTab = "dashboard", adminQuery = "", adminPayQuery = "", adminCustQuery = "", editingId = null, pendingImg = undefined;
+let adminTab = "dashboard", adminQuery = "", adminCatFilter = "all", adminShowCount = 50, adminPayQuery = "", adminCustQuery = "", editingId = null, pendingImg = undefined;
 const ADMIN_TABS = [["dashboard","Dashboard"],["products","Products"],["add","Add Product"],["categories","Categories"],["orders","Orders"],["customers","Customers"],["payments","UPI Payments"],["settings","Settings"]];
 function waCustomerLink(o){
   const phone = String(o.phone||"").replace(/\D/g,"");
@@ -3887,11 +3887,15 @@ function adminDashboardHTML(){
     + '<p class="note" style="margin-bottom:0">Shop ' + hoursLabel() + " · Delivery " + esc(S.deliveryText) + " · Free delivery " + inr(S.freeAbove) + "+ · Fee " + inr(S.deliveryFee) + " below · Minimum " + inr(S.minOrder) + "</p></div>";
   return h;
 }
-function adminProdRows(){
+function adminFilteredProducts(){
   const q = adminQuery.trim().toLowerCase();
-  const items = ALL_PRODUCTS.filter(p=>!q || (p.name+" "+p.variant+" "+(catById[p.cat]?catById[p.cat].name:"")).toLowerCase().includes(q));
-  if (!items.length) return '<div class="empty">' + ic("search") + "<b>No products found</b>Try a different search.</div>";
-  return items.map(p=>{
+  return ALL_PRODUCTS.filter(p=>(adminCatFilter==="all" || p.cat===+adminCatFilter) && (!q || (p.name+" "+p.variant+" "+(catById[p.cat]?catById[p.cat].name:"")).toLowerCase().includes(q)));
+}
+function adminProdRows(){
+  const items = adminFilteredProducts();
+  if (!items.length) return '<div class="empty">' + ic("search") + "<b>No products found</b>Try a different search or category.</div>";
+  const shown = items.slice(0, adminShowCount);
+  return '<p class="note" style="font-weight:900">Showing ' + shown.length + " of " + items.length + " products (total " + ALL_PRODUCTS.length + ")</p>" + shown.map(p=>{
     const hid = p.active===false;
     return '<div class="adminprod' + (hid?" hiddenprod":"") + '"><div class="cthumb">' + imgHTML(p) + '</div>'
       + '<div class="cinfo"><b>' + esc(p.name) + (hid?' <span class="hidetag">HIDDEN</span>':"") + "</b>"
@@ -3908,11 +3912,12 @@ function adminProdRows(){
       + '<button class="chip" data-adminstock="' + p.id + '">' + (p.outOfStock ? "Mark In Stock" : "Out of Stock") + "</button>"
       + '<button class="chip" data-adminhide="' + p.id + '">' + (hid?"Show":"Hide") + "</button>"
       + '<button class="chip danger" data-admindelete="' + p.id + '">Delete</button></div></div>';
-  }).join("");
+  }).join("") + (items.length>shown.length ? '<button class="bigbtn gold" id="adminLoadMore" style="margin-top:12px">Load more products (' + (items.length-shown.length) + " remaining)</button>" : '<p class="note" style="text-align:center;font-weight:900">All ' + items.length + " products shown ✓</p>");
 }
 function adminProductsHTML(){
   return '<div class="panel"><h3>' + ic("basket") + "Products (" + ALL_PRODUCTS.length + ")</h3>"
-    + '<div class="field"><label>Search products</label><input id="adminSearch" placeholder="Search name or category" value="' + esc(adminQuery) + '" autocomplete="off"></div>'
+    + '<div class="field"><label>Search all ' + ALL_PRODUCTS.length + ' products</label><input id="adminSearch" placeholder="Search name or category" value="' + esc(adminQuery) + '" autocomplete="off"></div>'
+    + '<div class="field"><label>Category filter</label><select id="adminCatFilter"><option value="all"' + (adminCatFilter==="all"?" selected":"") + '>All categories (' + ALL_PRODUCTS.length + ')</option>' + ALL_CATS.map(c=>'<option value="' + c.id + '"' + (String(adminCatFilter)===String(c.id)?" selected":"") + '>' + esc(c.name) + " (" + ALL_PRODUCTS.filter(p=>p.cat===c.id).length + ")</option>").join("") + "</select></div>"
     + '<button class="bigbtn gold" data-admintab="add" style="margin-bottom:12px">' + ic("plus") + "Add new product</button>"
     + '<div id="adminProdList">' + adminProdRows() + "</div></div>";
 }
@@ -4640,12 +4645,13 @@ function bindAdmin(){
     render();
   }));
   /* products search + row actions (delegated, survives list re-render) */
+  const refreshAdminList = ()=>{ const list = $("#adminProdList"); if (list) list.innerHTML = adminProdRows(); bindAdminRows();
+    const lm = $("#adminLoadMore"); if (lm) lm.addEventListener("click", ()=>{ adminShowCount += 50; refreshAdminList(); }); };
   const search = $("#adminSearch");
-  if (search) search.addEventListener("input", ()=>{
-    adminQuery = search.value;
-    const list = $("#adminProdList"); if (list) list.innerHTML = adminProdRows();
-    bindAdminRows();
-  });
+  if (search) search.addEventListener("input", ()=>{ adminQuery = search.value; adminShowCount = 50; refreshAdminList(); });
+  const catF = $("#adminCatFilter");
+  if (catF) catF.addEventListener("change", ()=>{ adminCatFilter = catF.value; adminShowCount = 50; refreshAdminList(); });
+  const lm0 = $("#adminLoadMore"); if (lm0) lm0.addEventListener("click", ()=>{ adminShowCount += 50; refreshAdminList(); });
   bindAdminRows();
   /* product form */
   const pf = $("#productForm");
@@ -5465,5 +5471,5 @@ document.addEventListener('DOMContentLoaded',function(){scan(document);});})();
 .adminprodacts .chip.danger{min-height:48px;padding:11px 18px;font-size:15px;font-weight:900;background:#fee2e2;color:#b91c1c;border:1.5px solid #fca5a5}
 </style>
 <!-- admin-live-products + whatsapp-checkout: direct WhatsApp order, no UPI payment page -->
-<style>/* bell-splash-removed: no bells/Santa/garland overlay on refresh, direct home */ .xmasfx{display:none!important} .bslide.xmas .tag{margin-top:0!important}</style></body>
+<style>/* bell-splash-removed + admin-all-products: all products search/category/load-more; no bells/Santa/garland overlay on refresh, direct home */ .xmasfx{display:none!important} .bslide.xmas .tag{margin-top:0!important}</style></body>
 </html>
