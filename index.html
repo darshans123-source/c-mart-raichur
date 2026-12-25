@@ -2189,9 +2189,32 @@ const store = {
 };
 /* merged catalog: original DATA + Admin edits saved on this device */
 let CATS = [], ALL_CATS = [], PRODUCTS = [], ALL_PRODUCTS = [], S = {}, byId = {}, catById = {};
+/* admin-live-products: Admin add/edit/hide/delete sync to the shared database;
+   every visit loads those product overrides and merges them over the built-in catalog,
+   so a product added on the Admin phone is visible to all customers. */
+let remoteProductRows = store.get("remoteProducts", []);
+if (!Array.isArray(remoteProductRows)) remoteProductRows = [];
+function mergeProductCatalog(baseProducts, d, remoteRows){
+  const del = new Set((d && d.prodDeleted) || []);
+  const remote = {};
+  (Array.isArray(remoteRows) ? remoteRows : []).forEach(r=>{ if (r && r.id != null) remote[r.id] = r; });
+  const remoteDeleted = new Set(Object.values(remote).filter(r=>r.deleted).map(r=>+r.id));
+  const baseIds = new Set(baseProducts.map(x=>x.id));
+  return [
+    ...baseProducts.filter(x=>!del.has(x.id) && !remoteDeleted.has(x.id)).map(x=>{
+      const e = ((d && d.prodEdits) || {})[x.id] || {};
+      const r = (remote[x.id] && remote[x.id].product) || {};
+      return attachVariants({active:true, ...x, ...e, ...r, _explicitVariants:Array.isArray(r.variants) || Array.isArray(e.variants)});
+    }),
+    ...((d && d.prodAdded) || []).filter(x=>!del.has(x.id) && !remoteDeleted.has(x.id) && !remote[x.id])
+      .map(x=>attachVariants({active:true, ...x, _explicitVariants:Array.isArray(x.variants)})),
+    ...Object.values(remote).filter(r=>!r.deleted && r.product && !baseIds.has(+r.id))
+      .map(r=>attachVariants({active:true, ...r.product, id:+r.id, _explicitVariants:Array.isArray(r.product.variants)}))
+  ];
+}
 const emptyAdminData = () => ({prodEdits:{}, prodAdded:[], prodDeleted:[], catEdits:{}, catAdded:[], settings:{}});
 function adminData(){ const d = store.get("adminData", emptyAdminData()); return {...emptyAdminData(), ...(d||{})}; }
-function saveAdminData(d){ const ok = store.set("adminData", d); if (ok) rebuildCatalog(); return ok; } /* products in GitHub code; Admin edits device-local + Export/Import, no database */
+function saveAdminData(d){ const ok = store.set("adminData", d); if (ok) rebuildCatalog(); return ok; } /* local cache; Admin product changes also sync live for all customers (see syncProductLive) */
 
 /* size-variants: product.variants = [{label:"100ml",price,mrp},...]; seeded only where pack unit is a clear standard ml/g size, price proportional rounded to ₹5 — Admin can edit/remove per product */
 function normVariants(list){
@@ -2292,9 +2315,7 @@ function rebuildCatalog(){
   ALL_CATS = [...DATA.categories.map(c=>({...c, ...(d.catEdits[c.id]||{})})), ...d.catAdded];
   CATS = ALL_CATS.filter(c=>!c.hidden);
   catById = {}; ALL_CATS.forEach(c=>catById[c.id]=c);
-  const del = new Set(d.prodDeleted);
-  ALL_PRODUCTS = [...DATA.products.filter(p=>!del.has(p.id)).map(p=>{ const e=d.prodEdits[p.id]||{}; return attachVariants({active:true, ...p, ...e, _explicitVariants:Array.isArray(e.variants)}); }),
-                  ...d.prodAdded.filter(p=>!del.has(p.id)).map(p=>attachVariants({active:true, ...p, _explicitVariants:Array.isArray(p.variants)}))];
+  ALL_PRODUCTS = mergeProductCatalog(DATA.products, d, remoteProductRows);
   PRODUCTS = ALL_PRODUCTS.filter(p=>p.active!==false && !(catById[p.cat] && catById[p.cat].hidden));
   byId = {}; ALL_PRODUCTS.forEach(p=>byId[p.id]=p);
   S = {...DATA.settings, openHour:10, closeHour:21.5, deliveryText:"11 am–7 pm", ...(d.settings||{})};
@@ -2393,7 +2414,7 @@ const deliveryFee = sub => { if (isTestOnlyCart()) return 0; const normal = sub 
 function saveCart(){ store.set("cart", cart); renderBadges(); }
 function saveWish(){ store.set("wish", wish); renderBadges(); }
 /* customer phone login (no OTP): session in cmart_customer; Supabase sync plugs into window.CMART_DB */
-/* Supabase free database (anon public key + RLS; ONLY orders + customers sync, products in GitHub code, localStorage fallback) */
+/* Supabase free database (anon public key + RLS; orders + customers + Admin product overrides sync, localStorage fallback) */
 const SB_URL = "https://zujioihuhocukthfumdw.supabase.co";
 const SB_ANON = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Inp1amlvaWh1aG9jdWt0aGZ1bWR3Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTgxMDU3OTUsImV4cCI6MjExMzY4MTc5NX0.6ixD6goa5hT0eTXg-FGajmmFY-rx-ysdMwTFL5HI3S0";
 let remoteOrders = [], remoteOrdersLoading = false;
@@ -2420,8 +2441,155 @@ window.CMART_DB = {
   saveOrder(o){
     if (!o || !o.code) return Promise.resolve(false);
     return sbUpsert("orders", {id:o.code, phone:o.phone||null, data:o});
-  }
+  },
+  loadProducts(){ return loadRemoteProducts(); },
+  saveProduct(id){ return syncProductLive(id); },
+  deleteProduct(id){ return syncProductDeleted(id); }
 };
+/* ---- Admin products live for all customers ---- */
+let remoteProductsLoading = false;
+function prodLoadingEl(){
+  let el = document.getElementById("cmProdLoading");
+  if (!el){
+    el = document.createElement("div"); el.id = "cmProdLoading";
+    el.textContent = "Loading latest products\u2026";
+    el.style.cssText = "position:fixed;left:50%;bottom:86px;transform:translateX(-50%);z-index:1200;background:#053b34;color:#fff;font-weight:800;font-size:13px;padding:9px 16px;border-radius:999px;box-shadow:0 12px 30px rgba(2,44,34,.35);display:none;pointer-events:none";
+    document.body.appendChild(el);
+  }
+  return el;
+}
+function cacheRemoteProducts(){
+  if (store.set("remoteProducts", remoteProductRows)) return;
+  /* storage full (big photos): cache without photo data so products still show offline */
+  const light = remoteProductRows.map(r=> r.product && typeof r.product.img === "string" && r.product.img.indexOf("data:") === 0
+    ? {...r, product:{...r.product, img:""}} : r);
+  store.set("remoteProducts", light);
+}
+function loadRemoteProducts(){
+  if (remoteProductsLoading) return Promise.resolve(false);
+  remoteProductsLoading = true;
+  const el = prodLoadingEl(); el.style.display = "block";
+  return sbFetch("products?select=id,data&limit=1000")
+    .then(r=>r.ok ? r.json() : null)
+    .then(rows=>{
+      if (!Array.isArray(rows)) return false;
+      const next = rows.filter(r=>r && r.data && (r.data.product || r.data.deleted))
+        .map(r=>({id:+r.id, deleted:!!r.data.deleted, product:r.data.product || null, updatedAt:r.data.updatedAt || ""}));
+      const changed = JSON.stringify(next) !== JSON.stringify(remoteProductRows);
+      remoteProductRows = next; cacheRemoteProducts();
+      if (changed){
+        rebuildCatalog();
+        const busy = view.name === "checkout" || view.name === "confirm" || (view.name === "admin" && adminTab === "add");
+        if (!busy) render();
+      }
+      return true;
+    })
+    .catch(()=>false)
+    .finally(()=>{ remoteProductsLoading = false; el.style.display = "none"; });
+}
+function queueProductSync(row){
+  const q = store.get("pendingProductSync", []).filter(r=>+r.id !== +row.id);
+  q.push(row); store.set("pendingProductSync", q);
+}
+function upsertProductRow(row){
+  const data = {kind:"product", deleted:!!row.deleted, product:row.product || null, updatedAt:new Date().toISOString()};
+  return sbUpsert("products", {id:+row.id, data}).then(ok=>{
+    if (ok){
+      remoteProductRows = remoteProductRows.filter(r=>+r.id !== +row.id);
+      remoteProductRows.push({id:+row.id, deleted:!!row.deleted, product:row.product || null, updatedAt:data.updatedAt});
+      cacheRemoteProducts(); rebuildCatalog();
+      const q = store.get("pendingProductSync", []).filter(r=>+r.id !== +row.id);
+      store.set("pendingProductSync", q);
+    }
+    return ok;
+  });
+}
+function flushPendingProductSync(){
+  const q = store.get("pendingProductSync", []);
+  if (!Array.isArray(q) || !q.length) return Promise.resolve(true);
+  return Promise.all(q.map(row=>upsertProductRow(row))).then(res=>res.every(Boolean));
+}
+window.addEventListener("online", ()=>{ flushPendingProductSync(); loadRemoteProducts(); });
+function dataUriBytes(u){ return Math.round((u.length - u.indexOf(",") - 1) * 3 / 4); }
+function compressImageDataUri(uri){
+  /* keep synced photo under 200 KB so the shared database stays light */
+  if (!uri || uri.indexOf("data:") !== 0 || dataUriBytes(uri) <= 204800) return Promise.resolve(uri || "");
+  return new Promise(resolve=>{
+    const im = new Image();
+    im.onload = ()=>{
+      let best = uri;
+      for (const maxDim of [800,600,480,360,280]){
+        const scale = Math.min(1, maxDim / Math.max(im.width, im.height));
+        const cv = document.createElement("canvas");
+        cv.width = Math.max(1, Math.round(im.width*scale)); cv.height = Math.max(1, Math.round(im.height*scale));
+        const cx = cv.getContext("2d"); cx.fillStyle = "#ffffff"; cx.fillRect(0,0,cv.width,cv.height);
+        cx.drawImage(im, 0, 0, cv.width, cv.height);
+        for (const q of [0.8,0.65,0.5,0.38]){
+          for (const fmt of ["image/webp","image/jpeg"]){
+            const url = cv.toDataURL(fmt, q);
+            if (url.indexOf("data:"+fmt) !== 0) continue;
+            if (dataUriBytes(url) < dataUriBytes(best)) best = url;
+            if (dataUriBytes(best) <= 204800) { resolve(best); return; }
+          }
+        }
+      }
+      resolve(best);
+    };
+    im.onerror = ()=>resolve(uri);
+    im.src = uri;
+  });
+}
+function cleanProductForSync(p){
+  const out = {id:+p.id, cat:+p.cat, name:String(p.name||"").slice(0,120), variant:String(p.variant||"1 pc").slice(0,40),
+    price:Math.max(1, Math.round(+p.price||1)), mrp:Math.max(0, Math.round(+p.mrp||0)),
+    stock:Math.max(0, Math.round(+p.stock||0)), desc:String(p.desc||"").slice(0,500),
+    featured:!!p.featured, active:p.active !== false, outOfStock:!!p.outOfStock,
+    expiry:/^\d{4}-\d{2}-\d{2}$/.test(p.expiry||"") ? p.expiry : ""};
+  if (out.mrp < out.price) out.mrp = out.price;
+  if (p._explicitVariants || Array.isArray(p.variants)) out.variants = Array.isArray(p.variants) ? p.variants : [];
+  if (p.img) out.img = p.img;
+  return out;
+}
+function syncProductLive(id){
+  const p = byId[id]; if (!p) return Promise.resolve(false);
+  const product = cleanProductForSync(p);
+  toast("Making live for all customers\u2026");
+  return compressImageDataUri(product.img || "").then(img=>{
+    if (img) product.img = img;
+    /* photo still too big for a built-in product: omit it, merge keeps the built-in photo */
+    if (product.img && product.img.indexOf("data:") === 0 && dataUriBytes(product.img) > 307200
+        && DATA.products.some(x=>x.id === +id)) delete product.img;
+    const row = {id:+id, deleted:false, product};
+    return upsertProductRow(row).then(ok=>{
+      if (ok) toast("Live for all customers \u2713");
+      else { queueProductSync(row); toast("Saved on this phone \u2014 will go live when internet returns"); }
+      return ok;
+    });
+  });
+}
+function syncProductDeleted(id){
+  const row = {id:+id, deleted:true, product:null};
+  toast("Making live for all customers\u2026");
+  return upsertProductRow(row).then(ok=>{
+    if (ok) toast("Deleted \u2014 live for all customers \u2713");
+    else { queueProductSync(row); toast("Deleted here \u2014 will go live when internet returns"); }
+    return ok;
+  });
+}
+function migrateLocalAdminProducts(){
+  /* one-time: products added/edited on this phone before live sync existed go live now */
+  if (store.get("adminProductsMigratedV1", false)) return Promise.resolve(true);
+  const d = adminData();
+  const jobs = [];
+  (d.prodAdded||[]).forEach(p=>{ if (byId[p.id]) jobs.push(syncProductLive(p.id)); });
+  Object.keys(d.prodEdits||{}).forEach(id=>{ if (byId[id] && !(d.prodAdded||[]).some(p=>+p.id===+id)) jobs.push(syncProductLive(+id)); });
+  (d.prodDeleted||[]).forEach(id=>jobs.push(syncProductDeleted(id)));
+  if (!jobs.length){ store.set("adminProductsMigratedV1", true); return Promise.resolve(true); }
+  return Promise.all(jobs).then(res=>{
+    if (res.every(Boolean)){ store.set("adminProductsMigratedV1", true); toast("Old phone-only products are now live for all customers \u2713"); }
+    return res.every(Boolean);
+  });
+}
 function mergedOrders(){
   const map = {};
   store.get("orders", []).forEach(o=>{ if (o && o.code) map[o.code] = o; });
@@ -2751,10 +2919,18 @@ function tileHTML(p, big){
 function imgHTML(p, big){
   return p.img ? '<img ' + (big ? 'loading="eager" fetchpriority="high"' : 'loading="lazy"') + ' decoding="async" src="' + p.img + '" alt="' + esc(p.name) + '">' : tileHTML(p, big);
 }
+function expiryInfo(p){
+  if (!p || !p.expiry) return null;
+  const d = new Date(p.expiry + "T23:59:59"); if (isNaN(d)) return null;
+  const days = Math.ceil((d - Date.now()) / 86400000);
+  const label = d.toLocaleDateString("en-IN", {day:"numeric", month:"short", year:"numeric"});
+  return {date:p.expiry, label, days, expired:days < 0, soon:days >= 0 && days <= 30};
+}
+function isOutOfStock(p){ const e = expiryInfo(p); return !p || p.outOfStock || p.stock <= 0 || (e && e.expired); }
 function addControl(p, v){
   const key = cartKeyFor(p, v ? v.label : null);
   const q = cart[key] || 0;
-  if (p.stock <= 0) return '<button class="addbtn" disabled>Out</button>';
+  if (isOutOfStock(p)) return '<button class="addbtn" disabled style="opacity:.55">Out of Stock</button>';
   if (!q) return '<button class="addbtn" data-add="' + esc(key) + '">ADD</button>';
   return '<div class="stepper"><button data-dec="' + esc(key) + '" aria-label="Remove one">' + ic("minus") + "</button><b>" + q + '</b><button data-add="' + esc(key) + '" aria-label="Add one">' + ic("plus") + "</button></div>";
 }
@@ -2779,7 +2955,14 @@ function cardHTML(p){
     + (mrp > price ? '<div class="coffer">' + inr(mrp-price) + " OFF</div>" : '<div class="coffer">&nbsp;</div>')
     + '<button class="pname" data-open="' + p.id + '">' + esc(p.name) + "</button>"
     + sizeChipsHTML(p, v)
-    + '<div class="stocknote">' + (p.stock <= 0 ? "Out of stock" : p.stock <= 5 ? "Only " + p.stock + " left" : "") + "</div>"
+    + '<div class="stocknote">' + (()=>{ const e = expiryInfo(p);
+        if (e && e.expired) return '<span style="color:#b91c1c;font-weight:900">Expired</span>';
+        if (isOutOfStock(p)) return '<span style="color:#b91c1c;font-weight:900">Out of Stock</span>';
+        const bits = [];
+        if (p.stock <= 5) bits.push("Only " + p.stock + " left");
+        if (e) bits.push("Expiry: " + e.label);
+        return bits.join(" · ");
+      })() + "</div>"
     + "</article>";
 }
 function seeAllHTML(items, attrs){
@@ -3102,8 +3285,10 @@ function productHTML(p){
     + (mrp>price ? '<span class="mrp">' + inr(mrp) + '</span><span class="off">' + off + "% off</span>" : "")
     + "</div>"
     + (mrp>price ? '<div class="save">You save ' + inr(mrp-price) + " · Prices include all taxes</div>" : '<div class="save">Prices include all taxes</div>');
-  h += '<div class="stocknote" style="font-size:13px;margin-top:6px;color:' + (p.stock>0?"var(--g700)":"var(--red)") + '">'
-    + (p.stock<=0 ? "Out of stock" : p.stock<=5 ? "Hurry — only " + p.stock + " left in stock" : "In stock") + "</div>";
+  const expI = expiryInfo(p);
+  h += '<div class="stocknote" style="font-size:13px;margin-top:6px;color:' + (!isOutOfStock(p)?"var(--g700)":"var(--red)") + '">'
+    + (expI && expI.expired ? "Expired — not available" : isOutOfStock(p) ? "Out of Stock" : p.stock<=5 ? "Hurry — only " + p.stock + " left in stock" : "In stock") + "</div>";
+  if (expI) h += '<div class="stocknote" style="font-size:13px;margin-top:2px;color:' + (expI.expired||expI.soon?"#b91c1c":"#33544c") + '"><b>Expiry date: ' + expI.label + "</b>" + (expI.expired ? " (expired)" : expI.soon ? " (expiring soon)" : "") + "</div>";
   h += '<div class="panel"><h3>' + ic("tag") + "Available offers</h3>"
     + '<div class="offerline">' + ic("truck") + "<div><b>FREE delivery</b> on orders of " + inr(S.freeAbove) + " and above (" + inr(S.deliveryFee) + " fee below " + inr(S.freeAbove) + ")</div></div>"
     + '<div class="offerline">' + ic("wallet") + "<div><b>Prepaid UPI</b> — scan the C Mart QR at checkout, no Cash on Delivery</div></div>"
@@ -3117,12 +3302,15 @@ function productHTML(p){
     + '<div class="kv"><span>Brand / Item</span><b>' + esc(p.name) + "</b></div>"
     + '<div class="kv"><span>Pack size</span><b>' + esc(v ? v.label : p.variant) + "</b></div>"
     + '<div class="kv"><span>Category</span><b>' + esc(c?c.name:"") + "</b></div>"
+    + (expI ? '<div class="kv"><span>Expiry date</span><b>' + expI.label + "</b></div>" : "")
     + '<div class="kv"><span>Sold by</span><b>C Mart, Raichur</b></div>'
     + '<p class="note" style="margin:10px 0 0">' + esc(p.desc) + "</p></div>";
   h += '<div class="qtyrow"><span class="lab">Quantity</span><div class="bigstep">'
     + '<button data-pddec aria-label="Decrease">' + ic("minus") + "</button><b id=\"pdQtyVal\">" + pdQty + '</b><button data-pdinc aria-label="Increase">' + ic("plus") + "</button></div></div>";
-  h += '<div class="pdbar"><button class="add" data-pdadd="' + p.id + '">' + ic("cart") + "Add to Cart</button>"
-    + '<button class="buy" data-pdbuy="' + p.id + '">' + ic("rupee") + "Buy Now</button></div>";
+  h += isOutOfStock(p)
+    ? '<div class="pdbar"><button class="add" disabled style="opacity:.55">Out of Stock</button></div>'
+    : '<div class="pdbar"><button class="add" data-pdadd="' + p.id + '">' + ic("cart") + "Add to Cart</button>"
+      + '<button class="buy" data-pdbuy="' + p.id + '">' + ic("rupee") + "Buy Now</button></div>";
   h += "</div></div>";
   if (similar.length) h += '<div class="sec"><div class="sechead"><h2>Similar products</h2></div>' + railHTML(similar) + "</div>";
   return h + "</div>";
@@ -3646,22 +3834,7 @@ function adminTabsHTML(){
   return '<div class="chips admintabs">' + ADMIN_TABS.map(([v,l])=>'<button class="chip' + (adminTab===v?" on":"") + '" data-admintab="' + v + '">' + l + (v==="orders" && n ? '<span class="neworderbadge">' + n + " NEW</span>" : "") + "</button>").join("") + "</div>";
 }
 function adminNoteHTML(){
-  return '<div class="notice amber">' + ic("info") + "<div><b>Make Live for All Customers:</b> Add/edit here = instant preview on this device only. Tap <b>Send for Live</b> — product details go on WhatsApp to Darshan, image attach separately in WhatsApp, then the product page + image go live for everyone fast.</div></div>";
-}
-function waGitHubLiveLink(f){
-  const cat = catById[f.cat] ? catById[f.cat].name : f.cat;
-  const lines = ["C Mart — Send for Live (product add/update)",
-    "Name: " + f.name,
-    "Price: ₹" + f.price + (f.mrp && f.mrp>f.price ? "  MRP: ₹" + f.mrp : ""),
-    "Category: " + cat,
-    "Unit: " + (f.variant||"1 pc"),
-    (Array.isArray(f.variants) && f.variants.length ? "Sizes:\n" + f.variants.map(v=>"  " + v.label + " — ₹" + v.price + (v.mrp>v.price ? " (MRP ₹" + v.mrp + ")" : "")).join("\n") : ""),
-    "Stock: " + (f.stock==null?"":f.stock),
-    "Best seller: " + (f.featured?"Yes":"No") + " · Show on website: " + (f.active===false?"No (hidden)":"Yes"),
-    f.desc ? "Description: " + f.desc : "",
-    "Image: attaching product photo separately in this WhatsApp chat — please make white-background good image.",
-    "Please add/update and make live fast for all customers. (cmartonline.in)"].filter(Boolean);
-  return "https://wa.me/916362153234?text=" + encodeURIComponent(lines.join("\n"));
+  return '<div class="notice amber">' + ic("info") + "<div><b>Live for All Customers:</b> Add, edit, hide or delete a product here and tap Save — it goes <b>live for all customers automatically</b>. No need to send anything on WhatsApp.</div></div>";
 }
 function adminDashboardHTML(){
   const orders = mergedOrders();
@@ -3674,6 +3847,14 @@ function adminDashboardHTML(){
     + '<div class="it">' + ic("basket") + "<div><b>" + PRODUCTS.length + " products live</b>" + ALL_PRODUCTS.length + " total · " + hidden + " hidden</div></div>"
     + '<div class="it">' + ic("grid") + "<div><b>" + CATS.length + " categories</b>" + ALL_CATS.length + " total</div></div>"
     + '<div class="it">' + ic("alert") + "<div><b>" + low + " low stock</b>5 or less left</div></div></div>";
+  const outCount = ALL_PRODUCTS.filter(p=>p.outOfStock || p.stock<=0).length;
+  const expBad = ALL_PRODUCTS.map(p=>({p, e:expiryInfo(p)})).filter(x=>x.e && (x.e.expired || x.e.soon));
+  if (outCount || expBad.length){
+    h += '<div class="notice amber">' + ic("alert") + "<div><b>Stock check:</b> " + outCount + " out of stock"
+      + (expBad.length ? " · " + expBad.filter(x=>x.e.expired).length + " expired, " + expBad.filter(x=>!x.e.expired).length + " expiring soon" : "")
+      + (expBad.length ? "<br>" + expBad.slice(0,5).map(x=>esc(x.p.name) + " — " + (x.e.expired ? "EXPIRED " : "expiry ") + x.e.label).join("<br>") : "")
+      + "</div></div>";
+  }
   h += '<div class="panel"><h3>' + ic("sparkles") + "Quick actions</h3>"
     + '<div class="adminbtns"><button class="chip on" data-admintab="add">' + ic("plus") + "Add product</button>"
     + '<button class="chip" data-admintab="products">Edit products</button>'
@@ -3693,9 +3874,15 @@ function adminProdRows(){
       + '<div class="cinfo"><b>' + esc(p.name) + (hid?' <span class="hidetag">HIDDEN</span>':"") + "</b>"
       + "<span>" + esc(catById[p.cat]?catById[p.cat].name:"") + " · " + esc(p.variant) + "</span>"
       + "<span>" + inr(p.price) + (p.mrp>p.price?' <s>'+inr(p.mrp)+"</s>":"") + " · Stock " + p.stock + (p.featured?" · Best seller":"") + "</span>"
+      + (()=>{ const e = expiryInfo(p); const bits = [];
+          if (p.outOfStock || p.stock<=0) bits.push('<b style="color:#b91c1c">OUT OF STOCK</b>');
+          if (e) bits.push(e.expired ? '<b style="color:#b91c1c">EXPIRED ' + e.label + "</b>" : "Expiry: " + e.label + (e.soon ? ' <b style="color:#b45309">(soon)</b>' : ""));
+          return bits.length ? "<span>" + bits.join(" · ") + "</span>" : "";
+        })()
       + (variantsOf(p) ? "<span>Sizes: " + variantsOf(p).map(v=>esc(v.label)+" "+inr(v.price)).join(" · ") + "</span>" : "") + "</div>"
       + '<div class="adminprodacts"><button class="chip on" data-adminedit="' + p.id + '">Edit</button>'
-      + '<a class="chip" style="text-decoration:none;background:#ecfdf5;color:#065f46;border-color:#6ee7b7" target="_blank" rel="noopener" href="' + waGitHubLiveLink(p) + '">' + ic("msg") + "Send for Live</a>"
+      + '<button class="chip" style="background:#ecfdf5;color:#065f46;border-color:#6ee7b7" data-adminlive="' + p.id + '">' + ic("check") + "Make Live</button>"
+      + '<button class="chip" data-adminstock="' + p.id + '">' + (p.outOfStock ? "Mark In Stock" : "Out of Stock") + "</button>"
       + '<button class="chip" data-adminhide="' + p.id + '">' + (hid?"Show":"Hide") + "</button>"
       + '<button class="chip danger" data-admindelete="' + p.id + '">Delete</button></div></div>';
   }).join("");
@@ -3717,11 +3904,13 @@ function productFormHTML(p){
     + '</select></div><div class="field"><label>Unit / pack size</label><input name="variant" value="' + esc(p.variant) + '" placeholder="e.g. 500 g, 1 pc"></div></div>'
     + '<div class="frow"><div class="field"><label>Selling price ₹ *</label><input name="price" type="number" min="1" step="1" required value="' + p.price + '"></div>'
     + '<div class="field"><label>MRP ₹</label><input name="mrp" type="number" min="0" step="1" value="' + p.mrp + '"></div></div>'
-    + '<div class="frow"><div class="field"><label>Stock</label><input name="stock" type="number" min="0" step="1" value="' + p.stock + '"></div>'
+    + '<div class="frow"><div class="field"><label>Stock quantity</label><input name="stock" type="number" min="0" step="1" value="' + p.stock + '"></div>'
+    + '<div class="field"><label>Stock status</label><select name="outOfStock"><option value="0"' + (!p.outOfStock?" selected":"") + '>In Stock</option><option value="1"' + (p.outOfStock?" selected":"") + '>Out of Stock</option></select></div></div>'
+    + '<div class="frow"><div class="field"><label>Expiry date (if any)</label><input name="expiry" type="date" value="' + esc(p.expiry||"") + '"></div>'
     + '<div class="field"><label>Best seller?</label><select name="featured"><option value="0"' + (!p.featured?" selected":"") + '>No</option><option value="1"' + (p.featured?" selected":"") + ">Yes</option></select></div></div>"
     + '<div class="field"><label>Show on website?</label><select name="active"><option value="1"' + (p.active!==false?" selected":"") + '>Yes — visible</option><option value="0"' + (p.active===false?" selected":"") + ">No — hidden</option></select></div>"
     + '<div class="field"><label>Size options with price (100ml / 200ml…)</label><textarea name="variants" rows="3" placeholder="100ml 99 199&#10;200ml 179 349&#10;500ml 399 699">' + esc(variantsText(p)) + "</textarea>"
-    + '<p class="note">One size per line: <b>size price MRP</b> (MRP optional). Example: 100ml 99 199. Leave empty for single-size product. Sizes shown here are auto-filled from pack size — edit prices to your real shop price, then Save / Send for Live.</p></div>'
+    + '<p class="note">One size per line: <b>size price MRP</b> (MRP optional). Example: 100ml 99 199. Leave empty for single-size product. Sizes shown here are auto-filled from pack size — edit prices to your real shop price, then Save — live for all customers.</p></div>'
     + '<div class="field"><label>Description</label><textarea name="desc" rows="2" placeholder="Short product details">' + esc(p.desc||"") + "</textarea></div>"
     + '<div class="field"><label>Product photo</label>'
     + '<div class="adminphoto" id="adminPhotoPreview">' + (curImg?'<img loading="lazy" decoding="async" src="' + curImg + '" alt="Product photo">':"<span>No photo — category tile will show</span>") + "</div>"
@@ -3730,10 +3919,8 @@ function productFormHTML(p){
     + '<select id="adminPhotoPick"><option value="">Pick existing photo…</option>'
     + ALL_PRODUCTS.filter(x=>x.img && (!p.id || x.id!==p.id)).map(x=>'<option value="' + x.id + '">' + esc(x.name) + "</option>").join("")
     + '</select> <button type="button" class="chip danger" id="adminPhotoRemove">Remove photo</button></div>'
-    + '<button class="bigbtn" type="submit">' + ic("check") + (isNew?"Add product (preview on this device)":"Save changes (preview on this device)") + "</button>"
-    + '<button class="bigbtn" type="button" id="sendGitHubLive" style="margin-top:10px;background:linear-gradient(135deg,#059669,#0b7a75);color:#fff">' + ic("msg") + "Make Live for All Customers — WhatsApp Darshan</button>"
-    + '<p class="note">Fast live workflow: fill name, price, category, unit + photo above → tap <b>Make Live for All Customers</b> → WhatsApp opens to Darshan (63621 53234) with all details → attach the product image in that chat → product page + image live for all customers fast. Saving here alone is only this-device preview.</p>'
-    + '<button class="bigbtn ghost" type="button" data-admintab="products" style="margin-top:10px">Back to products</button>'
+    + '<button class="bigbtn" type="submit">' + ic("check") + (isNew?"Add product — Make Live for All Customers":"Save — Make Live for All Customers") + "</button>"
+    + '<p class="note">Fill name, price, category, unit + photo, then tap Save. The product goes <b>live for all customers automatically</b> — every customer phone will see it. Photo auto-compresses under 200 KB for fast loading.</p>'    + '<button class="bigbtn ghost" type="button" data-admintab="products" style="margin-top:10px">Back to products</button>'
     + "</div></form>";
   return h;
 }
@@ -4061,7 +4248,7 @@ function adminHTML(){
     h += '<form id="pinForm"><div class="panel"><h3>' + ic("lock") + (pin ? "Enter Admin PIN" : "Create Admin PIN") + "</h3>"
       + '<div class="field"><label>' + (pin ? "PIN" : "Set a 6–8 digit PIN for the shop") + '</label><input name="pin" type="password" inputmode="numeric" maxlength="8" autocomplete="current-password" placeholder="6–8 digits" required></div>'
       + '<button class="bigbtn" type="submit">' + (pin ? "Unlock" : "Create PIN & open") + "</button>"
-      + '<p class="note" style="margin-bottom:0">After unlocking you can add/edit products, categories, prices, shop settings and order status. Orders + customers sync to the free database; product add/edit preview stays on this device until you tap Make Live.</p></div></form></div>';
+      + '<p class="note" style="margin-bottom:0">After unlocking you can add/edit products, categories, prices, shop settings and order status. Orders, customers and product add/edit sync live for all customers automatically.</p></div></form></div>';
     return h;
   }
   h += '<div class="adminlayout">' + adminTabsHTML() + '<div class="adminmain">' + adminAlertBarHTML() + adminNoteHTML();
@@ -4417,7 +4604,7 @@ function bindAdmin(){
     const lock = store.get("adminPinLock", {n:0,until:0});
     if (lock.until && Date.now() < lock.until){ toast("Too many wrong PINs. Try again in " + Math.ceil((lock.until-Date.now())/60000) + " min"); return; }
     const saved = store.get("adminPin", null);
-    const openAdmin = ()=>{ store.set("adminPinLock",{n:0,until:0}); adminUnlocked = true; render(); Promise.all([loadRemoteOrders(),loadRemoteCustomers()]).then(()=>{ if (adminUnlocked && view.name==="admin") render(); }); };
+    const openAdmin = ()=>{ store.set("adminPinLock",{n:0,until:0}); adminUnlocked = true; render(); Promise.all([loadRemoteOrders(),loadRemoteCustomers(),loadRemoteProducts()]).then(()=>flushPendingProductSync()).then(()=>migrateLocalAdminProducts()).then(()=>{ if (adminUnlocked && view.name==="admin" && adminTab!=="add") render(); }); };
     const failPin = ()=>{ const n=(lock.n||0)+1; store.set("adminPinLock",{n:n,until:n>=5?Date.now()+5*60000:0}); toast(n>=5?"Too many wrong PINs. Locked 5 min":"Wrong PIN"); };
     hashPin(pin, saved && saved.salt).then(rec=>{
       if (!saved){ store.set("adminPin", rec); toast("Admin PIN created"); openAdmin(); }
@@ -4504,23 +4691,6 @@ function bindAdmin(){
     });
     const rm = $("#adminPhotoRemove");
     if (rm) rm.addEventListener("click", ()=>{ pendingImg = ""; preview(""); });
-    const gl = $("#sendGitHubLive");
-    if (gl) gl.addEventListener("click", ()=>{
-      const fd = new FormData(pf);
-      const name = (fd.get("name")||"").trim();
-      const price = Math.round(+fd.get("price")||0);
-      if (!name){ toast("Product name is required"); return; }
-      if (!price || price<1){ toast("Enter a selling price"); return; }
-      let mrp = Math.round(+fd.get("mrp")||0); if (!mrp || mrp<price) mrp = price;
-      const vars = parseVariantsText(fd.get("variants"));
-      if (vars===null){ toast("Size options format wrong — one per line: 100ml 99 199"); return; }
-      const f = {name, cat:+fd.get("cat"), variant:(fd.get("variant")||"1 pc").trim()||"1 pc",
-        price, mrp, stock:Math.max(0, Math.round(+fd.get("stock")||0)), variants:vars,
-        desc:(fd.get("desc")||"").trim(), featured:fd.get("featured")==="1", active:fd.get("active")==="1"};
-      if (vars.length){ const dv = vars.find(v=>v.label===f.variant) || vars[0]; f.price = dv.price; f.mrp = dv.mrp; f.variant = dv.label; }
-      window.open(waGitHubLiveLink(f), "_blank", "noopener");
-      toast("WhatsApp open aytu — product image attach madi kalsi");
-    });
     pf.addEventListener("submit", e=>{
       e.preventDefault();
       const fd = new FormData(pf);
@@ -4534,21 +4704,26 @@ function bindAdmin(){
       if (vars===null){ toast("Size options format wrong — one per line: 100ml 99 199"); return; }
       const fields = {name, cat:+fd.get("cat"), variant:(fd.get("variant")||"1 pc").trim()||"1 pc",
         price, mrp, stock:Math.max(0, Math.round(+fd.get("stock")||0)), variants:vars,
-        desc:(fd.get("desc")||"").trim(), featured:fd.get("featured")==="1", active:fd.get("active")==="1"};
+        desc:(fd.get("desc")||"").trim(), featured:fd.get("featured")==="1", active:fd.get("active")==="1",
+        outOfStock:fd.get("outOfStock")==="1", expiry:(fd.get("expiry")||"").trim()};
       if (vars.length){ const dv = vars.find(v=>v.label===fields.variant) || vars[0]; fields.price = dv.price; fields.mrp = dv.mrp; fields.variant = dv.label; }
       if (pendingImg!==undefined) fields.img = pendingImg;
       const d = adminData();
+      let savedId;
       if (editingId==="new" || !byId[editingId]){
-        const maxId = Math.max(0, ...DATA.products.map(p=>p.id), ...d.prodAdded.map(p=>p.id), ...d.prodDeleted);
-        const np = {id:maxId+1, img:"", ...fields};
+        savedId = Date.now(); /* unique across phones, so two Admin phones never clash */
+        while (byId[savedId]) savedId++;
+        const np = {id:savedId, img:"", ...fields};
         d.prodAdded.push(np);
-        if (!adminSave(d, "Product added: " + name)) return;
+        if (!adminSave(d, null)) return;
       } else {
+        savedId = editingId;
         setProductFields(d, editingId, fields);
-        if (!adminSave(d, "Saved: " + name)) return;
+        if (!adminSave(d, null)) return;
         if (!fields.active) dropFromCartWish(editingId);
       }
       editingId = null; pendingImg = undefined; adminTab = "products"; render();
+      syncProductLive(savedId).then(()=>{ if (adminUnlocked && view.name==="admin") render(); });
     });
   }
   /* categories */
@@ -4660,16 +4835,26 @@ function bindAdmin(){
   });
 }
 function bindAdminRows(){
+  document.querySelectorAll("[data-adminlive]").forEach(b=>b.onclick = ()=>{
+    syncProductLive(+b.dataset.adminlive).then(()=>{ if (adminUnlocked && view.name==="admin") render(); });
+  });
   document.querySelectorAll("[data-adminedit]").forEach(b=>b.onclick = ()=>{
     editingId = +b.dataset.adminedit; pendingImg = undefined; adminTab = "add"; render();
+  });
+  document.querySelectorAll("[data-adminstock]").forEach(b=>b.onclick = ()=>{
+    const id = +b.dataset.adminstock, p = byId[id]; if (!p) return;
+    const d = adminData();
+    setProductFields(d, id, {outOfStock:!p.outOfStock});
+    if (adminSave(d, null)){ render(); syncProductLive(id).then(()=>{ if (adminUnlocked && view.name==="admin") render(); }); }
   });
   document.querySelectorAll("[data-adminhide]").forEach(b=>b.onclick = ()=>{
     const id = +b.dataset.adminhide, p = byId[id]; if (!p) return;
     const d = adminData();
     setProductFields(d, id, {active:p.active===false});
-    if (adminSave(d, p.active===false ? "Product shown" : "Product hidden")){
+    if (adminSave(d, null)){
       if (p.active!==false) dropFromCartWish(id);
       render();
+      syncProductLive(id).then(()=>{ if (adminUnlocked && view.name==="admin") render(); });
     }
   });
   document.querySelectorAll("[data-admindelete]").forEach(b=>b.onclick = ()=>{
@@ -4679,12 +4864,13 @@ function bindAdminRows(){
     d.prodAdded = d.prodAdded.filter(x=>x.id!==id);
     if (DATA.products.some(x=>x.id===id) && !d.prodDeleted.includes(id)) d.prodDeleted.push(id);
     delete d.prodEdits[id];
-    if (adminSave(d, "Product deleted")){ dropFromCartWish(id); render(); }
+    if (adminSave(d, null)){ dropFromCartWish(id); render(); syncProductDeleted(id).then(()=>{ if (adminUnlocked && view.name==="admin") render(); }); }
   });
 }
 function addToCart(idOrKey, qty, label){
   const parsed = parseCartKey(idOrKey);
   const p = byId[parsed.id]; if (!p) return;
+  if (isOutOfStock(p)){ toast("Out of Stock"); return; }
   const key = cartKeyFor(p, label || parsed.label);
   const next = (cart[key]||0) + (qty||1);
   if (next > p.stock){ toast("Only " + p.stock + " in stock"); return; }
@@ -4803,6 +4989,8 @@ let lastOpenState = storeState().open;
 setInterval(()=>{ renderHeader(); const o = storeState().open; if (o !== lastOpenState){ lastOpenState = o; if (view.name==="home") render(); } }, 60000);
 window.CMART = {todayLabel, tomorrowLabel, tomorrowNoteHTML, orderDeliveryLine, searchProducts, renderSuggest, closeSuggest, upiPayload, dynamicQrHTML, waLink, orderMessage, notifyShop, QREnc, assistantReply, checkPincode, storeState, cartSubtotal, deliveryFee, placeOrder, addToCart, variantsOf, selectedVariant, cartLines, cartKeyFor, parseVariantsText, PRODUCTS, CATS, adminData, saveAdminData, rebuildCatalog, waCustomerLink, getProducts:()=>PRODUCTS, getAllProducts:()=>ALL_PRODUCTS, getCats:()=>CATS, getSettings:()=>S, customerSession, saveCustomer, openLogin, useMyLocation, openGpsSheet, requestLocation, haversineKm, mapsLink, savedLocation, gpsStatusHTML, mergedOrders, loadRemoteOrders, mergedCustomers, loadRemoteCustomers, adminCustomersHTML, pollAdminOrders, showNextAdminAlert, dismissAdminAlert, adminUnseenCount, startAdminOrderPoll};
 render();
+loadRemoteProducts();
+flushPendingProductSync();
 </script>
 
 <script>
@@ -5223,5 +5411,17 @@ header .where,header .lab{color:#fff!important}
 function scan(root){(root.querySelectorAll?root.querySelectorAll('img[src^="img/p"]'):[]).forEach(load);}
 new MutationObserver(function(ms){ms.forEach(function(m){m.addedNodes.forEach(function(n){if(n.nodeType===1){if(n.tagName==='IMG')load(n);scan(n);}});});}).observe(document.documentElement,{childList:true,subtree:true});
 document.addEventListener('DOMContentLoaded',function(){scan(document);});})();
-</script></body>
+</script>
+<style>
+/* easy-admin-ui: big tap targets, simple labels */
+.admintabs .chip{min-height:46px;padding:10px 16px;font-size:15px;font-weight:900;border-radius:999px}
+.adminprodacts .chip{min-height:44px;padding:9px 14px;font-size:14px;font-weight:800}
+.adminbtns .chip{min-height:48px;padding:11px 16px;font-size:15px;font-weight:900}
+#productForm input,#productForm select,#productForm textarea,#adminSearch{font-size:16px;min-height:48px}
+#productForm .field label{font-size:14px;font-weight:900}
+#productForm .bigbtn{min-height:56px;font-size:16px;font-weight:900}
+.adminprod .cinfo b{font-size:15px}
+</style>
+<!-- admin-live-products: Admin add/edit/hide/delete + expiry/out-of-stock sync live for all customers -->
+</body>
 </html>
