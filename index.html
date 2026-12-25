@@ -1608,7 +1608,7 @@ nav.bottom{grid-template-columns:repeat(5,1fr)}
 @media (max-width:430px){.loginbtn{padding:0 9px;max-width:104px;font-size:12.5px}}
 </style>
 <style>
-/* gps location (2026-12-24) */
+/* gps location (2026-12-24) gps-permission-fix */
 .gpsbtn{display:inline-flex;align-items:center;gap:7px;background:linear-gradient(135deg,#0e948c,#0b7a75);color:#fff;font-weight:800;font-size:13px;border:1px solid rgba(94,234,212,.55);border-radius:999px;padding:10px 16px;cursor:pointer;box-shadow:0 6px 16px rgba(4,40,46,.18);transition:transform .15s}
 .gpsbtn:active{transform:scale(.97)}
 .gpsbtn[disabled]{opacity:.65;pointer-events:none}
@@ -1619,6 +1619,11 @@ nav.bottom{grid-template-columns:repeat(5,1fr)}
 .gpsstatus.warn{color:#b45309;font-weight:700}
 .gpsstatus a{color:#0b7a75;font-weight:800}
 .deliv{cursor:pointer}
+.gpssheet h3{margin:2px 0 6px;font-size:20px}
+.gpssheet .sub{color:var(--muted,#5b6b62);font-size:13.5px;margin:0 0 12px;line-height:1.55}
+.gpssheet .gpssteps{background:rgba(240,253,250,.9);border:1px solid rgba(14,148,140,.35);border-radius:14px;padding:12px 14px 12px 32px;margin:0 0 14px;font-size:13.5px;line-height:1.7;color:var(--ink)}
+.gpssheet .gpsrow{display:flex;flex-direction:column;gap:10px}
+.gpssheet .gpsnote{font-size:12.5px;color:var(--muted,#5b6b62);margin-top:12px;line-height:1.5;text-align:center}
 .deliv .where{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:46vw}
 @media(max-width:640px){.deliv .where{max-width:38vw}}
 </style>
@@ -2050,6 +2055,24 @@ th{font-weight:800;color:#063b42;background:#ecfdf5}
 @media(max-width:380px){.deliv .where{font-size:11px!important}.logopill{width:52px!important}}
 .deals .kicker{color:#b45309!important}.deals h2,.deals .sechead h2{color:#063b42!important;text-shadow:none}.deals .sub{color:#065f46!important}
 </style>
+<style id="pd-hero-fix">
+/* pd-hero-fix: product image + name always visible, strong contrast */
+.pdimg{background:#fff!important;border:2px solid rgba(255,255,255,.95);box-shadow:0 18px 38px -18px rgba(2,44,34,.55);min-height:300px}
+.pdimg img{opacity:1!important;visibility:visible!important;content-visibility:visible}
+.pdlayout{display:block}
+.pdleft{display:block}
+.pdright{display:block;background:rgba(255,255,255,.96);border:1px solid rgba(255,255,255,.95);border-radius:20px;padding:16px 16px 6px;margin-top:14px;box-shadow:0 18px 38px -20px rgba(2,44,34,.5);color:#10262b}
+@media(min-width:1024px){.pdlayout{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:36px;align-items:start}.pdright{margin-top:0}}
+.pdname{color:#0b2e2a!important;opacity:1!important;visibility:visible!important}
+.pdprice .off{color:#047857!important;font-weight:900}
+.pdprice .mrp{color:#6b7280!important}
+.pdright .save{color:#065f46!important;font-weight:700}
+.pdright .stocknote{color:#047857!important;font-weight:800}
+.varchip{background:#ecfdf5!important;border:1px solid #6ee7b7!important;color:#065f46!important;font-weight:800}
+.pdimg .offbadge{font-size:13px!important;padding:6px 11px!important;opacity:1!important}
+.pdbar{position:static!important;margin:16px 0 18px}
+.pdtop .t{color:#ecfdf5!important}
+</style>
 </head>
 
 <body>
@@ -2170,6 +2193,12 @@ el.addEventListener('click',hide);el.addEventListener('touchstart',hide,{passive
  <div class="sheet loginsheet" role="dialog" aria-modal="true" aria-label="Login with mobile number">
   <button class="close" id="loginClose" aria-label="Close login"><span data-ic="x"></span></button>
   <div id="loginSheetBody"></div>
+ </div>
+</div>
+<div class="overlay" id="gpsOverlay" style="z-index:70">
+ <div class="sheet gpssheet" role="dialog" aria-modal="true" aria-label="Delivery location">
+  <button class="close" id="gpsClose" aria-label="Close location help"><span data-ic="x"></span></button>
+  <div id="gpsSheetBody"></div>
  </div>
 </div>
 <div class="toast" id="toast"></div>
@@ -2414,11 +2443,69 @@ async function reverseGeocode(lat,lng){
     return {area: j.locality || j.city || "", city: j.city || j.locality || "", pincode: j.postcode || ""};
   } catch(e){ return {}; }
 }
-function useMyLocation(btn){
-  if (!navigator.geolocation){ toast("GPS is not available on this device — please type your address"); return; }
+let gpsBtnRef = null, gpsBusy = false;
+function closeGpsSheet(){ const o = $("#gpsOverlay"); if (o) o.classList.remove("on"); }
+function focusManualAddress(){
+  closeGpsSheet();
+  const form = $("#checkoutForm");
+  const field = form && (form.address || form.area);
+  if (field){ field.scrollIntoView({behavior:"smooth", block:"center"}); setTimeout(()=>field.focus(), 350); }
+  else toast("No problem — just type your address at checkout");
+}
+function openGpsSheet(state){
+  const body = $("#gpsSheetBody"); if (!body) return;
+  let html = "";
+  if (state === "explain"){
+    html = '<h3>' + ic("pin") + ' Use your location?</h3>'
+      + '<p class="sub">C Mart uses your location <b>only for delivery</b> — your area and pincode fill automatically, and a Google Maps link goes to the shop on WhatsApp so delivery is easy. It is optional: you can always type your address instead.</p>'
+      + '<p class="sub">Tap <b>Allow location</b> below, then tap <b>Allow</b> in the browser popup.</p>'
+      + '<div class="gpsrow"><button class="bigbtn" id="gpsAllowBtn" type="button">' + ic("pin") + 'Allow location</button>'
+      + '<button class="bigbtn ghost" id="gpsManualBtn" type="button">Type address manually</button></div>'
+      + '<p class="gpsnote">Location works only on the secure https://www.cmartonline.in site.</p>';
+  } else if (state === "denied"){
+    html = '<h3>' + ic("pin") + ' Location is off for this site</h3>'
+      + '<p class="sub">No problem — your order is <b>not blocked</b>. You can type your address manually, or turn location on in 10 seconds:</p>'
+      + '<ol class="gpssteps"><li>Tap the <b>lock / site settings icon</b> near the address bar</li>'
+      + '<li>Open <b>Permissions / Site settings</b></li>'
+      + '<li>Set <b>Location &rarr; Allow</b> (also keep phone Location/GPS ON)</li>'
+      + '<li>Come back here and tap <b>Try again</b></li></ol>'
+      + '<div class="gpsrow"><button class="bigbtn" id="gpsRetryBtn" type="button">' + ic("pin") + 'Try again</button>'
+      + '<button class="bigbtn ghost" id="gpsManualBtn" type="button">Type address manually</button></div>'
+      + '<p class="gpsnote">This happens when Allow was not tapped before — the browser remembers that choice for this site.</p>';
+  } else if (state === "timeout" || state === "unavailable"){
+    html = '<h3>' + ic("pin") + ' Location is taking time</h3>'
+      + '<p class="sub">Your phone could not find the location right now. Please check phone <b>Location/GPS is ON</b> and internet is working, then try again — or simply type your address, your order is not blocked.</p>'
+      + '<div class="gpsrow"><button class="bigbtn" id="gpsRetryBtn" type="button">' + ic("pin") + 'Try again</button>'
+      + '<button class="bigbtn ghost" id="gpsManualBtn" type="button">Type address manually</button></div>';
+  } else {
+    html = '<h3>' + ic("pin") + ' Type your address</h3>'
+      + '<p class="sub">Location is not available here' + (state === "insecure" ? ' — it works only on the secure <b>https://www.cmartonline.in</b> site' : ' on this device/browser') + '. No problem — just type your address at checkout, your order is not blocked.</p>'
+      + '<div class="gpsrow"><button class="bigbtn" id="gpsManualBtn" type="button">Type address manually</button></div>';
+  }
+  body.innerHTML = html;
+  $("#gpsOverlay").classList.add("on");
+  const allow = $("#gpsAllowBtn"), retry = $("#gpsRetryBtn"), manual = $("#gpsManualBtn");
+  if (allow) allow.addEventListener("click", ()=>requestLocation(gpsBtnRef));
+  if (retry) retry.addEventListener("click", ()=>requestLocation(gpsBtnRef, true));
+  if (manual) manual.addEventListener("click", focusManualAddress);
+  if (state === "denied" && navigator.permissions && navigator.permissions.query){
+    navigator.permissions.query({name:"geolocation"}).then(st=>{
+      st.onchange = ()=>{ if (st.state === "granted" && $("#gpsOverlay").classList.contains("on")) requestLocation(gpsBtnRef, true); };
+    }).catch(()=>{});
+  }
+}
+function gpsStatusMsg(msg){
+  document.querySelectorAll(".gpsstatus").forEach(el=>{ el.textContent = msg; el.className = "gpsstatus warn"; });
+}
+function requestLocation(btn, isRetry){
+  if (gpsBusy) return;
+  if (!window.isSecureContext){ openGpsSheet("insecure"); return; }
+  if (!navigator.geolocation){ openGpsSheet("nogps"); return; }
+  gpsBusy = true;
   const old = btn ? btn.innerHTML : "";
   if (btn){ btn.disabled = true; btn.innerHTML = ic("pin") + "Finding your location…"; }
-  document.querySelectorAll(".gpsstatus").forEach(el=>{ el.textContent = "Waiting for location permission… please tap Allow."; });
+  document.querySelectorAll(".gpsstatus").forEach(el=>{ el.textContent = "Finding your location… please tap Allow if the browser asks."; });
+  const done = ()=>{ gpsBusy = false; if (btn){ btn.disabled = false; btn.innerHTML = old; } };
   navigator.geolocation.getCurrentPosition(async pos=>{
     const lat = pos.coords.latitude, lng = pos.coords.longitude;
     const distKm = haversineKm(RAICHUR_CENTRE, {lat,lng});
@@ -2435,17 +2522,30 @@ function useMyLocation(btn){
       if (loc.area && form.area) form.area.value = loc.area;
       if (loc.pincode && form.pincode) form.pincode.value = loc.pincode;
     }
-    if (btn){ btn.disabled = false; btn.innerHTML = old; }
-    renderGpsStatus();
+    done(); closeGpsSheet(); renderGpsStatus();
     toast(loc.inRange ? "Location set — delivery available" : "Location set — outside Raichur city limits, call the store");
   }, err=>{
-    if (btn){ btn.disabled = false; btn.innerHTML = old; }
-    const msg = err && err.code === 1
-      ? "Location permission denied — no problem, please type your address manually."
-      : "Could not get your location — please type your address manually.";
-    document.querySelectorAll(".gpsstatus").forEach(el=>{ el.textContent = msg; el.className = "gpsstatus warn"; });
-    toast(msg);
-  }, {enableHighAccuracy:true, timeout:12000, maximumAge:60000});
+    done();
+    const code = err && err.code;
+    if (code === 1){ gpsStatusMsg("Location is off for this site — tap Use my location for the easy fix, or type your address."); openGpsSheet("denied"); }
+    else if (code === 3){ gpsStatusMsg("Location is taking time — try again, or type your address."); openGpsSheet("timeout"); }
+    else { gpsStatusMsg("Location not available right now — try again, or type your address."); openGpsSheet("unavailable"); }
+  }, {enableHighAccuracy:true, timeout:15000, maximumAge:60000});
+}
+async function useMyLocation(btn){
+  gpsBtnRef = btn || gpsBtnRef;
+  if (!window.isSecureContext){ openGpsSheet("insecure"); return; }
+  if (!navigator.geolocation){ openGpsSheet("nogps"); return; }
+  let state = "prompt";
+  try {
+    if (navigator.permissions && navigator.permissions.query){
+      const st = await navigator.permissions.query({name:"geolocation"});
+      state = st.state;
+    }
+  } catch(e){ state = "prompt"; }
+  if (state === "granted") requestLocation(btn);
+  else if (state === "denied") openGpsSheet("denied");
+  else openGpsSheet("explain");
 }
 function gpsBoxHTML(){
   return '<div class="gpsbox"><button class="gpsbtn" type="button" data-act="gps">' + ic("pin") + 'Use my location</button>'
@@ -2569,7 +2669,7 @@ function tileHTML(p, big){
   return '<div class="tile" style="background:linear-gradient(150deg,' + bg + ',#ffffff)">' + ic(CAT_ICON[p.cat]||"basket") + (big ? "" : '<span class="init">' + esc(p.name.charAt(0)) + "</span>") + "</div>";
 }
 function imgHTML(p, big){
-  return p.img ? '<img loading="lazy" decoding="async" src="' + p.img + '" alt="' + esc(p.name) + '" loading="lazy" decoding="async">' : tileHTML(p, big);
+  return p.img ? '<img ' + (big ? 'loading="eager" fetchpriority="high"' : 'loading="lazy"') + ' decoding="async" src="' + p.img + '" alt="' + esc(p.name) + '">' : tileHTML(p, big);
 }
 function addControl(p){
   const q = cart[p.id] || 0;
@@ -4541,6 +4641,8 @@ document.addEventListener("click", e=>{
 $("#chatClose").addEventListener("click", ()=>$("#chatOverlay").classList.remove("on"));
 $("#loginClose").addEventListener("click", closeLogin);
 $("#loginOverlay").addEventListener("click", e=>{ if (e.target.id==="loginOverlay") closeLogin(); });
+$("#gpsClose").addEventListener("click", closeGpsSheet);
+$("#gpsOverlay").addEventListener("click", e=>{ if (e.target.id==="gpsOverlay") closeGpsSheet(); });
 $("#chatOverlay").addEventListener("click", e=>{ if (e.target.id==="chatOverlay") e.target.classList.remove("on"); });
 $("#chatForm").addEventListener("submit", e=>{
   e.preventDefault();
@@ -4552,7 +4654,7 @@ window.addEventListener("hashchange",()=>{ if (location.hash==="#admin"){ docume
 window.addEventListener("popstate",()=>{ if (isAdminRoute()){ document.documentElement.classList.add("admin-route"); go({name:"admin"}); } else if (view.name==="admin"){ document.documentElement.classList.remove("admin-route"); go({name:"home"}); } });
 let lastOpenState = storeState().open;
 setInterval(()=>{ renderHeader(); const o = storeState().open; if (o !== lastOpenState){ lastOpenState = o; if (view.name==="home") render(); } }, 60000);
-window.CMART = {todayLabel, tomorrowLabel, tomorrowNoteHTML, orderDeliveryLine, searchProducts, renderSuggest, closeSuggest, upiPayload, dynamicQrHTML, waLink, orderMessage, notifyShop, QREnc, assistantReply, checkPincode, storeState, cartSubtotal, deliveryFee, placeOrder, addToCart, PRODUCTS, CATS, adminData, saveAdminData, rebuildCatalog, waCustomerLink, getProducts:()=>PRODUCTS, getAllProducts:()=>ALL_PRODUCTS, getCats:()=>CATS, getSettings:()=>S, customerSession, saveCustomer, openLogin, useMyLocation, haversineKm, mapsLink, savedLocation, gpsStatusHTML, mergedOrders, loadRemoteOrders, mergedCustomers, loadRemoteCustomers, adminCustomersHTML, pollAdminOrders, showNextAdminAlert, dismissAdminAlert, adminUnseenCount, startAdminOrderPoll};
+window.CMART = {todayLabel, tomorrowLabel, tomorrowNoteHTML, orderDeliveryLine, searchProducts, renderSuggest, closeSuggest, upiPayload, dynamicQrHTML, waLink, orderMessage, notifyShop, QREnc, assistantReply, checkPincode, storeState, cartSubtotal, deliveryFee, placeOrder, addToCart, PRODUCTS, CATS, adminData, saveAdminData, rebuildCatalog, waCustomerLink, getProducts:()=>PRODUCTS, getAllProducts:()=>ALL_PRODUCTS, getCats:()=>CATS, getSettings:()=>S, customerSession, saveCustomer, openLogin, useMyLocation, openGpsSheet, requestLocation, haversineKm, mapsLink, savedLocation, gpsStatusHTML, mergedOrders, loadRemoteOrders, mergedCustomers, loadRemoteCustomers, adminCustomersHTML, pollAdminOrders, showNextAdminAlert, dismissAdminAlert, adminUnseenCount, startAdminOrderPoll};
 render();
 </script>
 
