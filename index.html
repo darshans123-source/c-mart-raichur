@@ -2689,53 +2689,11 @@ function catTileHTML(c){
   return '<button class="catitem" data-cat="' + c.id + '"><span class="catic" style="background:linear-gradient(150deg,' + c.color + ',#ffffff)">' + inner + "</span><span>" + esc(c.name) + (count===0 ? "<small class=\"catcount\">Coming soon</small>" : "<small class=\"catcount\">" + count + " items</small>") + "</span></button>";
 }
 const BANNERS = [
- {cls:"b1", img:1108, presents:"✦ C Mart presents ✦", tag:"🎄 MERRY CHRISTMAS OFFERS", h:"Up to 90% OFF", p:"Personal care, grocery, home & more — prices include all taxes.", cta:"Shop Christmas deals", act:"deals"},
+ {cls:"b1", img:1108, tag:"BEST OFFERS", h:"Up to 90% OFF", p:"Personal care, grocery, home & more — prices include all taxes.", cta:"Shop deals", act:"deals"},
  {cls:"b2", img:1015, tag:"FREE DELIVERY", h:"FREE delivery ₹999+", p:"Below ₹999, delivery fee is ₹99. Delivery 11 am–7 pm in Raichur city limits.", cta:"Shop grocery", act:"cat:1"},
- {cls:"b3", img:1011, tag:"🎁 CHRISTMAS GIFTS", h:"Soaps & skincare", p:"Dettol, Dermatouch, Cetaphil and more daily care essentials.", cta:"Shop now", act:"cat:6"}
+ {cls:"b3", img:1011, tag:"DAILY CARE", h:"Soaps & skincare", p:"Dettol, Dermatouch, Cetaphil and more daily care essentials.", cta:"Shop now", act:"cat:6"}
 ];
 
-/* christmas-bells-santa-real-max: bigger detailed bells both sides + garland + bigger Santa real-feel */
-const CM_BELL_SVG = '<svg viewBox="0 0 64 76" aria-hidden="true"><defs><linearGradient id="cmBellGold" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#fff3b0"/><stop offset=".35" stop-color="#f7dc6f"/><stop offset=".65" stop-color="#d4a017"/><stop offset="1" stop-color="#8a5a00"/></linearGradient></defs>'
- + '<path d="M32 2v10" stroke="#7c5200" stroke-width="3" stroke-linecap="round"/>'
- + '<circle cx="32" cy="15" r="5" fill="none" stroke="#b8860b" stroke-width="3.5"/>'
- + '<path d="M32 19c-11 0-17 9-17 20 0 9-3 14-7 19h48c-4-5-7-10-7-19 0-11-6-20-17-20z" fill="url(#cmBellGold)" stroke="#8a5a00" stroke-width="1.6"/>'
- + '<path d="M22 27c-3 4-4 9-4 14" fill="none" stroke="#fffbe6" stroke-width="4" stroke-linecap="round" opacity=".85"/>'
- + '<path d="M14 52h36" stroke="#fff3b0" stroke-width="3" stroke-linecap="round" opacity=".8"/>'
- + '<rect x="7" y="57" width="50" height="6" rx="3" fill="#a87400"/>'
- + '<circle cx="32" cy="69" r="6" fill="url(#cmBellGold)" stroke="#8a5a00" stroke-width="1.4"/>'
- + '<path d="M13 44h38M15 38h34" stroke="#8a5a00" stroke-width="1.6" opacity=".55"/><path d="M32 30l2.2 4.6 5 .7-3.6 3.5.9 5-4.5-2.4-4.5 2.4.9-5-3.6-3.5 5-.7z" fill="#fff3b0" stroke="#b8860b" stroke-width="1"/><ellipse cx="24" cy="30" rx="3" ry="9" fill="#fff" opacity=".55" transform="rotate(-14 24 30)"/><path d="M44 26c3 5 4 11 4 17" fill="none" stroke="#7c5200" stroke-width="2.4" stroke-linecap="round" opacity=".5"/>'
- + '<path d="M32 20c-6-8-18-8-19-1-1 6 9 8 19 1zm0 0c6-8 18-8 19-1 1 6-9 8-19 1z" fill="#c81e2b" stroke="#7f1d1d" stroke-width="1.2"/>'
- + '<circle cx="32" cy="20" r="4" fill="#e63946" stroke="#7f1d1d"/>'
- + '<circle cx="20" cy="14" r="3" fill="#dc2626"/><circle cx="44" cy="14" r="3" fill="#dc2626"/>'
- + '<path d="M18 16c-5-2-8-6-8-10 5 0 9 3 10 7m26 3c5-2 8-6 8-10-5 0-9 3-10 7" fill="#15803d"/></svg>';
-const CM_SANTA_SVG = '<svg viewBox="0 0 220 84" aria-hidden="true"><defs><linearGradient id="cmSleighRed" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#e63946"/><stop offset="1" stop-color="#7f1d1d"/></linearGradient></defs>'
- /* reindeer */
- + '<g class="cm-deer"><path d="M168 34l14-6 8 4-4 7-12 3z" fill="#8b5a2b"/><circle cx="192" cy="34" r="3.2" fill="#dc2626"/><circle cx="186" cy="31" r="1.8" fill="#1f2937"/>'
- + '<path d="M182 27c-2-8-7-12-13-14m13 14c0-8 4-13 9-16m-18 9-6-2m22-1 5-4" fill="none" stroke="#6b4423" stroke-width="3" stroke-linecap="round"/>'
- + '<path d="M150 38c10-7 24-6 30 2 5 7 1 14-8 16l-20 1c-8 0-11-13-2-19z" fill="#a06a35"/>'
- + '<path d="M156 55l-8 15m4-14 3 16m20-16 9 13m-3-15-2 16" stroke="#8b5a2b" stroke-width="5" stroke-linecap="round"/>'
- + '<path d="M148 44h-26" stroke="#f7dc6f" stroke-width="3" stroke-dasharray="5 4" stroke-linecap="round"/><circle cx="163" cy="47" r="4" fill="#f7dc6f" stroke="#b8860b"/></g>'
- /* sleigh */
- + '<path d="M28 58c22 8 58 8 84-2l-6 12c-24 7-54 7-74 0z" fill="url(#cmSleighRed)" stroke="#f7dc6f" stroke-width="2"/>'
- + '<path d="M104 38c10 2 14 10 12 20l-14 2c-4-8-3-17 2-22z" fill="url(#cmSleighRed)" stroke="#f7dc6f" stroke-width="2"/>'
- + '<path d="M18 74c34 6 78 5 112-4m-104 4c-8 0-12-5-10-11" fill="none" stroke="#f7dc6f" stroke-width="4" stroke-linecap="round"/>'
- /* gift sack */
- + '<path d="M38 52c-8-14 2-28 14-27 11 1 16 14 10 27z" fill="#166534"/><rect x="44" y="30" width="14" height="14" rx="2" fill="#2563eb"/><path d="M51 30v14M44 37h14" stroke="#f7dc6f" stroke-width="2.5"/>'
- /* Santa */
- + '<circle cx="82" cy="30" r="13" fill="#ffd9b3"/><path d="M70 34c0 14 6 22 12 22s12-8 12-22c-4 5-8 7-12 7s-8-2-12-7z" fill="#fff"/>'
- + '<circle cx="77" cy="29" r="1.8" fill="#1f2937"/><circle cx="88" cy="29" r="1.8" fill="#1f2937"/><circle cx="82" cy="34" r="3" fill="#f2a65a"/>'
- + '<path d="M68 24c2-12 14-19 26-15-3 3-4 6-3 9-8-3-16-1-23 6z" fill="#c81e2b"/><rect x="66" y="21" width="30" height="8" rx="4" fill="#fff"/><circle cx="96" cy="12" r="6" fill="#fff"/>'
- + '<path d="M70 52c2-10 8-15 14-15 7 0 12 6 13 15z" fill="#c81e2b"/><rect x="72" y="47" width="24" height="5" fill="#1f2937"/><rect x="80" y="46" width="8" height="7" fill="none" stroke="#f7dc6f" stroke-width="2"/>'
- + '<path d="M94 42c8-4 14-10 17-18" fill="none" stroke="#c81e2b" stroke-width="7" stroke-linecap="round"/><circle cx="112" cy="22" r="5" fill="#fff"/>'
- + '<circle cx="72" cy="36" r="4" fill="#f4a6a6" opacity=".8"/><circle cx="92" cy="36" r="4" fill="#f4a6a6" opacity=".8"/><path d="M76 42c1 5 3 9 6 12m6-12c-1 5-3 9-6 12m0-13v13" fill="none" stroke="#dbeafe" stroke-width="2" stroke-linecap="round"/><path d="M74 38c3 3 6 4 8 4s5-1 8-4" fill="none" stroke="#fff" stroke-width="4" stroke-linecap="round"/>'
- + '<rect x="24" y="38" width="13" height="13" rx="2" fill="#c81e2b"/><path d="M30.5 38v13M24 44.5h13" stroke="#f7dc6f" stroke-width="2.2"/><rect x="52" y="34" width="11" height="11" rx="2" fill="#f59e0b"/><path d="M57.5 34v11M52 39.5h11" stroke="#fff" stroke-width="2"/>'
- + '<circle cx="140" cy="50" r="3.4" fill="#f7dc6f" stroke="#b8860b"/><circle cx="128" cy="52" r="3" fill="#f7dc6f" stroke="#b8860b"/><path d="M96 44c18 4 34 3 52-4" fill="none" stroke="#7c2d12" stroke-width="2.4" stroke-linecap="round"/>'
- + '<g fill="#fff3b0"><path d="M8 30l1.6 4 4 1.6-4 1.6L8 41l-1.6-3.8-4-1.6 4-1.6z"/><path d="M20 58l1.3 3.2 3.2 1.3-3.2 1.3L20 67l-1.3-3.2-3.2-1.3 3.2-1.3z"/><circle cx="4" cy="50" r="2.2"/><circle cx="14" cy="18" r="1.8"/></g>'
- + '</svg>';
-const CM_GARLAND_SVG = '<svg viewBox="0 0 400 42" preserveAspectRatio="none" aria-hidden="true"><path d="M0 4 Q100 40 200 14 Q300 40 400 4" fill="none" stroke="#14532d" stroke-width="13" stroke-linecap="round"/><path d="M0 4 Q100 40 200 14 Q300 40 400 4" fill="none" stroke="#22c55e" stroke-width="5" stroke-dasharray="3 9" stroke-linecap="round" opacity=".8"/>'
- + '<g class="cm-lights"><circle cx="28" cy="13" r="4" fill="#facc15"/><circle cx="72" cy="25" r="4" fill="#ef4444"/><circle cx="118" cy="29" r="4" fill="#38bdf8"/><circle cx="164" cy="22" r="4" fill="#facc15"/><circle cx="200" cy="15" r="4.5" fill="#ef4444"/><circle cx="238" cy="22" r="4" fill="#facc15"/><circle cx="284" cy="29" r="4" fill="#38bdf8"/><circle cx="330" cy="25" r="4" fill="#ef4444"/><circle cx="372" cy="13" r="4" fill="#facc15"/></g>'
- + '<g fill="#dc2626"><circle cx="50" cy="20" r="3"/><circle cx="142" cy="27" r="3"/><circle cx="260" cy="27" r="3"/><circle cx="352" cy="20" r="3"/></g></svg>';
-const CM_XMAS_OVERLAY = '<span class="cm-xmas" aria-hidden="true"><span class="cm-garland">' + CM_GARLAND_SVG + '</span><span class="cm-bell cm-bell-l">' + CM_BELL_SVG + '</span><span class="cm-bell cm-bell-r">' + CM_BELL_SVG + '</span><span class="cm-bell cm-bell-l2">' + CM_BELL_SVG + '</span><span class="cm-bell cm-bell-r2">' + CM_BELL_SVG + '</span><span class="cm-santa">' + CM_SANTA_SVG + '</span></span>';
 
 function homeHTML(){
   const st = storeState();
@@ -2746,8 +2704,8 @@ function homeHTML(){
     ? "<div><b>Shop closed now — order accepted, delivery tomorrow (" + st.tomorrow + ").</b> Pay now, delivery tomorrow " + esc(S.deliveryText) + ". Shop opens " + st.opensLabel + ".</div></div>"
     : "<div><b>Shop opens " + st.opensLabel + " — order accepted, delivery today (" + st.today + ").</b> Pay now, delivery today " + esc(S.deliveryText) + ".</div></div>");
   h += '<div class="banner" id="banner"><div class="btrack" id="btrack">'
-    + BANNERS.map(b=>{const bp=PRODUCTS.find(p=>p.id===b.img);const bh=b.cls==="b2"?"FREE delivery "+inr(S.freeAbove)+"+":b.h;const bpTxt=b.cls==="b2"?"Below "+inr(S.freeAbove)+", delivery fee is "+inr(S.deliveryFee)+". Delivery "+S.deliveryText+" in Raichur city limits.":b.p;return '<button class="bslide ' + b.cls + '" data-banner="' + b.act + '"><span class="deco"></span><span class="deco2"></span>' + (bp&&bp.img?'<img class="bimg" src="'+bp.img+'" alt="C Mart Raichur online shopping offer — grocery and daily needs home delivery" loading="lazy" decoding="async">':"") + (b.presents?'<span class="cm-presents">'+b.presents+'</span>':"") + '<span class="tag">' + b.tag + "</span><h2>" + bh + "</h2><p>" + bpTxt + '</p><span class="cta">' + b.cta + " " + ic("right") + "</span></button>";}).join("")
-    + '</div>' + CM_XMAS_OVERLAY + '<div class="dots" id="bdots">' + BANNERS.map((_,i)=>'<button data-dot="' + i + '" aria-label="Banner ' + (i+1) + '"></button>').join("") + "</div></div>";
+    + BANNERS.map(b=>{const bp=PRODUCTS.find(p=>p.id===b.img);const bh=b.cls==="b2"?"FREE delivery "+inr(S.freeAbove)+"+":b.h;const bpTxt=b.cls==="b2"?"Below "+inr(S.freeAbove)+", delivery fee is "+inr(S.deliveryFee)+". Delivery "+S.deliveryText+" in Raichur city limits.":b.p;return '<button class="bslide ' + b.cls + '" data-banner="' + b.act + '"><span class="deco"></span><span class="deco2"></span>' + (bp&&bp.img?'<img class="bimg" src="'+bp.img+'" alt="C Mart Raichur online shopping offer — grocery and daily needs home delivery" loading="lazy" decoding="async">':"") + '<span class="tag">' + b.tag + "</span><h2>" + bh + "</h2><p>" + bpTxt + '</p><span class="cta">' + b.cta + " " + ic("right") + "</span></button>";}).join("")
+    + '</div>' + '<div class="dots" id="bdots">' + BANNERS.map((_,i)=>'<button data-dot="' + i + '" aria-label="Banner ' + (i+1) + '"></button>').join("") + "</div></div>";
   h += '<div class="sec"><div class="sechead"><div><span class="kicker">Browse</span><h2>Shop by category</h2></div></div><div class="catstrip">'
     + CATS.map(catTileHTML).join("") + "</div></div>";
   h += '<section class="deals"><div class="sechead"><div><span class="kicker">Limited offers</span><h2>Deals of the day</h2><div class="sub">Up to ' + (deals.length?offPct(deals[0]):0) + '% off · Prices include all taxes</div></div>'
@@ -5028,63 +4986,6 @@ header .where,header .lab{color:#fff!important}
 .kicker,.sechead .kicker,.deals .kicker{color:#96690a!important}
 .seeall,.seeallpill{background:linear-gradient(120deg,#b8860b,#e8c547 35%,#fff3b0 50%,#e0aa12 65%,#b8860b)!important;background-size:220% 100%!important;border-color:#c99700!important;color:#3d2a00!important;box-shadow:0 10px 24px -10px rgba(224,170,18,.8),inset 0 1px 0 rgba(255,255,255,.8)!important}
 </style>
-<style>
-/* christmas-offers-theme: red/green/gold festive, snow motion, clear text */
-.banner{border:2px solid rgba(212,160,23,.65)!important;box-shadow:0 26px 50px -22px rgba(120,10,20,.55),inset 0 1px 0 rgba(255,255,255,.5)!important}
-.bslide.b1{background:radial-gradient(420px 240px at 92% 0%,rgba(255,215,100,.45),transparent 55%),linear-gradient(125deg,#5b0a12 0%,#a31621 38%,#14532d 78%,#166534 100%)!important}
-.bslide.b2{background:linear-gradient(125deg,#14532d,#166534 55%,#a31621 130%)!important}
-.bslide.b3{background:linear-gradient(125deg,#7f1d1d,#b91c1c 45%,#14532d 115%)!important}
-.bslide::before{content:"";position:absolute;inset:-40px 0 0 0;pointer-events:none;z-index:0;background-image:radial-gradient(circle,rgba(255,255,255,.95) 1.6px,transparent 1.8px),radial-gradient(circle,rgba(255,255,255,.7) 1.1px,transparent 1.3px),radial-gradient(circle,rgba(255,225,150,.9) 1.3px,transparent 1.5px);background-size:90px 90px,60px 60px,130px 130px;background-position:0 0,25px 35px,60px 10px;animation:cmSnow 7s linear infinite;opacity:.85}
-@keyframes cmSnow{from{background-position:0 -90px,25px -25px,60px -120px}to{background-position:18px 90px,8px 95px,42px 140px}}
-.bslide .tag,.bslide h2,.bslide p,.bslide .cta{position:relative;z-index:2}
-.bslide .bimg{z-index:1;border-color:#f7dc6f!important}
-.bslide h2{color:#fff!important;text-shadow:0 2px 14px rgba(0,0,0,.45)!important}
-.bslide h2::after{background:linear-gradient(90deg,#d4a017,#f7dc6f,#d4a017)!important}
-.bslide .cta{background:linear-gradient(120deg,#b8860b,#e8c547 45%,#fff3b0 55%,#d4a017)!important;color:#3d2a00!important}
-.deals .kicker{color:#b91c1c!important}
-.catbtn,.cattile{border-top:3px solid rgba(185,28,28,.35)}
-nav.bottom button.on{color:#b91c1c!important}
-@media (prefers-reduced-motion:reduce){.bslide::before{animation:none!important}}
-</style>
-
-<style>
-/* christmas-bells-santa-real-max: maximum sides bells, garland lights, Santa fly, snow, clear text */
-.banner{position:relative}
-.cm-xmas{position:absolute;inset:0;overflow:hidden;pointer-events:none;z-index:4;border-radius:inherit}
-.cm-presents{display:inline-block;font-size:12.5px;font-weight:900;letter-spacing:.2em;text-transform:uppercase;color:#ffe98a;background:rgba(69,10,10,.62);border:1px solid rgba(247,220,111,.65);border-radius:999px;padding:4px 12px;text-shadow:0 2px 8px rgba(0,0,0,.55);margin:48px 0 5px;position:relative;z-index:6}
-.cm-garland{position:absolute;top:-6px;left:0;right:0;height:34px;filter:drop-shadow(0 4px 6px rgba(0,0,0,.35))}.cm-garland svg{width:100%;height:100%;display:block}.cm-lights circle{animation:cmTwinkle 1.2s ease-in-out infinite alternate}.cm-lights circle:nth-child(2n){animation-delay:.6s}@keyframes cmTwinkle{from{opacity:.45}to{opacity:1}}
-.cm-bell{position:absolute;top:2px;width:66px;height:78px;z-index:2;transform-origin:50% 0;filter:drop-shadow(0 6px 10px rgba(0,0,0,.35));animation:cmBellSwing 2.6s ease-in-out infinite;will-change:transform}
-.cm-bell svg{width:100%;height:100%;display:block}
-.cm-bell-l{left:2px}
-.cm-bell-r{right:2px;width:60px;height:71px;animation-delay:-1.3s;animation-duration:3s}
-.cm-bell-l2{left:58px;top:14px;width:38px;height:45px;animation-delay:-.7s;animation-duration:2.2s;opacity:.96}
-.cm-bell-r2{right:54px;top:14px;width:34px;height:40px;animation-delay:-1.9s;animation-duration:2.4s;opacity:.96}
-@keyframes cmBellSwing{0%,100%{transform:rotate(16deg)}25%{transform:rotate(4deg)}50%{transform:rotate(-16deg)}75%{transform:rotate(-4deg)}}
-.cm-santa{position:absolute;top:8px;left:0;width:248px;height:95px;z-index:3;filter:drop-shadow(0 8px 12px rgba(0,0,0,.35));animation:cmSantaFly 13s linear -4s infinite;will-change:transform,opacity}
-.cm-santa svg{width:100%;height:100%;display:block;overflow:visible}
-.cm-santa .cm-deer{transform-origin:165px 45px;animation:cmDeerBob 1.1s ease-in-out infinite}
-@keyframes cmSantaFly{0%{transform:translate(-170px,10px) rotate(-3deg);opacity:0}7%{opacity:1}45%{transform:translate(38vw,-4px) rotate(2deg);opacity:1}88%{opacity:1}100%{transform:translate(105vw,8px) rotate(-2deg);opacity:0}}
-@keyframes cmDeerBob{0%,100%{transform:translateY(0) rotate(0deg)}50%{transform:translateY(-3px) rotate(-1.5deg)}}
-@media(max-width:640px){.cm-garland{height:28px}.cm-bell{width:54px;height:64px;top:4px}.cm-bell-r{width:49px;height:58px}.cm-bell-l2{left:46px;top:18px;width:31px;height:37px}.cm-bell-r2{right:43px;top:18px;width:28px;height:33px}.cm-santa{width:204px;height:78px;top:2px}}
-@media (prefers-reduced-motion:reduce){.cm-bell,.cm-santa,.cm-santa .cm-deer,.cm-lights circle{animation:none!important}.cm-santa{display:none}}
-</style>
-<style>
-/* christmas-red-green-bg: whole website red-green festive background, white cards, clear text, gold medium */
-body{background:radial-gradient(700px 460px at 8% -60px,rgba(220,38,38,.55),transparent 62%),radial-gradient(760px 560px at 96% 220px,rgba(22,163,74,.5),transparent 62%),radial-gradient(820px 640px at 50% 108%,rgba(185,28,28,.45),transparent 62%),linear-gradient(160deg,#450a0a 0%,#7f1d1d 22%,#14532d 52%,#7f1d1d 78%,#052e16 100%)!important;color:#fff;background-attachment:fixed}
-header{background:linear-gradient(120deg,rgba(69,10,10,.94),rgba(127,29,29,.9) 38%,rgba(20,83,45,.92) 78%,rgba(22,101,52,.9))!important;border-bottom:2px solid rgba(247,220,111,.55)!important}
-.sechead .kicker,.kicker{color:#f7dc6f!important;text-shadow:0 1px 8px rgba(0,0,0,.5)}
-.sechead h2,.listhead h1,.listhead h2,.deals .sechead h2{filter:drop-shadow(0 2px 8px rgba(0,0,0,.55))}
-.sechead .sub,.listhead .sub,.sec .sub,.listhead .cnt,main>.muted{color:#fef3c7!important;text-shadow:0 1px 6px rgba(0,0,0,.45)}
-.catitem,.catitem>span,.catitem .catname,.catstrip .catname,.catgrid .catname,.catitem b{color:#fff!important;text-shadow:0 1px 8px rgba(0,0,0,.55)}
-.catcount,.catitem .catcount,.catitem small.catcount{color:#fde68a!important;text-shadow:0 1px 6px rgba(0,0,0,.5)}
-.card,.pcard,.panel,.infocard,.deals,.trust .tc,.qrbox,.sheet,.adminprod,.admincat,.adminorder,.listside,.catcard,.ordercard,.empty,.bill,.formcard{background:#ffffff!important;color:#12333a!important;border:1px solid rgba(247,220,111,.65)!important;box-shadow:0 20px 42px -22px rgba(0,0,0,.65)!important}
-.deals .kicker{color:#b91c1c!important;text-shadow:none}
-.deals .sechead .sub{color:#47635a!important;text-shadow:none}
-.pname,.pdname{color:#12333a!important}
-.pdname{background:linear-gradient(100deg,#7c5200,#b8860b 30%,#e8c547 48%,#f7dc6f 52%,#d4a017 62%,#8a5a00);background-size:200% auto;-webkit-background-clip:text;background-clip:text;-webkit-text-fill-color:transparent;filter:none}
-nav.bottom{background:rgba(255,255,255,.94)!important;border-top:2px solid rgba(185,28,28,.35)!important}
-footer{background:linear-gradient(165deg,#450a0a,#14532d)!important;border-top:2px solid rgba(247,220,111,.5)}
-.closedbanner{box-shadow:0 16px 34px -18px rgba(0,0,0,.7)}
-</style>
+<!-- festive-theme-removed: light glass clear, gold medium, motion, logo motion, normal banner -->
 </body>
 </html>
