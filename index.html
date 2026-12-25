@@ -2978,7 +2978,7 @@ function isOutOfStock(p){ const e = expiryInfo(p); return !p || p.outOfStock || 
 function addControl(p, v){
   const key = cartKeyFor(p, v ? v.label : null);
   const q = cart[key] || 0;
-  if (isOutOfStock(p)) return '<button class="addbtn" disabled style="opacity:.55">Out of Stock</button>';
+  if (isOutOfStock(p)) return '<button class="addbtn oosbtn" disabled aria-disabled="true">Out of Stock</button>';
   if (!q) return '<button class="addbtn" data-add="' + esc(key) + '">ADD</button>';
   return '<div class="stepper"><button data-dec="' + esc(key) + '" aria-label="Remove one">' + ic("minus") + "</button><b>" + q + '</b><button data-add="' + esc(key) + '" aria-label="Add one">' + ic("plus") + "</button></div>";
 }
@@ -3004,8 +3004,8 @@ function cardHTML(p){
     + '<button class="pname" data-open="' + p.id + '">' + esc(p.name) + "</button>"
     + sizeChipsHTML(p, v)
     + '<div class="stocknote">' + (()=>{ const e = expiryInfo(p);
-        if (e && e.expired) return '<span style="color:#b91c1c;font-weight:900">Expired</span>';
-        if (isOutOfStock(p)) return '<span style="color:#b91c1c;font-weight:900">Out of Stock</span>';
+        if (e && e.expired) return '<span class="oosbadge">Expired</span>';
+        if (isOutOfStock(p)) return '<span class="oosbadge">Out of Stock</span>';
         const bits = [];
         if (p.stock <= 5) bits.push("Only " + p.stock + " left");
         if (e) bits.push("Expiry: " + e.label);
@@ -3359,7 +3359,7 @@ function productHTML(p){
   h += '<div class="qtyrow"><span class="lab">Quantity</span><div class="bigstep">'
     + '<button data-pddec aria-label="Decrease">' + ic("minus") + "</button><b id=\"pdQtyVal\">" + pdQty + '</b><button data-pdinc aria-label="Increase">' + ic("plus") + "</button></div></div>";
   h += isOutOfStock(p)
-    ? '<div class="pdbar"><button class="add" disabled style="opacity:.55">Out of Stock</button></div>'
+    ? '<div class="pdbar"><button class="add oosbtn" disabled aria-disabled="true">Out of Stock</button></div>'
     : '<div class="pdbar"><button class="add" data-pdadd="' + p.id + '">' + ic("cart") + "Add to Cart</button>"
       + '<button class="buy" data-pdbuy="' + p.id + '">' + ic("rupee") + "Buy Now</button></div>";
   h += "</div></div>";
@@ -5539,6 +5539,16 @@ document.addEventListener('DOMContentLoaded',function(){scan(document);});})();
 })();
 </script>
 <style> /* category-blinkit-design: pale tile, image contain, name below center, clean white */ .catitem.catpremium{padding:0!important;background:none!important;border:0;cursor:pointer;-webkit-tap-highlight-color:transparent;text-align:center} .catitem.catpremium .catic{position:relative;display:flex;align-items:center;justify-content:center;width:100%!important;max-width:none!important;height:auto!important;aspect-ratio:1/1;margin:0!important;padding:10px!important;box-sizing:border-box;overflow:hidden;background:#e9f2fc!important;border:1px solid #e3edf8!important;border-radius:16px!important;box-shadow:none!important;transition:transform .35s cubic-bezier(.22,1,.36,1),background .35s ease!important} .catitem.catpremium .catfullimg{position:static;width:100%!important;height:100%!important;object-fit:contain!important;object-position:center;background:transparent;border-radius:10px!important;box-shadow:none!important;transform:none;transition:transform .5s cubic-bezier(.22,1,.36,1)} .catitem.catpremium .catic svg{width:42%;height:42%;color:#14532d} .catitem.catpremium .catic::after{content:none!important} .catitem.catpremium .catlabel{position:static;display:block;padding:8px 2px 0;text-align:center;pointer-events:none} .catitem.catpremium .catname2{display:block;color:#1c1c1c!important;font-size:12.5px;font-weight:600;line-height:1.25;letter-spacing:0;text-shadow:none;overflow-wrap:break-word} .catitem.catpremium .catcount2{display:block;margin-top:2px;padding:0;background:none;color:#0b7a75!important;font-size:10.5px;font-weight:700;line-height:1.3;box-shadow:none} .catitem.catpremium:hover .catic,.catitem.catpremium:focus-visible .catic{transform:translateY(-3px);background:#dfeefc!important;box-shadow:0 12px 22px -16px rgba(15,60,90,.45)!important} .catitem.catpremium:hover .catfullimg{transform:scale(1.06)} .catitem.catpremium:active .catic{transform:scale(.96)} .catstrip{gap:14px 12px!important;padding:8px 2px 16px!important} .catstrip .catitem.catpremium{width:92px;min-width:92px;flex:0 0 92px} .catgrid{gap:20px 12px!important} .catgrid .catitem.catpremium{width:auto;min-width:0} .sidecatimg{overflow:hidden!important;padding:4px!important;background:#e9f2fc!important} .sidecatimg img{width:100%!important;height:100%!important;object-fit:contain!important;border-radius:inherit} @media(min-width:1024px){.catstrip .catitem.catpremium,.catgrid .catitem.catpremium{width:auto;min-width:0;flex:none}.catitem.catpremium .catic{border-radius:18px!important;padding:12px!important}.catitem.catpremium .catname2{font-size:13.5px}} @media(max-width:380px){.catstrip .catitem.catpremium{width:84px;min-width:84px;flex-basis:84px}.catitem.catpremium .catname2{font-size:11.5px}} @media(prefers-reduced-motion:reduce){.catitem.catpremium .catic,.catitem.catpremium .catfullimg{transition:none!important}} </style>
+<style>/* out-of-stock-textbox: full one-line premium grey-red button/badge, card + product page */
+.addbtn.oosbtn,.pdbar button.oosbtn{white-space:nowrap!important;overflow:visible!important;text-overflow:clip!important;line-height:1!important;opacity:1!important;cursor:not-allowed!important;background:linear-gradient(135deg,#6b7280,#374151)!important;color:#fff!important;border:1.5px solid #991b1b!important;box-shadow:0 4px 14px rgba(55,65,81,.28),inset 0 1px 0 rgba(255,255,255,.35)!important;letter-spacing:.2px!important}
+.addbtn.oosbtn{min-width:112px!important;min-height:40px!important;padding:11px 13px!important;font-size:12.5px!important;font-weight:900!important;border-radius:11px!important}
+.prow:has(.oosbtn){flex-wrap:wrap!important;row-gap:6px!important}
+.prow:has(.oosbtn) .oosbtn{margin-left:auto!important}
+.pdbar button.oosbtn{min-height:54px!important;padding:16px 18px!important;font-size:16px!important;font-weight:900!important;border-radius:15px!important}
+.oosbadge{display:inline-flex!important;align-items:center!important;white-space:nowrap!important;background:linear-gradient(135deg,#fef2f2,#fee2e2)!important;color:#991b1b!important;border:1px solid #fca5a5!important;border-radius:999px!important;padding:4px 10px!important;font-size:11.5px!important;font-weight:900!important;line-height:1.2!important}
+@media(max-width:480px){.addbtn.oosbtn{min-width:104px!important;padding:10px 11px!important;font-size:11.5px!important}}
+</style>
+
 <script>
 /* admin-excel-export: Customers + Orders sheets (.xls) from live merged data */
 (function(){
