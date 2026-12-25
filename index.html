@@ -3026,7 +3026,7 @@ function catTileHTML(c){
   const catImg = c.img || (rep && rep.img);
   const inner = catImg ? '<img class="catfullimg" loading="lazy" decoding="async" src="' + catImg + '" alt="' + esc(c.name) + '">' : ic(CAT_ICON[c.id]||"basket");
   const label = '<span class="catlabel"><span class="catname2">' + esc(c.name) + '</span><small class="catcount2">' + (count===0 ? "Coming soon" : count + " items") + "</small></span>";
-  return '<button class="catitem catpremium" data-cat="' + c.id + '" aria-label="' + esc(c.name) + '"><span class="catic" style="background:linear-gradient(150deg,' + c.color + ',#ffffff)">' + inner + label + "</span></button>";
+  return '<button class="catitem catpremium" data-cat="' + c.id + '" aria-label="' + esc(c.name) + '"><span class="catic">' + inner + "</span>" + label + "</button>";
 }
 const BANNERS = [
  {cls:"b1 xmas", img:1108, tag:"🎄 MERRY CHRISTMAS OFFERS", h:"Up to 90% OFF", p:"Personal care, grocery, home & more — prices include all taxes.", cta:"Shop Christmas deals", act:"deals"},
@@ -5538,32 +5538,7 @@ document.addEventListener('DOMContentLoaded',function(){scan(document);});})();
   initAll();
 })();
 </script>
-<style>
-/* category-images-premium: full attractive image tiles, premium overlay, clear name/count */
-.catitem.catpremium{padding:0!important;background:none!important;border:0;cursor:pointer;-webkit-tap-highlight-color:transparent}
-.catitem.catpremium .catic{position:relative;display:block;width:100%!important;max-width:none!important;height:auto!important;aspect-ratio:4/5;margin:0!important;padding:0!important;overflow:hidden;border-radius:20px!important;border:1px solid rgba(255,255,255,.85)!important;box-shadow:0 18px 32px -18px rgba(3,34,42,.65),inset 0 1px 0 rgba(255,255,255,.9)!important;transition:transform .45s cubic-bezier(.22,1,.36,1),box-shadow .45s ease!important}
-.catitem.catpremium .catfullimg{position:absolute;inset:0;width:100%!important;height:100%!important;object-fit:cover!important;object-position:center;background:#fff;border-radius:0!important;box-shadow:none!important;transform:scale(1.02);transition:transform .7s cubic-bezier(.22,1,.36,1)}
-.catitem.catpremium .catic::after{content:"";position:absolute;inset:0;background:linear-gradient(180deg,rgba(3,34,42,0) 34%,rgba(3,34,42,.52) 62%,rgba(2,24,30,.93) 100%),linear-gradient(120deg,rgba(245,197,66,.16),transparent 45%);pointer-events:none}
-.catitem.catpremium .catlabel{position:absolute;left:0;right:0;bottom:0;z-index:2;display:block;padding:26px 8px 9px;text-align:center;pointer-events:none}
-.catitem.catpremium .catname2{display:block;color:#fff!important;font-size:12.5px;font-weight:800;line-height:1.18;letter-spacing:.1px;text-shadow:0 2px 10px rgba(0,0,0,.65);overflow-wrap:break-word}
-.catitem.catpremium .catcount2{display:inline-block;margin-top:4px;padding:2px 8px;border-radius:999px;background:linear-gradient(90deg,#b8860b,#e8c547,#f7dc6f);color:#3a2a00!important;font-size:10.5px;font-weight:800;line-height:1.3;box-shadow:0 4px 12px -4px rgba(0,0,0,.55)}
-.catitem.catpremium:hover .catic,.catitem.catpremium:focus-visible .catic{transform:translateY(-4px);box-shadow:0 24px 40px -18px rgba(3,34,42,.75),0 0 0 2px rgba(232,197,71,.55)!important}
-.catitem.catpremium:hover .catfullimg{transform:scale(1.1)}
-.catitem.catpremium:active .catic{transform:scale(.96)}
-.catstrip .catitem.catpremium{width:104px;min-width:104px;flex:0 0 104px}
-.catgrid{gap:14px 10px!important}
-.catgrid .catitem.catpremium{width:auto;min-width:0}
-.sidecatimg{overflow:hidden!important;padding:0!important}
-.sidecatimg img{width:100%!important;height:100%!important;object-fit:cover!important;border-radius:inherit}
-@media(min-width:1024px){
- .catstrip .catitem.catpremium,.catgrid .catitem.catpremium{width:auto;min-width:0;flex:none}
- .catitem.catpremium .catic{border-radius:22px!important}
- .catitem.catpremium .catname2{font-size:13.5px}
- .catitem.catpremium .catlabel{padding:34px 8px 11px}
-}
-@media(max-width:380px){.catstrip .catitem.catpremium{width:96px;min-width:96px;flex-basis:96px}.catitem.catpremium .catname2{font-size:11.5px}}
-@media(prefers-reduced-motion:reduce){.catitem.catpremium .catic,.catitem.catpremium .catfullimg{transition:none!important}}
-</style>
+<style> /* category-blinkit-design: pale tile, image contain, name below center, clean white */ .catitem.catpremium{padding:0!important;background:none!important;border:0;cursor:pointer;-webkit-tap-highlight-color:transparent;text-align:center} .catitem.catpremium .catic{position:relative;display:flex;align-items:center;justify-content:center;width:100%!important;max-width:none!important;height:auto!important;aspect-ratio:1/1;margin:0!important;padding:10px!important;box-sizing:border-box;overflow:hidden;background:#e9f2fc!important;border:1px solid #e3edf8!important;border-radius:16px!important;box-shadow:none!important;transition:transform .35s cubic-bezier(.22,1,.36,1),background .35s ease!important} .catitem.catpremium .catfullimg{position:static;width:100%!important;height:100%!important;object-fit:contain!important;object-position:center;background:transparent;border-radius:10px!important;box-shadow:none!important;transform:none;transition:transform .5s cubic-bezier(.22,1,.36,1)} .catitem.catpremium .catic svg{width:42%;height:42%;color:#14532d} .catitem.catpremium .catic::after{content:none!important} .catitem.catpremium .catlabel{position:static;display:block;padding:8px 2px 0;text-align:center;pointer-events:none} .catitem.catpremium .catname2{display:block;color:#1c1c1c!important;font-size:12.5px;font-weight:600;line-height:1.25;letter-spacing:0;text-shadow:none;overflow-wrap:break-word} .catitem.catpremium .catcount2{display:block;margin-top:2px;padding:0;background:none;color:#0b7a75!important;font-size:10.5px;font-weight:700;line-height:1.3;box-shadow:none} .catitem.catpremium:hover .catic,.catitem.catpremium:focus-visible .catic{transform:translateY(-3px);background:#dfeefc!important;box-shadow:0 12px 22px -16px rgba(15,60,90,.45)!important} .catitem.catpremium:hover .catfullimg{transform:scale(1.06)} .catitem.catpremium:active .catic{transform:scale(.96)} .catstrip{gap:14px 12px!important;padding:8px 2px 16px!important} .catstrip .catitem.catpremium{width:92px;min-width:92px;flex:0 0 92px} .catgrid{gap:20px 12px!important} .catgrid .catitem.catpremium{width:auto;min-width:0} .sidecatimg{overflow:hidden!important;padding:4px!important;background:#e9f2fc!important} .sidecatimg img{width:100%!important;height:100%!important;object-fit:contain!important;border-radius:inherit} @media(min-width:1024px){.catstrip .catitem.catpremium,.catgrid .catitem.catpremium{width:auto;min-width:0;flex:none}.catitem.catpremium .catic{border-radius:18px!important;padding:12px!important}.catitem.catpremium .catname2{font-size:13.5px}} @media(max-width:380px){.catstrip .catitem.catpremium{width:84px;min-width:84px;flex-basis:84px}.catitem.catpremium .catname2{font-size:11.5px}} @media(prefers-reduced-motion:reduce){.catitem.catpremium .catic,.catitem.catpremium .catfullimg{transition:none!important}} </style>
 <script>
 /* admin-excel-export: Customers + Orders sheets (.xls) from live merged data */
 (function(){
