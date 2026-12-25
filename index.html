@@ -2683,11 +2683,15 @@ function mergedCustomers(){
   }).sort((a,b)=>String(b.lastSeen||"").localeCompare(String(a.lastSeen||"")));
 }
 function syncOrderStatus(order){
+  order.statusUpdatedAt = new Date().toISOString();
   const orders = store.get("orders", []);
   const i = orders.findIndex(x=>x.code===order.code);
   if (i>=0) orders[i] = order; else orders.unshift(order);
   store.set("orders", orders);
-  try { window.CMART_DB.saveOrder(order); } catch(e){}
+  const ri = remoteOrders.findIndex(x=>x && x.code===order.code);
+  if (ri>=0) remoteOrders[ri] = {...remoteOrders[ri], ...order}; else remoteOrders.unshift(order);
+  let p; try { p = window.CMART_DB.saveOrder(order); } catch(e){ p = Promise.resolve(false); }
+  return Promise.resolve(p).then(ok=>{ if (!ok) toast("Status saved on this phone only — internet check madi, matte try madi"); return ok; });
 }
 function customerSession(){ const c = store.get("customer", null); return (c && c.loggedIn && /^[6-9]\d{9}$/.test(c.phone||"")) ? c : null; }
 function saveCustomer(c){
@@ -2880,7 +2884,7 @@ function openLogin(reason){
     });
   } else {
     body.innerHTML = (reason === "checkout"
-      ? '<h3>Login with phone number to continue</h3><p class="sub">Payment page opens after login. Enter your name and mobile number — no OTP, no password. After login you go straight to checkout.</p>'
+      ? '<h3>Login with phone number to continue</h3><p class="sub">Checkout opens after login. Enter your name and mobile number — no OTP, no password. After login you go straight to checkout.</p>'
       : '<h3>Login with mobile number</h3><p class="sub">Enter your name and mobile number for faster checkout and easy order tracking. No OTP, no password.</p>')
       + '<div class="loginerr" id="loginErr"></div>'
       + '<form id="loginForm"><div class="field"><label>Your name *</label><input name="name" maxlength="60" required value="' + esc(saved.name||"") + '" placeholder="Full name" autocomplete="name"></div>'
@@ -3030,7 +3034,7 @@ function catTileHTML(c){
   return '<button class="catitem catpremium" data-cat="' + c.id + '" aria-label="' + esc(c.name) + '"><span class="catic">' + inner + "</span>" + label + "</button>";
 }
 const BANNERS = [
- {cls:"b1 xmas", img:1108, tag:"🎄 MERRY CHRISTMAS OFFERS", h:"Up to 90% OFF", p:"Personal care, grocery, home & more — prices include all taxes.", cta:"Shop Christmas deals", act:"deals"},
+ {cls:"b1 xmas", img:1108, tag:"🎄 MERRY CHRISTMAS OFFERS", h:"Up to 89% OFF", p:"Personal care, grocery, home & more — prices include all taxes.", cta:"Shop Christmas deals", act:"deals"},
  {cls:"b2 xmas", img:1015, tag:"🎄 CHRISTMAS FREE DELIVERY", h:"Free delivery above ₹999", p:"Below ₹999, delivery fee is ₹99. Delivery 11 am–7 pm in Raichur city limits.", cta:"Shop Christmas grocery", act:"cat:1"},
  {cls:"b3 xmas", img:1011, tag:"🎁 CHRISTMAS GIFTS", h:"Soaps & skincare", p:"Dettol, Dermatouch, Cetaphil and more daily care essentials.", cta:"Shop now", act:"cat:6"}
 ];
@@ -3049,7 +3053,7 @@ function homeHTML(){
     + '</div>' + '<div class="dots" id="bdots">' + BANNERS.map((_,i)=>'<button data-dot="' + i + '" aria-label="Banner ' + (i+1) + '"></button>').join("") + "</div></div>";
   h += '<div class="sec"><div class="sechead"><div><span class="kicker">Browse</span><h2>Shop by category</h2></div></div><div class="catstrip">'
     + CATS.map(catTileHTML).join("") + "</div></div>";
-  h += '<section class="deals"><div class="sechead"><div><span class="kicker">Limited offers</span><h2>Deals of the day</h2><div class="sub">Up to ' + (deals.length?offPct(deals[0]):0) + '% off · Prices include all taxes</div></div>'
+  h += '<section class="deals"><div class="sechead"><div><span class="kicker">Limited offers</span><h2>Deals of the day</h2><div class="sub">Up to ' + Math.min(89,(deals.length?offPct(deals[0]):0)) + '% off · Prices include all taxes</div></div>'
     + '<button class="seeall" data-act="deals">See all ' + ic("right") + "</button></div>" + railHTML(deals) + seeAllHTML(deals,'data-act="deals"') + "</section>";
 
   h += '<div class="sec"><div class="sechead"><div><span class="kicker">Most loved</span><h2>Best sellers</h2><div class="sub">Customer favourites at C Mart</div></div>'
@@ -3387,7 +3391,7 @@ function billHTML(sub){
   h += '<div class="billrow"><span>Item total</span><b>' + inr(sub) + "</b></div>";
   if (mrpTotal > sub) h += '<div class="billrow"><span>Total savings on MRP</span><b class="free">− ' + inr(mrpTotal-sub) + "</b></div>";
   h += '<div class="billrow"><span>Delivery fee</span>' + (fee===0?'<b class="free">FREE</b>':"<b>"+inr(fee)+"</b>") + "</div>";
-  h += '<div class="billrow total"><span>To pay (UPI)</span><span>' + inr(sub+fee) + "</span></div>";
+  h += '<div class="billrow total"><span>To pay</span><span>' + inr(sub+fee) + "</span></div>";
   return h;
 }
 function cartHTML(){
@@ -3832,7 +3836,7 @@ function ordersHTML(found){
       + '<button class="reorderbtn" data-reorder="' + found.code + '" style="margin-top:10px">↻ Reorder these items</button></div>';
   }
   const sess = customerSession();
-  const mine = store.get("orders", []).filter(o=>!sess || o.phone===sess.phone);
+  const mine = mergedOrders().filter(o=>!sess || o.phone===sess.phone);
   if (mine.length){
     h += '<div class="sec"><div class="sechead"><h2>' + (sess ? "My orders" : "Orders on this phone") + '</h2></div>'
       + mine.map(o=>'<div class="panel" style="margin:0 0 10px"><b>' + o.code + "</b> · " + inr(o.total)
@@ -4313,7 +4317,7 @@ function footerHTML(){
     + "</div><div class=\"fcol\"><h4>Shop details</h4><ul>"
     + "<li>" + ic("clock") + "<span>Open " + hoursLabel() + "</span></li>"
     + "<li>" + ic("truck") + "<span>Delivery " + esc(S.deliveryText) + " · Raichur city limits · FREE on " + inr(S.freeAbove) + "+, " + inr(S.deliveryFee) + " fee below</span></li>"
-    + "<li>" + ic("wallet") + "<span>Prepaid UPI only — no Cash on Delivery</span></li>"
+    + "<li>" + ic("wallet") + "<span>Order on WhatsApp — payment confirm on WhatsApp. No Cash on Delivery</span></li>"
     + "<li>" + ic("phone") + '<span>Call / WhatsApp: <a href="tel:+91' + S.phone + '">' + S.phone + "</a></span></li>"
     + "<li>" + ic("pin") + "<span>C Mart, Raichur, Karnataka</span></li>"
     + "</ul></div><div class=\"fcol\"><h4>Good to know</h4><ul>"
@@ -4453,7 +4457,7 @@ function render(){ setTimeout(()=>{try{startPayTimer()}catch(e){}},60);
     } else { markPaid(); notifyShop(view.order); }
   }));
   }
-  else if (view.name==="orders"){ main.innerHTML = ordersHTML(view.found); bindOrders(); }
+  else if (view.name==="orders"){ main.innerHTML = ordersHTML(view.found); bindOrders(); startOrdersLiveRefresh(); }
   else if (view.name==="cats"){ main.innerHTML = catsHTML(); }
   else if (view.name==="admin"){ main.innerHTML = adminHTML(); bindAdmin(); }
   $("#footer").innerHTML = footerHTML();
@@ -4600,14 +4604,26 @@ function bindCheckout(){
     openWhatsAppForOrder(order);
   });
 }
+let ordersLiveTimer = null;
+function startOrdersLiveRefresh(){
+  loadRemoteOrders().then(()=>{ if (view.name==="orders"){ const m=$("#main"); if(m && !document.querySelector("#trackForm input:focus")){ m.innerHTML = ordersHTML(view.found ? (mergedOrders().find(o=>o.code===view.found.code) || view.found) : view.found); bindOrders(); } } });
+  if (ordersLiveTimer) return;
+  ordersLiveTimer = setInterval(()=>{
+    if (view.name!=="orders"){ clearInterval(ordersLiveTimer); ordersLiveTimer=null; return; }
+    if (document.querySelector("#trackForm input:focus")) return;
+    loadRemoteOrders().then(()=>{ if (view.name==="orders"){ const m=$("#main"); if(m){ m.innerHTML = ordersHTML(view.found ? (mergedOrders().find(o=>o.code===view.found.code) || view.found) : view.found); bindOrders(); } } });
+  }, 15000);
+}
 function bindOrders(){
   const form = $("#trackForm");
   if (form) form.addEventListener("submit", e=>{
     e.preventDefault();
     const fd = new FormData(form);
     const phone = (fd.get("phone")||"").trim(), code = (fd.get("code")||"").trim().toUpperCase();
-    const found = store.get("orders", []).find(o=>o.phone===phone && o.code===code) || null;
-    go({name:"orders", found}, true);
+    loadRemoteOrders().then(()=>{
+      const found = mergedOrders().find(o=>o.phone===phone && o.code===code) || null;
+      go({name:"orders", found}, true);
+    });
   });
 }
 function adminSave(d, msg){
@@ -4820,7 +4836,8 @@ function bindAdmin(){
     const order = mergedOrders().find(o=>o.code===sel.dataset.status);
     if (!order) return;
     order.status = +sel.value;
-    syncOrderStatus(order); toast("Order status updated");
+    sel.disabled = true; toast("Updating status live…");
+    syncOrderStatus(order).then(ok=>{ sel.disabled = false; if (ok) toast("Order status updated live ✓ customer ge torsutte"); });
   }));
   /* UPI payments dashboard */
   const paySearch = $("#paySearch");
@@ -4976,8 +4993,10 @@ document.addEventListener("click", e=>{
     saveCart(); toast("Order added to cart again"); go({name:"cart"}); return;
   }
   if (d.track){ const [code, phone] = d.track.split("|");
-    const found = store.get("orders", []).find(o=>o.code===code && o.phone===phone) || null;
-    go({name:"orders", found}); return; }
+    loadRemoteOrders().then(()=>{
+      const found = mergedOrders().find(o=>o.code===code && o.phone===phone) || null;
+      go({name:"orders", found});
+    }); return; }
   const act = d.act || d.nav;
   if (!act) return;
   if (act==="home"){ try{ if (isAdminRoute()){ history.pushState(null,"","/"); document.documentElement.classList.remove("admin-route"); document.title="C Mart Raichur \u2014 Online Shopping, Grocery & Daily Needs Home Delivery | cmartonline.in"; } }catch(e){} go({name:"home"}); }
@@ -5611,5 +5630,18 @@ document.addEventListener('DOMContentLoaded',function(){scan(document);});})();
   });
 })();
 </script>
+<style>/* tester-audit-fix: scroll, price cut, banner clip, toast cover, subtitle clip */
+html{scroll-behavior:auto!important}
+body{overscroll-behavior-y:none}
+.rail,.catstrip,.chips,.filterrow,.listside{scroll-behavior:auto!important}
+.cprice .price{white-space:normal!important;overflow-wrap:break-word}
+.fromprice{display:block!important;margin-bottom:1px}
+.prow{flex-wrap:wrap!important;row-gap:6px!important}
+@media(max-width:480px){.cprice .price{font-size:15.5px!important}.bslide .bimg{width:76px!important;height:76px!important;right:10px!important}.bslide{padding-right:96px!important}}
+.sechead .sub,.sechead p{line-height:1.45!important;overflow:visible!important}
+.toast{bottom:96px!important;pointer-events:none!important}
+img{max-width:100%}
+</style>
+<script>/* tester-audit-fix marker: order-status-live */</script>
 </body>
 </html>
