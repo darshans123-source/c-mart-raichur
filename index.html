@@ -4999,5 +4999,31 @@ header .where,header .lab{color:#fff!important}
 #cmSplash .cm-bar i{animation-duration:1.9s!important}
 @media (prefers-reduced-motion:reduce){#main.cm-enter,.bslide .tag,.bslide h2,.bslide p,.bslide .cta,.bslide .bimg{animation:none!important}}
 </style>
+<style>
+/* logo-big: bigger C Mart logo header + splash, no truncation */
+.topstick .logopill{width:auto!important;padding:5px 12px!important;border-radius:14px}
+.topstick .logopill img{height:40px!important;width:auto!important;max-width:none}
+#cmSplash .cm-card{max-width:min(90vw,420px);padding:40px 44px 32px}
+#cmSplash .cm-logo{padding:18px 28px;border-radius:22px}
+#cmSplash .cm-logo img{height:92px!important;width:auto!important}
+@media(min-width:1024px){.topstick .logopill{padding:7px 16px!important}.topstick .logopill img{height:54px!important}}
+@media(max-width:640px){
+ .hrow{gap:5px!important}
+ .topstick .logopill{padding:4px 8px!important;border-radius:12px}
+ .topstick .logopill img{height:30px!important}
+ .loginbtn{padding:8px 8px!important;font-size:12.5px!important;max-width:96px}
+ .topstick .hbtn,.hbtn{width:37px!important;height:37px!important}
+ .deliv .where{font-size:11px!important;white-space:nowrap!important;overflow:visible!important;letter-spacing:-.35px}
+ #cmSplash .cm-logo img{height:84px!important}
+ #cmSplash .cm-card{padding:34px 30px 28px}
+}
+@media(max-width:380px){
+ .topstick .logopill{padding:4px 6px!important}
+ .topstick .logopill img{height:29px!important}
+ .loginbtn{padding:7px 7px!important;font-size:12px!important;max-width:88px}
+ .topstick .hbtn,.hbtn{width:35px!important;height:35px!important}
+ .deliv .where{font-size:10.5px!important}
+}
+</style>
 </body>
 </html>
