@@ -4939,5 +4939,50 @@ document.addEventListener('click',function(e){
 @media (prefers-reduced-motion:reduce){.sechead h2,.listhead h1,.listhead h2,.pdname{animation:none}}
 </style>
 
+<style>
+/* contrast-all-fix: every text visible, gold shine slightly darker richer */
+.sechead h2,.listhead h1,.listhead h2,.pdname,.deals .sechead h2{background:linear-gradient(100deg,#4d3200 0%,#7a4d00 26%,#a87400 44%,#c99700 52%,#9a6a00 64%,#4d3200 100%);background-size:200% auto;-webkit-background-clip:text;background-clip:text;-webkit-text-fill-color:transparent;color:#4d3200;filter:drop-shadow(0 1px 0 rgba(255,255,255,.65))}
+.kicker,.sechead .kicker,.deals .kicker{color:#7c4a03!important;font-weight:900;text-shadow:none}
+.listhead .cnt,.cnt,.sechead .sub,.listhead .sub,.sec .sub,main .muted,.muted,.note,.gpsnote,.tmrnote,.stocknote,.sheet p,.panel p,.empty p{color:#33544c!important;text-shadow:none!important}
+.listhead .cnt{font-weight:800}
+.catcount,.catitem .catcount,.catitem small.catcount{color:#065f46!important;font-weight:850}
+.card s,.cprice s,.pdprice s,.sugprice s,.mrp{color:#52665e!important}
+.searchbar .suggest .sugsub,.sugsub{color:#43584f!important}
+.searchbar .suggest .sughead{color:#43584f!important;font-weight:800}
+input,select,textarea{color:#12333a!important}
+input::placeholder,textarea::placeholder{color:#5f7165!important;opacity:1}
+.addbtn,.stepper,.sidecat.on,.fchip.on,.chip.on,.bigbtn:not(.ghost):not(.gold):not(.wa),.pinrow button,.copybtn{background:linear-gradient(135deg,#0b6b66,#065f46)!important;color:#fff!important;border-color:#065f46!important}
+.gpsbtn{background:#0369a1!important;color:#fff!important}
+nav.bottom button{color:#40544d!important}
+nav.bottom button.on{color:#065f46!important}
+.seeall,a{color:#065f46}
+.save,.free,.pdprice .off{color:#065f46!important}
+footer .credit,footer p,footer li,footer a{color:#eef7ea!important}
+footer h4{color:#ffd34d!important}
+.adminmain,.adminmain p,.adminmain label,.adminmain td,.adminprod,.admincat,.adminorder{color:#17363c!important}
+.admintabs .chip{color:#17363c}
+.admintabs .chip.on{color:#fff!important}
+table th{color:#33544c!important}
+.field label,.checkoutform label{color:#17363c!important}
+.billrow{color:#26473f!important}
+.billrow.total{color:#0b3b36!important}
+.empty svg{color:#7d968a}
+.trust .tc p{color:#47635a!important}
+.bslide h2{color:#fff!important;-webkit-text-fill-color:#fff;filter:none}
+.closedbanner,.closedbanner *{color:#fff!important}
+header .where,header .lab{color:#fff!important}
+@media (prefers-reduced-motion:reduce){.sechead h2,.listhead h2,.pdname{animation:none}}
+</style>
+<style>
+/* splash-single-fix: one premium splash, no animation restart */
+#cmSplash .cm-card{animation:cmSplashIn .55s cubic-bezier(.2,.9,.3,1.2) both!important;border:1px solid rgba(245,197,66,.45);box-shadow:0 24px 60px -18px rgba(0,0,0,.55),0 0 0 1px rgba(255,255,255,.12) inset,0 0 44px -12px rgba(245,197,66,.45)}
+#cmSplash .cm-logo{animation:none!important}
+#cmSplash .cm-tag{animation:none!important;color:#ffffff}
+#cmSplash .cm-sub{color:rgba(230,255,248,.9)}
+</style>
+<script>
+/* splash-single-fix JS: dedupe + show once per load */
+(function(){try{var els=document.querySelectorAll('#cmSplash');for(var i=1;i<els.length;i++)els[i].remove();if(window.__cmSplashShown&&els[0])els[0].remove();window.__cmSplashShown=true;}catch(e){}})();
+</script>
 </body>
 </html>
