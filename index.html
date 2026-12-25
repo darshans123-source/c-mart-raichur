@@ -2581,6 +2581,7 @@ function cardHTML(p){
   const off = offPct(p), wished = wish.includes(p.id);
   return '<article class="card">'
     + '<div class="cbox">'
+    + (off>0 ? '<span class="offbadge">' + off + '% OFF</span>' : "")
     + '<button class="heart' + (wished?" on":"") + '" data-wish="' + p.id + '" aria-label="Wishlist">' + ic("heart") + "</button>"
     + '<button class="pimg" data-open="' + p.id + '" aria-label="' + esc(p.name) + '">' + imgHTML(p) + "</button>"
     + '<div class="cunit">' + addControl(p) + "</div>"
@@ -4595,6 +4596,8 @@ nav.bottom{background:rgba(255,255,255,.8)!important;backdrop-filter:blur(20px) 
 footer{background:linear-gradient(165deg,rgba(3,34,42,.94),rgba(6,59,66,.92))!important;backdrop-filter:blur(16px);-webkit-backdrop-filter:blur(16px);border-top:1px solid rgba(245,197,66,.5)}
 input,select,textarea{background:rgba(255,255,255,.92)!important}
 @supports not ((backdrop-filter:blur(1px)) or (-webkit-backdrop-filter:blur(1px))){.panel,.card,nav.bottom{background:rgba(255,255,255,.97)!important}}
+.offbadge{position:absolute;top:6px;right:6px;left:auto;border-radius:999px;z-index:3;background:linear-gradient(135deg,#2563eb,#7c3aed);color:#fff;font-size:10px;font-weight:900;letter-spacing:0;padding:3px 7px;white-space:nowrap;line-height:1.2;border-radius:999px;box-shadow:0 4px 12px rgba(37,99,235,.35);pointer-events:none}
+.cbox .heart{left:6px;right:auto;top:34px;width:28px;height:28px}.cbox .heart svg{width:15px;height:15px}
 </style>
 </body>
 </html>
