@@ -4955,5 +4955,16 @@ header .where,header .lab{color:#fff!important}
  .deliv .where{font-size:10.5px!important}
 }
 </style>
+<style>
+/* gold-seeall-premium: gold shine See all / See all products with motion */
+.seeall,.seeallpill{position:relative;overflow:hidden;background:linear-gradient(120deg,#8a5a00,#c99700 35%,#f5d76e 50%,#c99700 65%,#8a5a00)!important;background-size:220% 100%!important;border:1px solid #a87400!important;color:#2e1f00!important;font-weight:900!important;box-shadow:0 10px 24px -12px rgba(168,116,0,.75),inset 0 1px 0 rgba(255,255,255,.65)!important;animation:cmGoldSeeAll 4.5s ease-in-out infinite;transition:transform .45s cubic-bezier(.2,.9,.3,1.2),box-shadow .45s ease!important}
+.seeall::after,.seeallpill::after{content:"";position:absolute;inset:0;background:linear-gradient(105deg,transparent 35%,rgba(255,255,255,.55) 50%,transparent 65%);transform:translateX(-130%);animation:cmShine 3.2s ease-in-out infinite;pointer-events:none}
+.seeall svg,.seeallpill svg{transition:transform .45s cubic-bezier(.2,.9,.3,1.2)}
+.seeall:hover,.seeallpill:hover{transform:translateY(-2px) scale(1.03);box-shadow:0 16px 30px -12px rgba(168,116,0,.85),inset 0 1px 0 rgba(255,255,255,.7)!important}
+.seeall:hover svg,.seeallpill:hover svg{transform:translateX(4px)}
+.seeall:active,.seeallpill:active{transform:scale(.95)}
+@keyframes cmGoldSeeAll{0%,100%{background-position:0% 50%}50%{background-position:100% 50%}}
+@media (prefers-reduced-motion:reduce){.seeall,.seeallpill,.seeall::after,.seeallpill::after{animation:none!important;transition:none!important}}
+</style>
 </body>
 </html>
