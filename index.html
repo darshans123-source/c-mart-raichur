@@ -2083,16 +2083,6 @@ th{font-weight:800;color:#063b42;background:#ecfdf5}
  </div>
 </div>
 <noscript><style>#cmSplash{display:none!important}
-.seo{background:linear-gradient(135deg,#04282e,#065f5b 55%,#0b7a75);color:#eafffb;border-radius:20px;padding:22px 18px;margin:18px 0;box-shadow:0 14px 34px rgba(4,40,46,.28)}
-.seo h2{font-size:21px;line-height:1.3;margin:0 0 10px;color:#fff}
-.seo h3{font-size:16px;margin:16px 0 6px;color:#f6d67c}
-.seo p{font-size:14px;line-height:1.65;margin:0 0 10px;color:#d9fff8}
-.seo .seochips{display:flex;flex-wrap:wrap;gap:8px;margin:12px 0 4px}
-.seo .seochips button{background:rgba(255,255,255,.14);color:#fff;border:1px solid rgba(255,255,255,.35);border-radius:999px;padding:8px 13px;font-size:13px;font-weight:600;cursor:pointer}
-.seo .seochips button:active{transform:scale(.97)}
-.seo details{background:rgba(255,255,255,.09);border:1px solid rgba(255,255,255,.18);border-radius:12px;padding:10px 13px;margin:8px 0}
-.seo summary{font-weight:700;font-size:14px;cursor:pointer;color:#fff}
-.seo details p{margin:8px 0 2px}
 /* no floating view-cart bar (Darshan 2026-12-24) */
 .cartbar{display:none!important}
 main{padding-bottom:calc(96px + env(safe-area-inset-bottom))}
@@ -2645,21 +2635,6 @@ function homeHTML(){
       + railHTML(items.slice(0,10)) + seeAllHTML(items,'data-cat="' + c.id + '"') + "</div>";
   });
 
-  h += '<section class="seo" aria-label="About C Mart Raichur online shopping">'
-    + '<h2>C Mart Raichur — Online Shopping &amp; Home Delivery in Raichur</h2>'
-    + '<p>C Mart (cmartonline.in) is your Raichur mart and general store, now online. Order grocery and daily needs, personal care, baby care, perfumes, fashion, toys, electronics and smart gadgets from home — we deliver across <b>Raichur city limits, 11 am–7 pm</b>, with <b>free delivery on orders ₹999 and above</b> (₹99 fee below ₹999, minimum order ₹99).</p>'
-    + '<p>Looking for a grocery shop, supermarket, kirana store or departmental store near you in Raichur? Shop shampoo, soap, face wash, sunscreen, diapers, baby products, perfume, watches, shoes, sunglasses, chargers, earbuds, kitchen items and home appliances online at shop prices, pay safely by UPI (Google Pay, PhonePe, Paytm) and get it delivered to your door. Open all days <b>10 am–9:30 pm</b> · Call / WhatsApp <a href="tel:+917676523515" style="color:#f6d67c;font-weight:700">7676523515</a>.</p>'
-    + '<h3>Shop all categories at C Mart Raichur</h3><div class="seochips">'
-    + CATS.map(c=>'<button data-cat="' + c.id + '">' + esc(c.name) + ' in Raichur</button>').join("")
-    + '</div>'
-    + '<h3>ರಾಯಚೂರು ಆನ್‌ಲೈನ್ ಶಾಪಿಂಗ್ — C Mart</h3>'
-    + '<p>ರಾಯಚೂರು ಅಂಗಡಿ C Mart ಈಗ ಆನ್‌ಲೈನ್‌ನಲ್ಲಿ — ಕಿರಾಣಿ, ದಿನಸಿ, ಪರ್ಸನಲ್ ಕೇರ್, ಬೇಬಿ ಕೇರ್ ಮನೆಗೆ ಡೆಲಿವರಿ, ರಾಯಚೂರು ನಗರ ವ್ಯಾಪ್ತಿಯಲ್ಲಿ ಬೆಳಿಗ್ಗೆ 11 ರಿಂದ ಸಂಜೆ 7 ರವರೆಗೆ. ₹999 ಮೇಲಿನ ಆರ್ಡರ್‌ಗೆ ಉಚಿತ ಡೆಲಿವರಿ.</p>'
-    + '<h3>Common questions</h3>'
-    + '<details><summary>Does C Mart deliver in Raichur?</summary><p>Yes, home delivery across Raichur city limits, 11 am–7 pm. Free delivery on ₹999+, ₹99 fee below ₹999.</p></details>'
-    + '<details><summary>What are C Mart shop timings?</summary><p>Open all days 10 am–9:30 pm. Delivery 11 am–7 pm.</p></details>'
-    + '<details><summary>How do I pay?</summary><p>Prepaid UPI only — Google Pay, PhonePe, Paytm or QR scan. No Cash on Delivery.</p></details>'
-    + '<details><summary>What is the minimum order?</summary><p>Minimum order ₹99 at C Mart Raichur.</p></details>'
-    + '</section>';
   h += '<div class="trust">'
     + '<div class="tc">' + ic("truck") + "<b>Delivery in Raichur</b><span>" + esc(S.deliveryText) + ", city limits. FREE on " + inr(S.freeAbove) + "+</span></div>"
     + '<div class="tc">' + ic("shield") + "<b>Safe UPI payment</b><span>Scan the shop QR and pay the total</span></div>"
