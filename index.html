@@ -2690,8 +2690,8 @@ function catTileHTML(c){
 }
 const BANNERS = [
  {cls:"b1 xmas", img:1108, tag:"🎄 MERRY CHRISTMAS OFFERS", h:"Up to 90% OFF", p:"Personal care, grocery, home & more — prices include all taxes.", cta:"Shop Christmas deals", act:"deals"},
- {cls:"b2", img:1015, tag:"FREE DELIVERY", h:"FREE delivery ₹999+", p:"Below ₹999, delivery fee is ₹99. Delivery 11 am–7 pm in Raichur city limits.", cta:"Shop grocery", act:"cat:1"},
- {cls:"b3", img:1011, tag:"🎁 CHRISTMAS GIFTS", h:"Soaps & skincare", p:"Dettol, Dermatouch, Cetaphil and more daily care essentials.", cta:"Shop now", act:"cat:6"}
+ {cls:"b2 xmas", img:1015, tag:"🎄 CHRISTMAS FREE DELIVERY", h:"FREE delivery ₹999+", p:"Below ₹999, delivery fee is ₹99. Delivery 11 am–7 pm in Raichur city limits.", cta:"Shop Christmas grocery", act:"cat:1"},
+ {cls:"b3 xmas", img:1011, tag:"🎁 CHRISTMAS GIFTS", h:"Soaps & skincare", p:"Dettol, Dermatouch, Cetaphil and more daily care essentials.", cta:"Shop now", act:"cat:6"}
 ];
 
 
@@ -2704,7 +2704,7 @@ function homeHTML(){
     ? "<div><b>Shop closed now — order accepted, delivery tomorrow (" + st.tomorrow + ").</b> Pay now, delivery tomorrow " + esc(S.deliveryText) + ". Shop opens " + st.opensLabel + ".</div></div>"
     : "<div><b>Shop opens " + st.opensLabel + " — order accepted, delivery today (" + st.today + ").</b> Pay now, delivery today " + esc(S.deliveryText) + ".</div></div>");
   h += '<div class="banner" id="banner"><div class="btrack" id="btrack">'
-    + BANNERS.map(b=>{const bp=PRODUCTS.find(p=>p.id===b.img);const bh=b.cls==="b2"?"FREE delivery "+inr(S.freeAbove)+"+":b.h;const bpTxt=b.cls==="b2"?"Below "+inr(S.freeAbove)+", delivery fee is "+inr(S.deliveryFee)+". Delivery "+S.deliveryText+" in Raichur city limits.":b.p;return '<button class="bslide ' + b.cls + '" data-banner="' + b.act + '"><span class="deco"></span><span class="deco2"></span>' + (b.cls.indexOf("xmas")>-1 ? '<span class="xmasfx" aria-hidden="true"><span class="xgarland"></span><span class="xbell xb1">🔔</span><span class="xbell xb2">🔔</span><span class="xbell xb3">🔔</span><span class="xbell xb4">🔔</span><span class="xsanta">🎅🛷🦌</span><span class="xsnow"></span></span><span class="xpresents">✦ C Mart presents ✦</span>' : "") + (bp&&bp.img?'<img class="bimg" src="'+bp.img+'" alt="C Mart Raichur online shopping offer — grocery and daily needs home delivery" loading="lazy" decoding="async">':"") + '<span class="tag">' + b.tag + "</span><h2>" + bh + "</h2><p>" + bpTxt + '</p><span class="cta">' + b.cta + " " + ic("right") + "</span></button>";}).join("")
+    + BANNERS.map(b=>{const bp=PRODUCTS.find(p=>p.id===b.img);const bh=b.cls.indexOf("b2")>-1?"FREE delivery "+inr(S.freeAbove)+"+":b.h;const bpTxt=b.cls.indexOf("b2")>-1?"Below "+inr(S.freeAbove)+", delivery fee is "+inr(S.deliveryFee)+". Delivery "+S.deliveryText+" in Raichur city limits.":b.p;return '<button class="bslide ' + b.cls + '" data-banner="' + b.act + '"><span class="deco"></span><span class="deco2"></span>' + (b.cls.indexOf("xmas")>-1 ? '<span class="xmasfx" aria-hidden="true"><span class="xgarland"></span><span class="xbell xb1">🔔</span><span class="xbell xb2">🔔</span><span class="xbell xb3">🔔</span><span class="xbell xb4">🔔</span><span class="xsanta">🦌🛷🎅🎁✨</span><span class="xsnow"></span></span><span class="xpresents">✦ C Mart presents ✦</span>' : "") + (bp&&bp.img?'<img class="bimg" src="'+bp.img+'" alt="C Mart Raichur online shopping offer — grocery and daily needs home delivery" loading="lazy" decoding="async">':"") + '<span class="tag">' + b.tag + "</span><h2>" + bh + "</h2><p>" + bpTxt + '</p><span class="cta">' + b.cta + " " + ic("right") + "</span></button>";}).join("")
     + '</div>' + '<div class="dots" id="bdots">' + BANNERS.map((_,i)=>'<button data-dot="' + i + '" aria-label="Banner ' + (i+1) + '"></button>').join("") + "</div></div>";
   h += '<div class="sec"><div class="sechead"><div><span class="kicker">Browse</span><h2>Shop by category</h2></div></div><div class="catstrip">'
     + CATS.map(catTileHTML).join("") + "</div></div>";
@@ -5005,5 +5005,18 @@ header .where,header .lab{color:#fff!important}
 @media (prefers-reduced-motion:reduce){.xbell,.xsanta,.xsnow,.xgarland{animation:none!important}}
 </style>
 <!-- christmas-banner-only: background normal -->
+<style>
+/* christmas-all-slides: all 3 banner slides Christmas, Santa good, website bg normal light */
+.bslide.xmas .xsanta{top:22px;font-size:38px;letter-spacing:-4px;filter:drop-shadow(0 6px 10px rgba(0,0,0,.55)) drop-shadow(0 0 12px rgba(247,220,111,.65))}
+.btrack .bslide:nth-child(1) .xsanta{animation-delay:-3s}
+.btrack .bslide:nth-child(2) .xsanta{animation-delay:-7s}
+.btrack .bslide:nth-child(3) .xsanta{animation-delay:-10.5s}
+.bslide.xmas .xbell{font-size:38px}
+.bslide.xmas .xb2,.bslide.xmas .xb3{font-size:27px}
+.bslide.b2.xmas{background:radial-gradient(520px 300px at 12% 8%,rgba(255,215,0,.32),transparent 60%),linear-gradient(128deg,#14532d,#166534 42%,#991b1b 82%,#b91c1c)!important}
+.bslide.b3.xmas{background:radial-gradient(520px 300px at 88% 90%,rgba(255,215,0,.30),transparent 60%),linear-gradient(128deg,#991b1b,#7f1d1d 40%,#14532d 80%,#15803d)!important}
+@media (prefers-reduced-motion:reduce){.bslide.xmas .xsanta,.bslide.xmas .xbell{animation:none!important}}
+</style>
+<!-- christmas-all-slides -->
 </body>
 </html>
