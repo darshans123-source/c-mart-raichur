@@ -2192,18 +2192,114 @@ let CATS = [], ALL_CATS = [], PRODUCTS = [], ALL_PRODUCTS = [], S = {}, byId = {
 const emptyAdminData = () => ({prodEdits:{}, prodAdded:[], prodDeleted:[], catEdits:{}, catAdded:[], settings:{}});
 function adminData(){ const d = store.get("adminData", emptyAdminData()); return {...emptyAdminData(), ...(d||{})}; }
 function saveAdminData(d){ const ok = store.set("adminData", d); if (ok) rebuildCatalog(); return ok; } /* products in GitHub code; Admin edits device-local + Export/Import, no database */
+
+/* size-variants: product.variants = [{label:"100ml",price,mrp},...]; seeded only where pack unit is a clear standard ml/g size, price proportional rounded to ₹5 — Admin can edit/remove per product */
+function normVariants(list){
+  if (!Array.isArray(list)) return null;
+  const out = [], seen = new Set();
+  list.forEach(v=>{
+    const label = String((v&&v.label)||"").trim().slice(0,24);
+    const price = Math.round(+((v&&v.price)||0));
+    let mrp = Math.round(+((v&&v.mrp)||0)); if (!mrp || mrp<price) mrp = price;
+    if (!label || price<1 || seen.has(label.toLowerCase())) return;
+    seen.add(label.toLowerCase()); out.push({label, price, mrp});
+  });
+  return out.length>1 ? out.slice(0,8) : null;
+}
+function seedVariants(prod){
+  if (Array.isArray(prod.variants)) return normVariants(prod.variants); /* explicit Admin list (empty = no sizes) */
+  if (![6,9,1,21,30].includes(prod.cat)) return null;
+  if (/bottle|tumbler|steamer|wipes/i.test(prod.name||"")) return null;
+  const m = String(prod.variant||"").trim().toLowerCase().match(/^(\d+(?:\.\d+)?)\s*(ml|l|ltr|gm|g|kg)$/);
+  if (!m) return null;
+  let base = parseFloat(m[1]); const unit = m[2];
+  const isMl = (unit==="ml"||unit==="l"||unit==="ltr");
+  if (unit==="l"||unit==="ltr"||unit==="kg") base *= 1000;
+  const ladder = isMl ? [50,100,150,200,250,300,400,500,650,750,1000] : [50,100,150,200,250,300,400,500,1000];
+  const idx = ladder.indexOf(base);
+  if (idx<0) return null;
+  const labelOf = n => isMl ? (n>=1000 ? (n/1000)+"L" : n+"ml") : (n>=1000 ? (n/1000)+"kg" : n+"g");
+  const round5 = n => Math.max(5, Math.round(n/5)*5);
+  const sizes = [ladder[idx-1], base, ladder[idx+1]].filter(n=>n);
+  if (sizes.length<2) return null;
+  return sizes.map(n=> n===base
+    ? {label:labelOf(n), price:prod.price, mrp:Math.max(prod.mrp||prod.price, prod.price)}
+    : {label:labelOf(n), price:round5(prod.price*n/base), mrp:Math.max(round5((prod.mrp||prod.price)*n/base), round5(prod.price*n/base))});
+}
+function attachVariants(prod){
+  const vs = seedVariants(prod);
+  if (vs){
+    prod.variants = vs;
+    const def = vs.find(v=>v.price===prod.price) || vs[Math.min(1,vs.length-1)];
+    prod.defaultVariant = def.label;
+    if (Array.isArray(prod.variants) && prod._explicitVariants){ prod.price = def.price; prod.mrp = def.mrp; }
+  } else { delete prod.variants; delete prod.defaultVariant; }
+  return prod;
+}
+function variantsOf(prod){ return (prod && Array.isArray(prod.variants) && prod.variants.length>1) ? prod.variants : null; }
+function variantByLabel(prod, label){
+  const vs = variantsOf(prod); if (!vs) return null;
+  return vs.find(v=>v.label===label) || vs.find(v=>v.label===prod.defaultVariant) || vs[0];
+}
+let selVar = {}; /* selected size per product {id:label}, loaded after store state below */
+function selectedVariant(prod){ const vs = variantsOf(prod); if (!vs) return null; return variantByLabel(prod, selVar[prod.id]); }
+function cartKeyFor(prod, label){
+  const vs = variantsOf(prod); if (!vs) return String(prod.id);
+  const v = variantByLabel(prod, label || (selVar[prod.id]));
+  return prod.id + "::" + v.label;
+}
+function parseCartKey(key){
+  const str = String(key), i = str.indexOf("::");
+  return i<0 ? {id:+str, label:null} : {id:+str.slice(0,i), label:str.slice(i+2)};
+}
+function cartLine(key){
+  const {id,label} = parseCartKey(key), prod = byId[id];
+  if (!prod) return null;
+  const v = variantByLabel(prod, label);
+  return {key:String(key), id, p:prod, label: v ? v.label : (prod.variant||"1 pc"),
+          price: v ? v.price : prod.price, mrp: v ? v.mrp : prod.mrp};
+}
+function cartLines(){ return Object.keys(cart).filter(k=>cart[k]>0 && cartLine(k)).map(k=>({...cartLine(k), qty:cart[k]})); }
+function normalizeCartKeys(){
+  try {
+    if (typeof cart==="undefined" || !cart) return;
+    const next = {};
+    Object.entries(cart).forEach(([k,q])=>{
+      const line = cartLine(k); if (!line || !(q>0)) return;
+      const nk = cartKeyFor(line.p, line.label);
+      next[nk] = (next[nk]||0) + q;
+    });
+    cart = next; store.set("cart", cart);
+  } catch(e){}
+}
+function parseVariantsText(text){
+  const lines = String(text||"").split(/\n+/).map(x=>x.trim()).filter(Boolean);
+  if (!lines.length) return [];
+  const out = [];
+  for (const line of lines){
+    const m = line.match(/^(.+?)[\s,=:|-]+(?:₹\s*)?(\d+(?:\.\d+)?)(?:[\s,/-]+(?:mrp\s*)?(?:₹\s*)?(\d+(?:\.\d+)?))?$/i);
+    if (!m) return null;
+    out.push({label:m[1].trim(), price:Math.round(+m[2]), mrp:m[3]?Math.round(+m[3]):Math.round(+m[2])});
+  }
+  return normVariants(out) || null;
+}
+function variantsText(prod){
+  const vs = variantsOf(prod);
+  return vs ? vs.map(v=>v.label + " " + v.price + (v.mrp>v.price ? " " + v.mrp : "")).join("\n") : "";
+}
 function rebuildCatalog(){
   const d = adminData();
   ALL_CATS = [...DATA.categories.map(c=>({...c, ...(d.catEdits[c.id]||{})})), ...d.catAdded];
   CATS = ALL_CATS.filter(c=>!c.hidden);
   catById = {}; ALL_CATS.forEach(c=>catById[c.id]=c);
   const del = new Set(d.prodDeleted);
-  ALL_PRODUCTS = [...DATA.products.filter(p=>!del.has(p.id)).map(p=>({active:true, ...p, ...(d.prodEdits[p.id]||{})})),
-                  ...d.prodAdded.filter(p=>!del.has(p.id)).map(p=>({active:true, ...p}))];
+  ALL_PRODUCTS = [...DATA.products.filter(p=>!del.has(p.id)).map(p=>{ const e=d.prodEdits[p.id]||{}; return attachVariants({active:true, ...p, ...e, _explicitVariants:Array.isArray(e.variants)}); }),
+                  ...d.prodAdded.filter(p=>!del.has(p.id)).map(p=>attachVariants({active:true, ...p, _explicitVariants:Array.isArray(p.variants)}))];
   PRODUCTS = ALL_PRODUCTS.filter(p=>p.active!==false && !(catById[p.cat] && catById[p.cat].hidden));
   byId = {}; ALL_PRODUCTS.forEach(p=>byId[p.id]=p);
   S = {...DATA.settings, openHour:10, closeHour:21.5, deliveryText:"11 am–7 pm", ...(d.settings||{})};
   if (window.CMART){ window.CMART.PRODUCTS = PRODUCTS; window.CMART.CATS = CATS; }
+  normalizeCartKeys();
 }
 rebuildCatalog();
 const hourLabel = h => { h = ((h % 24) + 24) % 24; const hr = Math.floor(h), mn = Math.round((h-hr)*60); const ap = hr<12 ? "am" : "pm"; const h12 = hr%12===0 ? 12 : hr%12; return h12 + (mn ? ":"+String(mn).padStart(2,"0") : "") + " " + ap; };
@@ -2218,7 +2314,7 @@ async function hashPin(pin, salt){
   return {salt:salt, hash:h};
 }
 const inr = n => "₹" + Number(n).toLocaleString("en-IN");
-const offPct = p => p.mrp > p.price ? Math.round((p.mrp - p.price) * 100 / p.mrp) : 0;
+const offPct = (p, v) => { const pr = v ? v.price : p.price, mr = v ? v.mrp : p.mrp; return mr > pr ? Math.round((mr - pr) * 100 / mr) : 0; };
 /* Lucide-style inline SVG icons */
 const P = {
  search:'<circle cx="11" cy="11" r="7"/><path d="m21 21-4.3-4.3"/>',
@@ -2280,18 +2376,20 @@ const ic = (n, cls) => '<svg class="ic ' + (cls||"") + '" viewBox="0 0 24 24" ar
 const CAT_ICON = {6:"sparkles",9:"baby",21:"perfume",22:"shirt",1:"wheat",23:"toy",10:"plug",24:"gadget",8:"blender",26:"watch",27:"shoe",28:"glasses",29:"dumbbell",30:"leaf",31:"paw",32:"sofa",33:"car",34:"fridge",7:"lamp"};
 document.querySelectorAll("[data-ic]").forEach(el => el.innerHTML = ic(el.dataset.ic));
 /* state */
-let cart = store.get("cart", {});           // {productId: qty}
+let cart = store.get("cart", {});           // {"productId::100ml": qty} per size variant
+selVar = store.get("selVar", {}) || {};
+normalizeCartKeys();
 let wish = store.get("wish", []);           // [productId]
 const isAdminRoute = () => { try { return location.pathname.replace(/\/+$/,"")==="/admin" || location.hash==="#admin"; } catch(e){ return false; } };
 let view = {name: isAdminRoute() ? "admin" : "home"};
 let listState = {sort:"popular", offersOnly:false, inStockOnly:false, catId:null};
-let pdQty = 1, bannerIdx = 0, bannerTimer = null;
+let pdQty = 1, pdVarLabel = null, bannerIdx = 0, bannerTimer = null;
 const cartCount = () => Object.values(cart).reduce((a,b)=>a+b,0);
-const cartSubtotal = () => Object.entries(cart).reduce((a,[id,q])=>a + (byId[id]?byId[id].price*q:0), 0);
+const cartSubtotal = () => cartLines().reduce((a,l)=>a + l.price*l.qty, 0);
 const TEST_PRODUCT_ID = 9999;
-const isTestOnlyCart = () => { const ids = Object.keys(cart).filter(id=>byId[id] && cart[id]>0); return ids.length>0 && ids.every(id=>+id===TEST_PRODUCT_ID); };
+const isTestOnlyCart = () => { const ls = cartLines(); return ls.length>0 && ls.every(l=>l.id===TEST_PRODUCT_ID); };
 const minOrderOk = sub => isTestOnlyCart() || sub >= S.minOrder;
-const deliveryFee = sub => { if (isTestOnlyCart()) return 0; const normal = sub - (cart[TEST_PRODUCT_ID]||0)*(byId[TEST_PRODUCT_ID]?byId[TEST_PRODUCT_ID].price:1); return normal >= S.freeAbove ? 0 : S.deliveryFee; };
+const deliveryFee = sub => { if (isTestOnlyCart()) return 0; const normal = sub - cartLines().filter(l=>l.id===TEST_PRODUCT_ID).reduce((a,l)=>a+l.price*l.qty,0); return normal >= S.freeAbove ? 0 : S.deliveryFee; };
 function saveCart(){ store.set("cart", cart); renderBadges(); }
 function saveWish(){ store.set("wish", wish); renderBadges(); }
 /* customer phone login (no OTP): session in cmart_customer; Supabase sync plugs into window.CMART_DB */
@@ -2653,26 +2751,34 @@ function tileHTML(p, big){
 function imgHTML(p, big){
   return p.img ? '<img ' + (big ? 'loading="eager" fetchpriority="high"' : 'loading="lazy"') + ' decoding="async" src="' + p.img + '" alt="' + esc(p.name) + '">' : tileHTML(p, big);
 }
-function addControl(p){
-  const q = cart[p.id] || 0;
+function addControl(p, v){
+  const key = cartKeyFor(p, v ? v.label : null);
+  const q = cart[key] || 0;
   if (p.stock <= 0) return '<button class="addbtn" disabled>Out</button>';
-  if (!q) return '<button class="addbtn" data-add="' + p.id + '">ADD</button>';
-  return '<div class="stepper"><button data-dec="' + p.id + '" aria-label="Remove one">' + ic("minus") + "</button><b>" + q + '</b><button data-add="' + p.id + '" aria-label="Add one">' + ic("plus") + "</button></div>";
+  if (!q) return '<button class="addbtn" data-add="' + esc(key) + '">ADD</button>';
+  return '<div class="stepper"><button data-dec="' + esc(key) + '" aria-label="Remove one">' + ic("minus") + "</button><b>" + q + '</b><button data-add="' + esc(key) + '" aria-label="Add one">' + ic("plus") + "</button></div>";
+}
+function sizeChipsHTML(p, v){
+  const vs = variantsOf(p); if (!vs) return "";
+  return '<div class="sizechips" role="group" aria-label="Pack size">' + vs.map(x=>
+    '<button type="button" class="sizechip' + (v && x.label===v.label ? " on" : "") + '" data-varsel="' + p.id + '" data-varlabel="' + esc(x.label) + '">' + esc(x.label) + "</button>").join("") + "</div>";
 }
 function cardHTML(p){
-  const off = offPct(p), wished = wish.includes(p.id);
+  const v = selectedVariant(p), price = v ? v.price : p.price, mrp = v ? v.mrp : p.mrp;
+  const off = offPct(p, v), wished = wish.includes(p.id);
   return '<article class="card">'
     + '<div class="cbox">'
     + (off>0 ? '<span class="offbadge">' + off + '% OFF</span>' : "")
     + '<button class="heart' + (wished?" on":"") + '" data-wish="' + p.id + '" aria-label="Wishlist">' + ic("heart") + "</button>"
     + '<button class="pimg" data-open="' + p.id + '" aria-label="' + esc(p.name) + '">' + imgHTML(p) + "</button>"
-    + '<div class="cunit">' + addControl(p) + "</div>"
+    + '<div class="cunit">' + addControl(p, v) + "</div>"
     + "</div>"
-    + '<div class="cprice"><span class="price">' + inr(p.price) + "</span>"
-    + (p.mrp > p.price ? '<span class="mrp">' + inr(p.mrp) + "</span>" : "")
+    + '<div class="cprice"><span class="price">' + (v ? '<small class="fromprice">From ' + inr(Math.min(...variantsOf(p).map(x=>x.price))) + " · </small>" : "") + inr(price) + "</span>"
+    + (mrp > price ? '<span class="mrp">' + inr(mrp) + "</span>" : "")
     + "</div>"
-    + (p.mrp > p.price ? '<div class="coffer">' + inr(p.mrp-p.price) + " OFF</div>" : '<div class="coffer">&nbsp;</div>')
+    + (mrp > price ? '<div class="coffer">' + inr(mrp-price) + " OFF</div>" : '<div class="coffer">&nbsp;</div>')
     + '<button class="pname" data-open="' + p.id + '">' + esc(p.name) + "</button>"
+    + sizeChipsHTML(p, v)
     + '<div class="stocknote">' + (p.stock <= 0 ? "Out of stock" : p.stock <= 5 ? "Only " + p.stock + " left" : "") + "</div>"
     + "</article>";
 }
@@ -2866,13 +2972,14 @@ function renderSuggest(){
     } else {
       box.innerHTML = '<div class="sughead">' + results.length + (results.length===1?" suggestion":" suggestions") + "</div>"
         + results.map(({p},i)=>{
-            const off = offPct(p), cat = catById[p.cat] ? catById[p.cat].name : "";
+            const v = selectedVariant(p), price = v ? v.price : p.price, mrp = v ? v.mrp : p.mrp;
+            const off = offPct(p, v), cat = catById[p.cat] ? catById[p.cat].name : "";
             return '<button type="button" class="sugitem" role="option" data-sug="' + p.id + '" data-sugidx="' + i + '">'
               + '<span class="sugthumb">' + (p.img ? '<img loading="lazy" decoding="async" src="' + p.img + '" alt="C Mart Raichur online shopping offer — grocery and daily needs home delivery" loading="lazy" decoding="async">' : ic(CAT_ICON[p.cat]||"basket")) + "</span>"
               + '<span class="sugmid"><span class="sugname">' + highlightName(p.name, q) + "</span>"
-              + '<span class="sugsub">' + esc(p.variant||"") + (cat ? " · " + esc(cat) : "") + "</span></span>"
-              + '<span class="sugprice"><b>' + inr(p.price) + "</b>"
-              + (p.mrp>p.price ? "<s>" + inr(p.mrp) + '</s><span class="sugoff">' + off + "% OFF</span>" : "")
+              + '<span class="sugsub">' + esc(v ? variantsOf(p).map(x=>x.label).join(" · ") : (p.variant||"")) + (cat ? " · " + esc(cat) : "") + "</span></span>"
+              + '<span class="sugprice"><b>' + (v ? "From " + inr(Math.min(...variantsOf(p).map(x=>x.price))) : inr(price)) + "</b>"
+              + (mrp>price ? "<s>" + inr(mrp) + '</s><span class="sugoff">' + off + "% OFF</span>" : "")
               + "</span></button>";
           }).join("")
         + '<button type="button" class="sugall" data-sugall="1">' + ic("search") + 'See all results for "' + esc(q) + '"</button>';
@@ -2892,7 +2999,7 @@ function openSuggestion(p){
   if(!p) return;
   saveRecent($("#searchInput").value.trim() || p.name);
   closeSuggest();
-  pdQty = 1; go({name:"product", id:p.id});
+  pdQty = 1; pdVarLabel = selVar[p.id] || null; go({name:"product", id:p.id});
 }
 function submitSearch(){
   const q = $("#searchInput").value.trim();
@@ -2953,24 +3060,31 @@ function listHTML(){
 }
 /* product detail */
 function productHTML(p){
-  const off = offPct(p), wished = wish.includes(p.id), c = catById[p.cat];
+  const vs = variantsOf(p);
+  const v = vs ? variantByLabel(p, pdVarLabel || selVar[p.id]) : null;
+  if (v) pdVarLabel = v.label;
+  const price = v ? v.price : p.price, mrp = v ? v.mrp : p.mrp;
+  const off = offPct(p, v), wished = wish.includes(p.id), c = catById[p.cat];
   const similar = PRODUCTS.filter(x=>x.cat===p.cat && x.id!==p.id).slice(0,10);
   let h = '<div class="wrap"><div class="pdtop"><button class="backbtn" data-act="back" aria-label="Back">' + ic("left") + '</button>'
     + '<div class="t">' + esc(c?c.name:"") + "</div>"
     + '<button class="backbtn heart2' + (wished?" on":"") + '" data-wish="' + p.id + '" aria-label="Wishlist" style="' + (wished?"color:#d32f2f":"") + '">' + ic("heart") + "</button>"
     + '<button class="backbtn" data-act="cart" aria-label="Cart">' + ic("cart") + "</button></div>";
   h += '<div class="pdlayout"><div class="pdleft"><div class="pdimg">' + (off?'<span class="offbadge" style="font-size:12px;padding:5px 9px">'+off+"% OFF</span>":"") + imgHTML(p, true) + "</div></div><div class=\"pdright\">";
-  h += '<h1 class="pdname">' + esc(p.name) + '</h1><span class="varchip">' + esc(p.variant) + "</span>";
-  h += '<div class="pdprice"><span class="big">' + inr(p.price) + "</span>"
-    + (p.mrp>p.price ? '<span class="mrp">' + inr(p.mrp) + '</span><span class="off">' + off + "% off</span>" : "")
+  h += '<h1 class="pdname">' + esc(p.name) + '</h1><span class="varchip">' + esc(v ? v.label : p.variant) + "</span>";
+  if (vs) h += '<div class="pdvars"><div class="pdvarlab">Select pack size</div><div class="pdvarchips">'
+    + vs.map(x=>'<button type="button" class="pdvarchip' + (x.label===v.label ? " on" : "") + '" data-pdvar="' + esc(x.label) + '"><b>' + esc(x.label) + "</b><span>" + inr(x.price) + (x.mrp>x.price ? " <s>" + inr(x.mrp) + "</s>" : "") + "</span></button>").join("")
+    + "</div></div>";
+  h += '<div class="pdprice"><span class="big">' + inr(price) + "</span>"
+    + (mrp>price ? '<span class="mrp">' + inr(mrp) + '</span><span class="off">' + off + "% off</span>" : "")
     + "</div>"
-    + (p.mrp>p.price ? '<div class="save">You save ' + inr(p.mrp-p.price) + " · Prices include all taxes</div>" : '<div class="save">Prices include all taxes</div>');
+    + (mrp>price ? '<div class="save">You save ' + inr(mrp-price) + " · Prices include all taxes</div>" : '<div class="save">Prices include all taxes</div>');
   h += '<div class="stocknote" style="font-size:13px;margin-top:6px;color:' + (p.stock>0?"var(--g700)":"var(--red)") + '">'
     + (p.stock<=0 ? "Out of stock" : p.stock<=5 ? "Hurry — only " + p.stock + " left in stock" : "In stock") + "</div>";
   h += '<div class="panel"><h3>' + ic("tag") + "Available offers</h3>"
     + '<div class="offerline">' + ic("truck") + "<div><b>FREE delivery</b> on orders of " + inr(S.freeAbove) + " and above (" + inr(S.deliveryFee) + " fee below " + inr(S.freeAbove) + ")</div></div>"
     + '<div class="offerline">' + ic("wallet") + "<div><b>Prepaid UPI</b> — scan the C Mart QR at checkout, no Cash on Delivery</div></div>"
-    + (off ? '<div class="offerline">' + ic("percent") + "<div><b>" + off + "% off</b> on MRP " + inr(p.mrp) + " for this item</div></div>" : "")
+    + (off ? '<div class="offerline">' + ic("percent") + "<div><b>" + off + "% off</b> on MRP " + inr(mrp) + " for this item</div></div>" : "")
     + "</div>";
   h += '<div class="panel"><h3>' + ic("pin") + "Delivery check</h3>"
     + '<div class="pinrow"><input id="pinInput" inputmode="numeric" maxlength="6" placeholder="Enter Raichur pincode (584xxx)"><button id="pinBtn">Check</button></div>'
@@ -2978,7 +3092,7 @@ function productHTML(p){
     + '<p class="note" style="margin:9px 0 0">Delivery across Raichur city limits, ' + esc(S.deliveryText) + '.</p></div>';
   h += '<div class="panel"><h3>' + ic("info") + "Product details</h3>"
     + '<div class="kv"><span>Brand / Item</span><b>' + esc(p.name) + "</b></div>"
-    + '<div class="kv"><span>Pack size</span><b>' + esc(p.variant) + "</b></div>"
+    + '<div class="kv"><span>Pack size</span><b>' + esc(v ? v.label : p.variant) + "</b></div>"
     + '<div class="kv"><span>Category</span><b>' + esc(c?c.name:"") + "</b></div>"
     + '<div class="kv"><span>Sold by</span><b>C Mart, Raichur</b></div>'
     + '<p class="note" style="margin:10px 0 0">' + esc(p.desc) + "</p></div>";
@@ -2999,7 +3113,7 @@ function checkPincode(v){
 /* cart */
 function billHTML(sub){
   const fee = deliveryFee(sub);
-  const mrpTotal = Object.entries(cart).reduce((a,[id,q])=>a+(byId[id]?byId[id].mrp*q:0),0);
+  const mrpTotal = cartLines().reduce((a,l)=>a+l.mrp*l.qty,0);
   let h = "";
   if (isTestOnlyCart()) h += '<p class="note" style="margin:0;color:var(--g700);font-weight:800">₹1 test order — delivery FREE, no minimum order</p>';
   else if (sub < S.freeAbove){
@@ -3014,19 +3128,19 @@ function billHTML(sub){
   return h;
 }
 function cartHTML(){
-  const ids = Object.keys(cart).filter(id=>byId[id] && cart[id]>0);
+  const lines = cartLines();
   let h = '<div class="wrap"><div class="listhead"><button class="backbtn" data-act="home" aria-label="Back">' + ic("left") + "</button><div><h2>Your cart</h2>"
     + '<div class="cnt">' + cartCount() + (cartCount()===1?" item":" items") + "</div></div></div>";
-  if (!ids.length){
+  if (!lines.length){
     return h + '<div class="empty">' + ic("cart") + "<b>Your cart is empty</b>Add groceries and daily needs to get started."
       + '<br><br><button class="chip on" data-act="home">Start shopping</button></div></div>';
   }
   const sub = cartSubtotal(), st = storeState();
-  h += '<div class="twocol"><div class="colmain"><div class="panel">' + ids.map(id=>{
-    const p = byId[id], q = cart[id];
-    return '<div class="citem"><div class="cthumb">' + imgHTML(p) + '</div><div class="cinfo"><b>' + esc(p.name) + "</b><span>" + esc(p.variant) + " · " + inr(p.price) + '</span></div>'
-      + '<div style="text-align:right"><div class="stepper"><button data-dec="' + p.id + '">' + ic("minus") + "</button><b>" + q + '</b><button data-add="' + p.id + '">' + ic("plus") + "</button></div>"
-      + '<div style="font-weight:800;margin-top:5px;font-size:13.5px">' + inr(p.price*q) + "</div></div></div>";
+  h += '<div class="twocol"><div class="colmain"><div class="panel">' + lines.map(l=>{
+    const p = l.p, q = l.qty;
+    return '<div class="citem"><div class="cthumb">' + imgHTML(p) + '</div><div class="cinfo"><b>' + esc(p.name) + "</b><span>" + esc(l.label) + " · " + inr(l.price) + '</span></div>'
+      + '<div style="text-align:right"><div class="stepper"><button data-dec="' + esc(l.key) + '">' + ic("minus") + "</button><b>" + q + '</b><button data-add="' + esc(l.key) + '">' + ic("plus") + "</button></div>"
+      + '<div style="font-weight:800;margin-top:5px;font-size:13.5px">' + inr(l.price*q) + "</div></div></div>";
   }).join("") + "</div></div><div class=\"colside\">";
   h += '<div class="panel"><h3>' + ic("rupee") + "Bill details</h3>" + billHTML(sub) + "</div>";
   const sess = customerSession();
@@ -3331,6 +3445,8 @@ function checkoutHTML(){
     + '<div class="field"><label>Landmark</label><input name="landmark" maxlength="120" value="' + esc(saved.landmark||"") + '" placeholder="Near… (optional)"></div>'
     + '<div class="field" style="margin-bottom:0"><label>Order note</label><input name="note" maxlength="200" placeholder="Anything we should know? (optional)"></div>'
     + "</div>";
+  h += '<div class="panel"><h3>' + ic("basket") + "Your items (" + cartCount() + ")</h3>"
+    + cartLines().map(l=>'<div class="billrow"><span>' + esc(l.p.name) + " (" + esc(l.label) + ") × " + l.qty + "</span><b>" + inr(l.price*l.qty) + "</b></div>").join("") + "</div>";
   h += '<div class="panel"><h3>' + ic("rupee") + "Bill details</h3>" + billHTML(sub) + "</div>";
   h += '<div class="panel paysheet">'
     + paySheetHeadHTML(total, pendingCode, "Delivery " + (st.deliveryTomorrow ? "tomorrow (" + st.tomorrow + ")" : "today (" + st.today + ")") + ", " + S.deliveryText + " · Raichur city limits")
@@ -3363,15 +3479,15 @@ function placeOrder(form, mode){
   if (!/^[6-9]\d{9}$/.test(cust.phone)) { toast("Enter a valid 10-digit mobile number"); return null; }
   const pin = checkPincode(cust.pincode);
   if (!pin.ok) { toast(pin.msg); return null; }
-  const ids = Object.keys(cart).filter(id=>byId[id] && cart[id]>0);
-  if (!ids.length) { toast("Your cart is empty"); return null; }
+  const lines = cartLines();
+  if (!lines.length) { toast("Your cart is empty"); return null; }
   const sub = cartSubtotal();
   if (!minOrderOk(sub)) { toast("Minimum order is " + inr(S.minOrder)); return null; }
   const fee = deliveryFee(sub);
   const code = pendingCode || newOrderCode(); pendingCode=null; pendingSig="";
   const order = {code, phone:cust.phone, name:cust.name, address:cust.address, area:cust.area,
     landmark:cust.landmark, pincode:cust.pincode, note:cust.note, paymentStatus:"Payment pending", paymentMode:(mode||"upi"), paymentMethod:(PAY_METHODS[mode]||PAY_METHODS.upi),
-    items: ids.map(id=>({id:+id, name:byId[id].name, variant:byId[id].variant, price:byId[id].price, qty:cart[id]})),
+    items: lines.map(l=>({id:l.id, name:l.p.name, variant:l.label, price:l.price, qty:l.qty})),
     subtotal:sub, fee, total:sub+fee, status:0, placedAt:new Date().toISOString(), location: savedLocation(),
     deliveryTomorrow: st.deliveryTomorrow, deliveryDay: st.deliveryDay, deliveryDate: st.deliveryDate, shopClosedAtOrder: !st.open};
   const orders = store.get("orders", []); orders.unshift(order); store.set("orders", orders);
@@ -3516,6 +3632,7 @@ function waGitHubLiveLink(f){
     "Price: ₹" + f.price + (f.mrp && f.mrp>f.price ? "  MRP: ₹" + f.mrp : ""),
     "Category: " + cat,
     "Unit: " + (f.variant||"1 pc"),
+    (Array.isArray(f.variants) && f.variants.length ? "Sizes:\n" + f.variants.map(v=>"  " + v.label + " — ₹" + v.price + (v.mrp>v.price ? " (MRP ₹" + v.mrp + ")" : "")).join("\n") : ""),
     "Stock: " + (f.stock==null?"":f.stock),
     "Best seller: " + (f.featured?"Yes":"No") + " · Show on website: " + (f.active===false?"No (hidden)":"Yes"),
     f.desc ? "Description: " + f.desc : "",
@@ -3552,7 +3669,8 @@ function adminProdRows(){
     return '<div class="adminprod' + (hid?" hiddenprod":"") + '"><div class="cthumb">' + imgHTML(p) + '</div>'
       + '<div class="cinfo"><b>' + esc(p.name) + (hid?' <span class="hidetag">HIDDEN</span>':"") + "</b>"
       + "<span>" + esc(catById[p.cat]?catById[p.cat].name:"") + " · " + esc(p.variant) + "</span>"
-      + "<span>" + inr(p.price) + (p.mrp>p.price?' <s>'+inr(p.mrp)+"</s>":"") + " · Stock " + p.stock + (p.featured?" · Best seller":"") + "</span></div>"
+      + "<span>" + inr(p.price) + (p.mrp>p.price?' <s>'+inr(p.mrp)+"</s>":"") + " · Stock " + p.stock + (p.featured?" · Best seller":"") + "</span>"
+      + (variantsOf(p) ? "<span>Sizes: " + variantsOf(p).map(v=>esc(v.label)+" "+inr(v.price)).join(" · ") + "</span>" : "") + "</div>"
       + '<div class="adminprodacts"><button class="chip on" data-adminedit="' + p.id + '">Edit</button>'
       + '<a class="chip" style="text-decoration:none;background:#ecfdf5;color:#065f46;border-color:#6ee7b7" target="_blank" rel="noopener" href="' + waGitHubLiveLink(p) + '">' + ic("msg") + "Send for Live</a>"
       + '<button class="chip" data-adminhide="' + p.id + '">' + (hid?"Show":"Hide") + "</button>"
@@ -3579,6 +3697,8 @@ function productFormHTML(p){
     + '<div class="frow"><div class="field"><label>Stock</label><input name="stock" type="number" min="0" step="1" value="' + p.stock + '"></div>'
     + '<div class="field"><label>Best seller?</label><select name="featured"><option value="0"' + (!p.featured?" selected":"") + '>No</option><option value="1"' + (p.featured?" selected":"") + ">Yes</option></select></div></div>"
     + '<div class="field"><label>Show on website?</label><select name="active"><option value="1"' + (p.active!==false?" selected":"") + '>Yes — visible</option><option value="0"' + (p.active===false?" selected":"") + ">No — hidden</option></select></div>"
+    + '<div class="field"><label>Size options with price (100ml / 200ml…)</label><textarea name="variants" rows="3" placeholder="100ml 99 199&#10;200ml 179 349&#10;500ml 399 699">' + esc(variantsText(p)) + "</textarea>"
+    + '<p class="note">One size per line: <b>size price MRP</b> (MRP optional). Example: 100ml 99 199. Leave empty for single-size product. Sizes shown here are auto-filled from pack size — edit prices to your real shop price, then Save / Send for Live.</p></div>'
     + '<div class="field"><label>Description</label><textarea name="desc" rows="2" placeholder="Short product details">' + esc(p.desc||"") + "</textarea></div>"
     + '<div class="field"><label>Product photo</label>'
     + '<div class="adminphoto" id="adminPhotoPreview">' + (curImg?'<img loading="lazy" decoding="async" src="' + curImg + '" alt="Product photo">':"<span>No photo — category tile will show</span>") + "</div>"
@@ -4032,11 +4152,10 @@ function chatAdd(html, cls){
   log.scrollTop = log.scrollHeight; return div;
 }
 function chatProductRow(p){
-  const q = cart[p.id]||0;
-  return '<div class="chatprod"><div class="cthumb">' + imgHTML(p) + '</div><div class="cinfo"><b>' + esc(p.name) + "</b><span>" + esc(p.variant) + " · " + inr(p.price)
-    + (p.mrp>p.price ? ' <s>' + inr(p.mrp) + "</s>" : "") + '</span></div>'
-    + (q ? '<div class="stepper"><button data-dec="' + p.id + '">' + ic("minus") + "</button><b>" + q + '</b><button data-add="' + p.id + '">' + ic("plus") + "</button></div>"
-         : '<button class="addbtn" data-add="' + p.id + '">ADD</button>') + "</div>";
+  const v = selectedVariant(p), price = v ? v.price : p.price, mrp = v ? v.mrp : p.mrp;
+  return '<div class="chatprod"><div class="cthumb">' + imgHTML(p) + '</div><div class="cinfo"><b>' + esc(p.name) + "</b><span>" + esc(v ? v.label : p.variant) + " · " + inr(price)
+    + (mrp>price ? ' <s>' + inr(mrp) + "</s>" : "") + '</span></div>'
+    + addControl(p, v) + "</div>";
 }
 function askAssistant(text){
   chatAdd(esc(text), "msg me");
@@ -4256,7 +4375,9 @@ function adminSave(d, msg){
   return true;
 }
 function dropFromCartWish(id){
-  if (cart[id]){ delete cart[id]; saveCart(); }
+  let changed = false;
+  Object.keys(cart).forEach(k=>{ if (parseCartKey(k).id===+id){ delete cart[k]; changed = true; } });
+  if (changed) saveCart();
   if (wish.includes(id)){ wish = wish.filter(x=>x!==id); saveWish(); }
 }
 function setProductFields(d, id, fields){
@@ -4368,9 +4489,12 @@ function bindAdmin(){
       if (!name){ toast("Product name is required"); return; }
       if (!price || price<1){ toast("Enter a selling price"); return; }
       let mrp = Math.round(+fd.get("mrp")||0); if (!mrp || mrp<price) mrp = price;
+      const vars = parseVariantsText(fd.get("variants"));
+      if (vars===null){ toast("Size options format wrong — one per line: 100ml 99 199"); return; }
       const f = {name, cat:+fd.get("cat"), variant:(fd.get("variant")||"1 pc").trim()||"1 pc",
-        price, mrp, stock:Math.max(0, Math.round(+fd.get("stock")||0)),
+        price, mrp, stock:Math.max(0, Math.round(+fd.get("stock")||0)), variants:vars,
         desc:(fd.get("desc")||"").trim(), featured:fd.get("featured")==="1", active:fd.get("active")==="1"};
+      if (vars.length){ const dv = vars.find(v=>v.label===f.variant) || vars[0]; f.price = dv.price; f.mrp = dv.mrp; f.variant = dv.label; }
       window.open(waGitHubLiveLink(f), "_blank", "noopener");
       toast("WhatsApp open aytu — product image attach madi kalsi");
     });
@@ -4383,9 +4507,12 @@ function bindAdmin(){
       if (!name){ toast("Product name is required"); return; }
       if (!price || price<1){ toast("Enter a selling price"); return; }
       if (!mrp || mrp<price) mrp = price;
+      const vars = parseVariantsText(fd.get("variants"));
+      if (vars===null){ toast("Size options format wrong — one per line: 100ml 99 199"); return; }
       const fields = {name, cat:+fd.get("cat"), variant:(fd.get("variant")||"1 pc").trim()||"1 pc",
-        price, mrp, stock:Math.max(0, Math.round(+fd.get("stock")||0)),
+        price, mrp, stock:Math.max(0, Math.round(+fd.get("stock")||0)), variants:vars,
         desc:(fd.get("desc")||"").trim(), featured:fd.get("featured")==="1", active:fd.get("active")==="1"};
+      if (vars.length){ const dv = vars.find(v=>v.label===fields.variant) || vars[0]; fields.price = dv.price; fields.mrp = dv.mrp; fields.variant = dv.label; }
       if (pendingImg!==undefined) fields.img = pendingImg;
       const d = adminData();
       if (editingId==="new" || !byId[editingId]){
@@ -4532,24 +4659,29 @@ function bindAdminRows(){
     if (adminSave(d, "Product deleted")){ dropFromCartWish(id); render(); }
   });
 }
-function addToCart(id, qty){
-  const p = byId[id]; if (!p) return;
-  const next = (cart[id]||0) + (qty||1);
+function addToCart(idOrKey, qty, label){
+  const parsed = parseCartKey(idOrKey);
+  const p = byId[parsed.id]; if (!p) return;
+  const key = cartKeyFor(p, label || parsed.label);
+  const next = (cart[key]||0) + (qty||1);
   if (next > p.stock){ toast("Only " + p.stock + " in stock"); return; }
-  cart[id] = next; saveCart();
-  toast(p.name + " added to cart");
+  cart[key] = next; saveCart();
+  const v = variantByLabel(p, parseCartKey(key).label);
+  toast(p.name + (v ? " (" + v.label + ")" : "") + " added to cart");
 }
 document.addEventListener("click", e=>{
-  const t = e.target.closest("[data-add],[data-dec],[data-wish],[data-open],[data-cat],[data-act],[data-nav],[data-sort],[data-filter],[data-banner],[data-pdadd],[data-pdbuy],[data-pdinc],[data-pddec],[data-track],[data-reorder],[data-copy-upi]");
+  const t = e.target.closest("[data-add],[data-dec],[data-wish],[data-open],[data-cat],[data-act],[data-nav],[data-sort],[data-filter],[data-banner],[data-pdadd],[data-pdbuy],[data-pdinc],[data-pddec],[data-track],[data-reorder],[data-copy-upi],[data-varsel],[data-pdvar]");
   if (!t) return;
   const d = t.dataset;
-  if (d.add){ addToCart(+d.add); render(); if ($("#chatOverlay").classList.contains("on")) refreshChatRows(); return; }
-  if (d.dec){ const id=+d.dec; cart[id]=(cart[id]||0)-1; if (cart[id]<=0) delete cart[id]; saveCart(); render(); if ($("#chatOverlay").classList.contains("on")) refreshChatRows(); return; }
+  if (d.varsel){ selVar[d.varsel] = d.varlabel; store.set("selVar", selVar); render(); return; }
+  if (d.pdvar){ pdVarLabel = d.pdvar; if (view.id){ selVar[view.id] = d.pdvar; store.set("selVar", selVar); } render(); return; }
+  if (d.add){ addToCart(d.add); render(); if ($("#chatOverlay").classList.contains("on")) refreshChatRows(); return; }
+  if (d.dec){ const key=d.dec; cart[key]=(cart[key]||0)-1; if (cart[key]<=0) delete cart[key]; saveCart(); render(); if ($("#chatOverlay").classList.contains("on")) refreshChatRows(); return; }
   if (d.wish){ const id=+d.wish;
     if (wish.includes(id)){ wish = wish.filter(x=>x!==id); toast("Removed from wishlist"); }
     else { wish.push(id); toast("Saved to wishlist"); }
     saveWish(); render(); return; }
-  if (d.open){ pdQty = 1; go({name:"product", id:+d.open}); return; }
+  if (d.open){ pdQty = 1; pdVarLabel = selVar[+d.open] || null; go({name:"product", id:+d.open}); return; }
   if (d.cat){ const c = catById[+d.cat]; go({name:"list", kind:"cat", catId:+d.cat, title:c?c.name:"Category"}); return; }
   if (d.sort){ listState.sort = d.sort; render(); return; }
   if (d.filter){ if (d.filter==="offers") listState.offersOnly = !listState.offersOnly; else listState.inStockOnly = !listState.inStockOnly; render(); return; }
@@ -4559,10 +4691,11 @@ document.addEventListener("click", e=>{
     return; }
   if (d.pdinc){ const p = byId[view.id]; if (pdQty < p.stock) pdQty++; const v=$("#pdQtyVal"); if(v) v.textContent=pdQty; return; }
   if (d.pddec){ if (pdQty>1) pdQty--; const v=$("#pdQtyVal"); if(v) v.textContent=pdQty; return; }
-  if (d.pdadd){ addToCart(+d.pdadd, pdQty); renderBadges(); return; }
+  if (d.pdadd){ addToCart(+d.pdadd, pdQty, pdVarLabel); renderBadges(); return; }
   if (d.pdbuy){ const id=+d.pdbuy, p=byId[id];
     if (p.stock<=0){ toast("Out of stock"); return; }
-    cart[id] = Math.min(p.stock, (cart[id]||0)+pdQty); saveCart();
+    const key = cartKeyFor(p, pdVarLabel);
+    cart[key] = Math.min(p.stock, (cart[key]||0)+pdQty); saveCart();
     if (!minOrderOk(cartSubtotal())){ toast("Minimum order is " + inr(S.minOrder) + " — add a little more"); go({name:"cart"}); }
     else if (requireLoginForCheckout()) go({name:"checkout"});
     return; }
@@ -4571,7 +4704,7 @@ document.addEventListener("click", e=>{
     const o = store.get("orders", []).find(x=>x.code===d.reorder);
     if (!o){ toast("Order not found on this phone"); return; }
     let added = 0;
-    o.items.forEach(it=>{ const pr = byId[it.id]; if (pr && pr.active!==false && pr.stock>0){ cart[it.id] = Math.min(pr.stock, (cart[it.id]||0) + it.qty); added++; } });
+    o.items.forEach(it=>{ const pr = byId[it.id]; if (pr && pr.active!==false && pr.stock>0){ const key = cartKeyFor(pr, it.variant); cart[key] = Math.min(pr.stock, (cart[key]||0) + it.qty); added++; } });
     if (!added){ toast("Those items are not available now"); return; }
     saveCart(); toast("Order added to cart again"); go({name:"cart"}); return;
   }
@@ -4645,7 +4778,7 @@ window.addEventListener("hashchange",()=>{ if (location.hash==="#admin"){ docume
 window.addEventListener("popstate",()=>{ if (isAdminRoute()){ document.documentElement.classList.add("admin-route"); go({name:"admin"}); } else if (view.name==="admin"){ document.documentElement.classList.remove("admin-route"); go({name:"home"}); } });
 let lastOpenState = storeState().open;
 setInterval(()=>{ renderHeader(); const o = storeState().open; if (o !== lastOpenState){ lastOpenState = o; if (view.name==="home") render(); } }, 60000);
-window.CMART = {todayLabel, tomorrowLabel, tomorrowNoteHTML, orderDeliveryLine, searchProducts, renderSuggest, closeSuggest, upiPayload, dynamicQrHTML, waLink, orderMessage, notifyShop, QREnc, assistantReply, checkPincode, storeState, cartSubtotal, deliveryFee, placeOrder, addToCart, PRODUCTS, CATS, adminData, saveAdminData, rebuildCatalog, waCustomerLink, getProducts:()=>PRODUCTS, getAllProducts:()=>ALL_PRODUCTS, getCats:()=>CATS, getSettings:()=>S, customerSession, saveCustomer, openLogin, useMyLocation, openGpsSheet, requestLocation, haversineKm, mapsLink, savedLocation, gpsStatusHTML, mergedOrders, loadRemoteOrders, mergedCustomers, loadRemoteCustomers, adminCustomersHTML, pollAdminOrders, showNextAdminAlert, dismissAdminAlert, adminUnseenCount, startAdminOrderPoll};
+window.CMART = {todayLabel, tomorrowLabel, tomorrowNoteHTML, orderDeliveryLine, searchProducts, renderSuggest, closeSuggest, upiPayload, dynamicQrHTML, waLink, orderMessage, notifyShop, QREnc, assistantReply, checkPincode, storeState, cartSubtotal, deliveryFee, placeOrder, addToCart, variantsOf, selectedVariant, cartLines, cartKeyFor, parseVariantsText, PRODUCTS, CATS, adminData, saveAdminData, rebuildCatalog, waCustomerLink, getProducts:()=>PRODUCTS, getAllProducts:()=>ALL_PRODUCTS, getCats:()=>CATS, getSettings:()=>S, customerSession, saveCustomer, openLogin, useMyLocation, openGpsSheet, requestLocation, haversineKm, mapsLink, savedLocation, gpsStatusHTML, mergedOrders, loadRemoteOrders, mergedCustomers, loadRemoteCustomers, adminCustomersHTML, pollAdminOrders, showNextAdminAlert, dismissAdminAlert, adminUnseenCount, startAdminOrderPoll};
 render();
 </script>
 
@@ -5032,6 +5165,22 @@ header .where,header .lab{color:#fff!important}
 .bslide.xmas .xsnow{background-image:radial-gradient(circle,#fff 2px,transparent 2.6px),radial-gradient(circle,#fff 1.4px,transparent 2px),radial-gradient(circle,rgba(255,255,255,.75) 1px,transparent 1.6px);background-size:80px 80px,130px 130px,55px 55px;opacity:.95}
 .bslide.xmas .xsnow2{animation-duration:11s;opacity:.55;filter:blur(.6px)}
 @media (prefers-reduced-motion:reduce){.bslide.xmas .xbell,.bslide.xmas .xsanta,.bslide.xmas .xsnow,.bslide.xmas .xgarland{animation:none!important}}
+</style>
+
+<style>
+/* size-variants: 100ml/200ml chips with price */
+.sizechips{display:flex;gap:5px;flex-wrap:wrap;margin-top:6px}
+.sizechip{border:1.5px solid #0b7a75;background:#fff;color:#053b34;font-weight:800;font-size:11px;padding:4px 8px;border-radius:999px;cursor:pointer;line-height:1}
+.sizechip.on{background:#0b7a75;color:#fff;box-shadow:0 3px 8px rgba(11,122,117,.35)}
+.fromprice{font-size:10.5px;font-weight:800;color:#33544c}
+.pdvars{margin:10px 0 2px}
+.pdvarlab{font-weight:900;font-size:13px;color:#053b34;margin-bottom:7px}
+.pdvarchips{display:flex;gap:8px;flex-wrap:wrap}
+.pdvarchip{border:2px solid #cbd5e1;background:#fff;border-radius:14px;padding:9px 13px;cursor:pointer;text-align:left;display:flex;flex-direction:column;gap:2px;min-width:92px}
+.pdvarchip b{font-size:15px;color:#053b34}
+.pdvarchip span{font-size:13px;font-weight:800;color:#0b7a75}
+.pdvarchip span s{color:#64748b;font-weight:600}
+.pdvarchip.on{border-color:#0b7a75;background:#ecfdf5;box-shadow:0 4px 12px rgba(11,122,117,.25)}
 </style>
 </body>
 </html>
