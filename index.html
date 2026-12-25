@@ -5183,5 +5183,16 @@ header .where,header .lab{color:#fff!important}
 .pdvarchip.on{border-color:#0b7a75;background:#ecfdf5;box-shadow:0 4px 12px rgba(11,122,117,.25)}
 </style>
 <!-- pdf-price-list-white-bg: 10 face wash, MRP+selling -->
+<style>
+/* bell-glitch-fix: no flash/jump on open, smooth fade-in, contained */
+.banner,.bslide.xmas{overflow:hidden!important;contain:layout paint}
+.xmasfx{opacity:0;animation:xFxIn .7s ease .12s forwards;contain:strict;will-change:opacity}
+@keyframes xFxIn{to{opacity:1}}
+.bslide.xmas .xbell{animation-fill-mode:backwards;will-change:transform;backface-visibility:hidden}
+.bslide.xmas .xb1{animation-delay:0s}.bslide.xmas .xb2{animation-delay:-.65s}.bslide.xmas .xb3{animation-delay:-1.3s}.bslide.xmas .xb4{animation-delay:-1.95s}
+.bslide.xmas .xsanta{will-change:transform;backface-visibility:hidden}
+.bslide.xmas .xgarland{animation-fill-mode:backwards}
+@media (prefers-reduced-motion:reduce){.xmasfx{opacity:1;animation:none}}
+</style>
 </body>
 </html>
