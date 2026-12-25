@@ -34,7 +34,7 @@ Blinkit/Flipkart-style single-store ordering website for **C Mart, Raichur** (Sh
 - Fallback WhatsApp/UPI buttons on order confirmation if either app did not open automatically (shop WhatsApp 7676523515)
 - C MART Assistant (rule-based, answers only from the catalog): product prices in English / Roman Kannada / Hindi, offers, delivery, timings, budget grocery lists
 - STORE OPEN/CLOSED auto by shop hours (10 am–9:30 pm IST, editable in Admin Settings)
-- **Full Admin** (footer → Admin login, 6–8 digit PIN set on first visit):
+- **Full Admin** — separate link **https://www.cmartonline.in/admin** (also footer → Admin login; 6–8 digit PIN set on first visit, PIN required every unlock):
   - Dashboard: today's orders, live/hidden products, categories, low stock
   - Products: search, add new product (photo upload auto-resized, or pick an existing photo), edit name/category/price/MRP/unit/stock/description/best-seller, hide/show, delete
   - Categories: add, rename, hide/show (hiding a category hides its products)

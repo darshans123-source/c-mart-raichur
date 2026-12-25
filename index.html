@@ -3,6 +3,8 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<script>/* admin-route: /admin or #admin opens Shop Admin directly (PIN still required) */(function(){try{var p=location.pathname.replace(/\/+$/,"");if(p==="/admin"||location.hash==="#admin"){document.documentElement.classList.add("admin-route");document.title="C Mart Admin \u2014 cmartonline.in";}}catch(e){}})();</script>
+<style>html.admin-route #cmSplash{display:none!important}</style>
 <title>C Mart Raichur — Online Shopping, Grocery & Daily Needs Home Delivery | cmartonline.in</title>
 <meta name="description" content="C Mart Raichur (cmartonline.in) — Raichur online shopping shop for grocery, personal care, baby care, perfumes, fashion, toys, electronics, watches, footwear & daily needs. Home delivery in Raichur city limits 11 am–7 pm, free delivery ₹999+. Call/WhatsApp 7676523515.">
 <meta name="keywords" content="C Mart, C Mart Raichur, cmart, c mart online, cmartonline, cmartonline.in, C Mart online shopping, raichur mart, mart near me, mart in Raichur, C Mart shop, C Mart store Raichur, online shopping Raichur, grocery shop Raichur, supermarket Raichur, kirana online Raichur, kirana store Raichur, general store Raichur, departmental store Raichur, daily needs shop Raichur, shopping shop Raichur, wholesale shop Raichur, retail shop Raichur, best shop in Raichur, shop near me Raichur, stores near me Raichur, order online Raichur, home delivery Raichur, grocery delivery Raichur, online grocery Raichur, Blinkit alternative Raichur, quick delivery Raichur, Raichur online store, buy online Raichur Karnataka, personal care Raichur, baby care Raichur, perfumes Raichur, fashion Raichur, grocery Raichur, toys Raichur, electronics Raichur, smart gadgets Raichur, home appliances Raichur, watches Raichur, footwear Raichur, sunglasses Raichur, sports and fitness Raichur, food and health Raichur, pet store Raichur, furnishing Raichur, auto accessories Raichur, appliances Raichur, home decor Raichur, shampoo online Raichur, soap online, diaper online Raichur, perfume online, watch online Raichur, shoes online Raichur, sunglasses online, toys online, gadgets online, charger cable earbuds Raichur, face wash sunscreen, toothpaste, detergent washing powder, kitchen items Raichur, baby products Raichur, raichur angadi, raichur online shopping, manege delivery raichur, dinasi angadi raichur, ರಾಯಚೂರು ಅಂಗಡಿ, ಆನ್‌ಲೈನ್ ಶಾಪಿಂಗ್ ರಾಯಚೂರು, ರಾಯಚೂರು ಕಿರಾಣಿ ಅಂಗಡಿ, ಮನೆಗೆ ಡೆಲಿವರಿ ರಾಯಚೂರು, ಸಿ ಮಾರ್ಟ್ ರಾಯಚೂರು">
@@ -2279,7 +2281,8 @@ document.querySelectorAll("[data-ic]").forEach(el => el.innerHTML = ic(el.datase
 /* state */
 let cart = store.get("cart", {});           // {productId: qty}
 let wish = store.get("wish", []);           // [productId]
-let view = {name:"home"};
+const isAdminRoute = () => { try { return location.pathname.replace(/\/+$/,"")==="/admin" || location.hash==="#admin"; } catch(e){ return false; } };
+let view = {name: isAdminRoute() ? "admin" : "home"};
 let listState = {sort:"popular", offersOnly:false, inStockOnly:false, catId:null};
 let pdQty = 1, bannerIdx = 0, bannerTimer = null;
 const cartCount = () => Object.values(cart).reduce((a,b)=>a+b,0);
@@ -4510,7 +4513,7 @@ document.addEventListener("click", e=>{
     go({name:"orders", found}); return; }
   const act = d.act || d.nav;
   if (!act) return;
-  if (act==="home") go({name:"home"});
+  if (act==="home"){ try{ if (isAdminRoute()){ history.pushState(null,"","/"); document.documentElement.classList.remove("admin-route"); document.title="C Mart Raichur \u2014 Online Shopping, Grocery & Daily Needs Home Delivery | cmartonline.in"; } }catch(e){} go({name:"home"}); }
   else if (act==="cats") go({name:"cats"});
   else if (act==="cart") go({name:"cart"});
   else if (act==="orders") go({name:"orders"});
@@ -4523,7 +4526,7 @@ document.addEventListener("click", e=>{
     go({name:"checkout"});
   }
   else if (act==="back") go(lastListView.name==="list" ? lastListView : {name:"home"});
-  else if (act==="admin") go({name:"admin"});
+  else if (act==="admin"){ try{ history.pushState(null,"","/admin"); document.documentElement.classList.add("admin-route"); document.title="C Mart Admin \u2014 cmartonline.in"; }catch(e){} go({name:"admin"}); }
   else if (act==="login") openLogin();
   else if (act==="gps") useMyLocation(t.classList.contains("gpsbtn") ? t : null);
 });
@@ -4569,6 +4572,8 @@ $("#chatForm").addEventListener("submit", e=>{
   $("#chatInput").value = ""; askAssistant(v);
 });
 document.querySelectorAll("#quickChips .chip").forEach(c=>c.addEventListener("click", ()=>askAssistant(c.dataset.q)));
+window.addEventListener("hashchange",()=>{ if (location.hash==="#admin"){ document.documentElement.classList.add("admin-route"); document.title="C Mart Admin \u2014 cmartonline.in"; go({name:"admin"}); } });
+window.addEventListener("popstate",()=>{ if (isAdminRoute()){ document.documentElement.classList.add("admin-route"); go({name:"admin"}); } else if (view.name==="admin"){ document.documentElement.classList.remove("admin-route"); go({name:"home"}); } });
 let lastOpenState = storeState().open;
 setInterval(()=>{ renderHeader(); const o = storeState().open; if (o !== lastOpenState){ lastOpenState = o; if (view.name==="home") render(); } }, 60000);
 window.CMART = {todayLabel, tomorrowLabel, tomorrowNoteHTML, orderDeliveryLine, searchProducts, renderSuggest, closeSuggest, upiPayload, dynamicQrHTML, waLink, orderMessage, notifyShop, QREnc, assistantReply, checkPincode, storeState, cartSubtotal, deliveryFee, placeOrder, addToCart, PRODUCTS, CATS, adminData, saveAdminData, rebuildCatalog, waCustomerLink, getProducts:()=>PRODUCTS, getAllProducts:()=>ALL_PRODUCTS, getCats:()=>CATS, getSettings:()=>S, customerSession, saveCustomer, openLogin, useMyLocation, haversineKm, mapsLink, savedLocation, gpsStatusHTML, mergedOrders, loadRemoteOrders, mergedCustomers, loadRemoteCustomers, adminCustomersHTML, pollAdminOrders, showNextAdminAlert, dismissAdminAlert, adminUnseenCount, startAdminOrderPoll};
