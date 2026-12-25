@@ -222,6 +222,7 @@ button,a{-webkit-tap-highlight-color:transparent;touch-action:manipulation}
 @keyframes psRipple{from{transform:scale(.75);opacity:.9}to{transform:scale(1.65);opacity:0}}
 #paySuccess .ps-items{margin-top:12px;font-size:13px;color:#a7f3d0;font-weight:800}
 @media(prefers-reduced-motion:reduce){#paySuccess .ps-ripple{display:none}}
+/* free-delivery-above-banner */
 </style>
 <style>
 /* product detail */
@@ -3030,7 +3031,7 @@ function catTileHTML(c){
 }
 const BANNERS = [
  {cls:"b1 xmas", img:1108, tag:"🎄 MERRY CHRISTMAS OFFERS", h:"Up to 90% OFF", p:"Personal care, grocery, home & more — prices include all taxes.", cta:"Shop Christmas deals", act:"deals"},
- {cls:"b2 xmas", img:1015, tag:"🎄 CHRISTMAS FREE DELIVERY", h:"FREE delivery ₹999+", p:"Below ₹999, delivery fee is ₹99. Delivery 11 am–7 pm in Raichur city limits.", cta:"Shop Christmas grocery", act:"cat:1"},
+ {cls:"b2 xmas", img:1015, tag:"🎄 CHRISTMAS FREE DELIVERY", h:"Free delivery above ₹999", p:"Below ₹999, delivery fee is ₹99. Delivery 11 am–7 pm in Raichur city limits.", cta:"Shop Christmas grocery", act:"cat:1"},
  {cls:"b3 xmas", img:1011, tag:"🎁 CHRISTMAS GIFTS", h:"Soaps & skincare", p:"Dettol, Dermatouch, Cetaphil and more daily care essentials.", cta:"Shop now", act:"cat:6"}
 ];
 
@@ -3044,7 +3045,7 @@ function homeHTML(){
     ? "<div><b>Shop closed now — order accepted, delivery tomorrow (" + st.tomorrow + ").</b> Pay now, delivery tomorrow " + esc(S.deliveryText) + ". Shop opens " + st.opensLabel + ".</div></div>"
     : "<div><b>Shop opens " + st.opensLabel + " — order accepted, delivery today (" + st.today + ").</b> Pay now, delivery today " + esc(S.deliveryText) + ".</div></div>");
   h += '<div class="banner" id="banner"><div class="btrack" id="btrack">'
-    + BANNERS.map(b=>{const bp=PRODUCTS.find(p=>p.id===b.img);const bh=b.cls.indexOf("b2")>-1?"FREE delivery "+inr(S.freeAbove)+"+":b.h;const bpTxt=b.cls.indexOf("b2")>-1?"Below "+inr(S.freeAbove)+", delivery fee is "+inr(S.deliveryFee)+". Delivery "+S.deliveryText+" in Raichur city limits.":b.p;return '<button class="bslide ' + b.cls + '" data-banner="' + b.act + '"><span class="deco"></span><span class="deco2"></span>' + (bp&&bp.img?'<img class="bimg" src="'+bp.img+'" alt="C Mart Raichur online shopping offer — grocery and daily needs home delivery" loading="lazy" decoding="async">':"") + '<span class="tag">' + b.tag + "</span><h2>" + bh + "</h2><p>" + bpTxt + '</p><span class="cta">' + b.cta + " " + ic("right") + "</span></button>";}).join("")
+    + BANNERS.map(b=>{const bp=PRODUCTS.find(p=>p.id===b.img);const bh=b.cls.indexOf("b2")>-1?"Free delivery above "+inr(S.freeAbove):b.h;const bpTxt=b.cls.indexOf("b2")>-1?"Below "+inr(S.freeAbove)+", delivery fee is "+inr(S.deliveryFee)+". Delivery "+S.deliveryText+" in Raichur city limits.":b.p;return '<button class="bslide ' + b.cls + '" data-banner="' + b.act + '"><span class="deco"></span><span class="deco2"></span>' + (bp&&bp.img?'<img class="bimg" src="'+bp.img+'" alt="C Mart Raichur online shopping offer — grocery and daily needs home delivery" loading="lazy" decoding="async">':"") + '<span class="tag">' + b.tag + "</span><h2>" + bh + "</h2><p>" + bpTxt + '</p><span class="cta">' + b.cta + " " + ic("right") + "</span></button>";}).join("")
     + '</div>' + '<div class="dots" id="bdots">' + BANNERS.map((_,i)=>'<button data-dot="' + i + '" aria-label="Banner ' + (i+1) + '"></button>').join("") + "</div></div>";
   h += '<div class="sec"><div class="sechead"><div><span class="kicker">Browse</span><h2>Shop by category</h2></div></div><div class="catstrip">'
     + CATS.map(catTileHTML).join("") + "</div></div>";
