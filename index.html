@@ -2463,20 +2463,32 @@ function istNow(){
   if (window.__CMART_NOW__) return new Date(window.__CMART_NOW__);
   return new Date(new Date().toLocaleString("en-US", {timeZone:"Asia/Kolkata"}));
 }
+function dateLabel(d){ return d.toLocaleDateString("en-IN", {weekday:"short", day:"numeric", month:"short"}); }
+function todayLabel(now){ return dateLabel(new Date(now || istNow())); }
 function tomorrowLabel(now){
   const d = new Date(now || istNow());
   d.setDate(d.getDate() + 1);
-  return d.toLocaleDateString("en-IN", {weekday:"short", day:"numeric", month:"short"});
+  return dateLabel(d);
 }
 function storeState(now){
   now = now || istNow();
   const mins = now.getHours()*60 + now.getMinutes();
   const open = mins >= S.openHour*60 && mins < S.closeHour*60;
-  return {open, closeLabel: hourLabel(S.closeHour), opensLabel: hourLabel(S.openHour), tomorrow: tomorrowLabel(now)};
+  /* Morning before opening: delivery TODAY. Only after closing time: delivery tomorrow. */
+  const deliveryTomorrow = mins >= S.closeHour*60;
+  return {open, closeLabel: hourLabel(S.closeHour), opensLabel: hourLabel(S.openHour), today: todayLabel(now), tomorrow: tomorrowLabel(now),
+    deliveryTomorrow, deliveryDay: deliveryTomorrow ? "tomorrow" : "today",
+    deliveryDate: deliveryTomorrow ? tomorrowLabel(now) : todayLabel(now)};
 }
 function tomorrowNoteHTML(st){
   if (st.open) return "";
-  return '<div class="tmrnote">' + ic("clock") + "<div><b>Shop closed now — order accepted, delivery tomorrow.</b><br>Pay now to confirm your order. Delivery tomorrow (" + st.tomorrow + "), " + esc(S.deliveryText) + ", Raichur city limits. Shop opens " + st.opensLabel + ".</div></div>";
+  if (st.deliveryTomorrow) return '<div class="tmrnote">' + ic("clock") + "<div><b>Shop closed now — order accepted, delivery tomorrow.</b><br>Pay now to confirm your order. Delivery tomorrow (" + st.tomorrow + "), " + esc(S.deliveryText) + ", Raichur city limits. Shop opens " + st.opensLabel + ".</div></div>";
+  return '<div class="tmrnote">' + ic("clock") + "<div><b>Shop opens " + st.opensLabel + " — order accepted, delivery today.</b><br>Pay now to confirm your order. Delivery today (" + st.today + "), " + esc(S.deliveryText) + ", Raichur city limits.</div></div>";
+}
+function orderDeliveryLine(order){
+  if (order.deliveryTomorrow) return "Delivery tomorrow (" + (order.deliveryDate || tomorrowLabel()) + "), " + S.deliveryText + " (shop closed now)";
+  if (order.shopClosedAtOrder && order.deliveryDay === "today") return "Delivery today (" + (order.deliveryDate || todayLabel()) + "), " + S.deliveryText + " (shop opens " + hourLabel(S.openHour) + ")";
+  return "";
 }
 function renderHeader(){
   const st = storeState();
@@ -2550,7 +2562,9 @@ function homeHTML(){
   const deals = PRODUCTS.filter(p=>offPct(p)>0).sort((a,b)=>offPct(b)-offPct(a)).slice(0,10);
   const best = PRODUCTS.filter(p=>p.featured);
   let h = '<div class="wrap">';
-  if (!st.open) h += '<div class="closedbanner">' + ic("clock") + "<div><b>Shop closed now — order accepted, delivery tomorrow (" + st.tomorrow + ").</b> Pay now, delivery tomorrow " + esc(S.deliveryText) + ". Shop opens " + st.opensLabel + ".</div></div>";
+  if (!st.open) h += '<div class="closedbanner">' + ic("clock") + (st.deliveryTomorrow
+    ? "<div><b>Shop closed now — order accepted, delivery tomorrow (" + st.tomorrow + ").</b> Pay now, delivery tomorrow " + esc(S.deliveryText) + ". Shop opens " + st.opensLabel + ".</div></div>"
+    : "<div><b>Shop opens " + st.opensLabel + " — order accepted, delivery today (" + st.today + ").</b> Pay now, delivery today " + esc(S.deliveryText) + ".</div></div>");
   h += '<div class="banner" id="banner"><div class="btrack" id="btrack">'
     + BANNERS.map(b=>{const bp=PRODUCTS.find(p=>p.id===b.img);const bh=b.cls==="b2"?"FREE delivery "+inr(S.freeAbove)+"+":b.h;const bpTxt=b.cls==="b2"?"Below "+inr(S.freeAbove)+", delivery fee is "+inr(S.deliveryFee)+". Delivery "+S.deliveryText+" in Raichur city limits.":b.p;return '<button class="bslide ' + b.cls + '" data-banner="' + b.act + '"><span class="deco"></span><span class="deco2"></span>' + (bp&&bp.img?'<img class="bimg" src="'+bp.img+'" alt="C Mart Raichur online shopping offer — grocery and daily needs home delivery" loading="lazy" decoding="async">':"") + '<span class="tag">' + b.tag + "</span><h2>" + bh + "</h2><p>" + bpTxt + '</p><span class="cta">' + b.cta + " " + ic("right") + "</span></button>";}).join("")
     + '</div><div class="dots" id="bdots">' + BANNERS.map((_,i)=>'<button data-dot="' + i + '" aria-label="Banner ' + (i+1) + '"></button>').join("") + "</div></div>";
@@ -2896,7 +2910,7 @@ function cartHTML(){
   if (sess) h += '<div class="notice">' + ic("check") + "<div>Logged in as <b>" + esc(sess.name) + "</b> · +91 " + esc(sess.phone) + " — details auto-filled below.</div></div>";
   if (!st.open) h += tomorrowNoteHTML(st);
   else if (!minOrderOk(sub)) h += '<div class="notice amber">' + ic("info") + "<div>Minimum order is " + inr(S.minOrder) + ". Add " + inr(S.minOrder-sub) + " more to checkout.</div></div>";
-  h += '<button class="bigbtn" data-act="checkout"' + (!minOrderOk(sub) ? " disabled" : "") + ">" + (st.open ? "Proceed to checkout " : "Order now · Delivery tomorrow ") + ic("right") + "</button>";
+  h += '<button class="bigbtn" data-act="checkout"' + (!minOrderOk(sub) ? " disabled" : "") + ">" + (st.open ? "Proceed to checkout " : st.deliveryTomorrow ? "Order now · Delivery tomorrow " : "Order now · Delivery today ") + ic("right") + "</button>";
   h += '<button class="bigbtn ghost" data-act="home" style="margin-top:10px">Continue shopping</button></div></div></div>';
   return h;
 }
@@ -3160,7 +3174,7 @@ function checkoutHTML(){
   const total = sub+fee, payload = upiPayload(total, pendingCode);
   const saved = store.get("customer", {});
   let h = '<div class="wrap"><div class="listhead"><button class="backbtn" data-act="cart" aria-label="Back">' + ic("left") + "</button><div><h2>Checkout</h2>"
-    + '<div class="cnt">Prepaid UPI order · Delivery ' + (st.open ? esc(S.deliveryText) + " today" : "tomorrow (" + st.tomorrow + "), " + esc(S.deliveryText)) + '</div></div></div>';
+    + '<div class="cnt">Prepaid UPI order · Delivery ' + (st.deliveryTomorrow ? "tomorrow (" + st.tomorrow + "), " + esc(S.deliveryText) : "today (" + st.today + "), " + esc(S.deliveryText)) + '</div></div></div>';
   if (!st.open) h += tomorrowNoteHTML(st);
   h += '<form id="checkoutForm" class="checkoutform"><div class="panel"><h3>' + ic("pin") + "Delivery details</h3>" + gpsBoxHTML()
     + '<div class="field"><label>Your name *</label><input name="name" required value="' + esc(saved.name||"") + '" placeholder="Full name"></div>'
@@ -3184,8 +3198,8 @@ function checkoutHTML(){
     + upiAppBtnsHTML(total, pendingCode, true)
     + '<p class="note">Payment first, then WhatsApp — no separate order step. In WhatsApp, tap Send to finish. The shop verifies your payment in the bank before delivery. Cancellation after delivery: ₹99 deducted, balance refunded in 2 working days.</p>'
     + "</div>";
-  h += '<button class="bigbtn gold" type="submit" name="payMode" value="upi">' + ic("wallet") + "Pay " + inr(total) + (st.open ? "" : " · Delivery tomorrow") + "</button>";
-  if (!st.open) h += '<p class="note" style="text-align:center;margin-top:10px">Shop closed now — payment accepted, delivery tomorrow (' + st.tomorrow + '), ' + esc(S.deliveryText) + '.</p>';
+  h += '<button class="bigbtn gold" type="submit" name="payMode" value="upi">' + ic("wallet") + "Pay " + inr(total) + (st.open ? "" : st.deliveryTomorrow ? " · Delivery tomorrow" : " · Delivery today") + "</button>";
+  if (!st.open) h += '<p class="note" style="text-align:center;margin-top:10px">' + (st.deliveryTomorrow ? "Shop closed now — payment accepted, delivery tomorrow (" + st.tomorrow + "), " : "Shop opens " + st.opensLabel + " — payment accepted, delivery today (" + st.today + "), ") + esc(S.deliveryText) + '.</p>';
   h += "</form></div>";
   return h;
 }
@@ -3211,7 +3225,7 @@ function placeOrder(form, mode){
     landmark:cust.landmark, pincode:cust.pincode, note:cust.note, paymentStatus:"Payment pending", paymentMode:(mode||"upi"), paymentMethod:(PAY_METHODS[mode]||PAY_METHODS.upi),
     items: ids.map(id=>({id:+id, name:byId[id].name, variant:byId[id].variant, price:byId[id].price, qty:cart[id]})),
     subtotal:sub, fee, total:sub+fee, status:0, placedAt:new Date().toISOString(), location: savedLocation(),
-    deliveryTomorrow: !st.open, deliveryDate: st.open ? "" : st.tomorrow};
+    deliveryTomorrow: st.deliveryTomorrow, deliveryDay: st.deliveryDay, deliveryDate: st.deliveryDate, shopClosedAtOrder: !st.open};
   const orders = store.get("orders", []); orders.unshift(order); store.set("orders", orders);
   try { if (window.CMART_DB.saveOrder) window.CMART_DB.saveOrder(order); } catch(e){}
   const sess = customerSession();
@@ -3236,7 +3250,7 @@ function orderMessage(order){
     "Delivery: " + (order.fee===0 ? (order.items.every(it=>it.id===9999) ? "FREE (test)" : "FREE") : inr(order.fee)),
     "Total: " + inr(order.total) + " (UPI payment)",
     "Payment done via " + (order.paymentMethod || "UPI") + " — please verify in bank",
-    ...(order.deliveryTomorrow ? ["Delivery tomorrow (" + (order.deliveryDate || tomorrowLabel()) + "), " + S.deliveryText + " (shop closed now)"] : []), "",
+    ...(orderDeliveryLine(order) ? [orderDeliveryLine(order)] : []), "",
     "Name: " + order.name, "Mobile: " + order.phone,
     "Address: " + order.address + ", " + order.area + (order.landmark?", near "+order.landmark:"") + " — " + order.pincode);
   if (order.location) lines.push("Location: " + mapsLink(order.location) + (order.location.inRange ? "" : " (outside Raichur city limits)"));
@@ -3267,9 +3281,9 @@ function confirmHTML(order, waOpened){
   let h = '<div class="wrap"><div class="ordercard"><span class="deco"></span><div class="tick">' + ic(waiting ? "wallet" : "check") + "</div>"
     + "<h2>" + (waiting ? "Pay " + inr(order.total) + " in your UPI app" : "Order placed, " + esc(order.name.split(" ")[0]) + "!") + "</h2>"
     + "<p>" + (waiting
-        ? "<b>Step 1:</b> Pay " + inr(order.total) + " in your UPI app or by QR scan. <b>Step 2:</b> Return here or tap the big green <b>Payment Done</b> button below — your order goes direct to the shop on WhatsApp." + (order.deliveryTomorrow ? "<br><b>Shop closed now — delivery tomorrow (" + esc(order.deliveryDate || "") + "), " + esc(S.deliveryText) + ".</b>" : "")
-        : auto ? "Payment done — <b>order sent direct to the shop on WhatsApp</b>. The shop will verify your payment in the bank and confirm before delivery. " + (order.deliveryTomorrow ? "<b>Delivery tomorrow (" + esc(order.deliveryDate || "") + "), " + esc(S.deliveryText) + "</b>" : "Delivery " + esc(S.deliveryText)) + " within Raichur city limits."
-        : "Payment done — your order has gone direct to the shop on WhatsApp. The shop will verify your payment in the bank and confirm before delivery. " + (order.deliveryTomorrow ? "<b>Delivery tomorrow (" + esc(order.deliveryDate || "") + "), " + esc(S.deliveryText) + "</b>" : "Delivery " + esc(S.deliveryText)) + " within Raichur city limits.") + "</p>"
+        ? "<b>Step 1:</b> Pay " + inr(order.total) + " in your UPI app or by QR scan. <b>Step 2:</b> Return here or tap the big green <b>Payment Done</b> button below — your order goes direct to the shop on WhatsApp." + (orderDeliveryLine(order) ? "<br><b>" + esc(orderDeliveryLine(order)) + ".</b>" : "")
+        : auto ? "Payment done — <b>order sent direct to the shop on WhatsApp</b>. The shop will verify your payment in the bank and confirm before delivery. " + (orderDeliveryLine(order) ? "<b>" + esc(orderDeliveryLine(order)) + "</b>" : "Delivery today, " + esc(S.deliveryText)) + " within Raichur city limits."
+        : "Payment done — your order has gone direct to the shop on WhatsApp. The shop will verify your payment in the bank and confirm before delivery. " + (orderDeliveryLine(order) ? "<b>" + esc(orderDeliveryLine(order)) + "</b>" : "Delivery today, " + esc(S.deliveryText)) + " within Raichur city limits.") + "</p>"
     + '<span class="code">Order code: ' + order.code + "</span></div>";
   if (waiting) h += '<div class="panel verifybox"><div class="paysteps"><span>1 · Pay ' + inr(order.total) + '</span><span>2 · Tap below</span></div>'
     + '<div class="vtotal">' + inr(order.total) + '</div><p class="note" style="margin:2px 0 4px">Order code <b>' + order.code + '</b></p>'
@@ -3659,7 +3673,7 @@ function showNextAdminAlert(){
   pop.setAttribute("role", "alertdialog");
   pop.setAttribute("aria-label", "New order received");
   pop.innerHTML = '<div class="aop-card">'
-    + '<div class="aop-head"><b>NEW ORDER!</b><span>' + esc(o.code||"") + (o.deliveryTomorrow ? " · Delivery tomorrow" : "") + "</span></div>"
+    + '<div class="aop-head"><b>NEW ORDER!</b><span>' + esc(o.code||"") + (o.deliveryTomorrow ? " · Delivery tomorrow" : (o.shopClosedAtOrder && o.deliveryDay === "today" ? " · Delivery today" : "")) + "</span></div>"
     + '<div class="aop-amt">' + inr(o.total||0) + "</div>"
     + '<div class="aop-row"><b>Items:</b> ' + (items || "-") + "</div>"
     + '<div class="aop-row"><b>Customer:</b> ' + esc(o.name||"") + " · " + esc(o.phone||"") + "</div>"
@@ -3957,7 +3971,7 @@ function showPaySuccess(order){
     el.innerHTML = '<canvas></canvas><div class="ps-card">'
       + '<svg class="ps-check" viewBox="0 0 104 104" aria-hidden="true"><defs><linearGradient id="psGrad" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#5eead4"/><stop offset=".55" stop-color="#34d399"/><stop offset="1" stop-color="#e9bc45"/></linearGradient></defs>'
       + '<circle cx="52" cy="52" r="48" fill="rgba(255,255,255,.10)"/><circle class="ps-ring" cx="52" cy="52" r="48"/><path class="ps-tick" d="M32 54 L46 68 L74 38"/></svg>'
-      + "<h2>Payment Done ✓</h2><p>Order sent to C Mart on WhatsApp.<br>The shop will verify your payment and confirm." + (order.deliveryTomorrow ? "<br><b>Delivery tomorrow (" + esc(order.deliveryDate || "") + ")</b>" : "") + "</p>"
+      + "<h2>Payment Done ✓</h2><p>Order sent to C Mart on WhatsApp.<br>The shop will verify your payment and confirm." + (orderDeliveryLine(order) ? "<br><b>" + esc(orderDeliveryLine(order)) + "</b>" : "") + "</p>"
       + '<span class="ps-code">' + esc(order.code) + " · " + inr(order.total) + "</span>"
       + '<div class="ps-tap">Tap to continue</div></div>';
     document.body.appendChild(el);
@@ -4457,7 +4471,7 @@ $("#chatForm").addEventListener("submit", e=>{
 document.querySelectorAll("#quickChips .chip").forEach(c=>c.addEventListener("click", ()=>askAssistant(c.dataset.q)));
 let lastOpenState = storeState().open;
 setInterval(()=>{ renderHeader(); const o = storeState().open; if (o !== lastOpenState){ lastOpenState = o; if (view.name==="home") render(); } }, 60000);
-window.CMART = {tomorrowLabel, tomorrowNoteHTML, searchProducts, renderSuggest, closeSuggest, upiPayload, dynamicQrHTML, waLink, orderMessage, notifyShop, QREnc, assistantReply, checkPincode, storeState, cartSubtotal, deliveryFee, placeOrder, addToCart, PRODUCTS, CATS, adminData, saveAdminData, rebuildCatalog, waCustomerLink, getProducts:()=>PRODUCTS, getAllProducts:()=>ALL_PRODUCTS, getCats:()=>CATS, getSettings:()=>S, customerSession, saveCustomer, openLogin, useMyLocation, haversineKm, mapsLink, savedLocation, gpsStatusHTML, mergedOrders, loadRemoteOrders, mergedCustomers, loadRemoteCustomers, adminCustomersHTML, pollAdminOrders, showNextAdminAlert, dismissAdminAlert, adminUnseenCount, startAdminOrderPoll};
+window.CMART = {todayLabel, tomorrowLabel, tomorrowNoteHTML, orderDeliveryLine, searchProducts, renderSuggest, closeSuggest, upiPayload, dynamicQrHTML, waLink, orderMessage, notifyShop, QREnc, assistantReply, checkPincode, storeState, cartSubtotal, deliveryFee, placeOrder, addToCart, PRODUCTS, CATS, adminData, saveAdminData, rebuildCatalog, waCustomerLink, getProducts:()=>PRODUCTS, getAllProducts:()=>ALL_PRODUCTS, getCats:()=>CATS, getSettings:()=>S, customerSession, saveCustomer, openLogin, useMyLocation, haversineKm, mapsLink, savedLocation, gpsStatusHTML, mergedOrders, loadRemoteOrders, mergedCustomers, loadRemoteCustomers, adminCustomersHTML, pollAdminOrders, showNextAdminAlert, dismissAdminAlert, adminUnseenCount, startAdminOrderPoll};
 render();
 </script>
 
