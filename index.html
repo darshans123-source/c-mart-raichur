@@ -2194,6 +2194,9 @@ let CATS = [], ALL_CATS = [], PRODUCTS = [], ALL_PRODUCTS = [], S = {}, byId = {
    so a product added on the Admin phone is visible to all customers. */
 let remoteProductRows = store.get("remoteProducts", []);
 if (!Array.isArray(remoteProductRows)) remoteProductRows = [];
+let remoteCategoryRows = store.get("remoteCategories", []);
+if (!Array.isArray(remoteCategoryRows)) remoteCategoryRows = [];
+let pendingCatImg = undefined;
 function mergeProductCatalog(baseProducts, d, remoteRows){
   const del = new Set((d && d.prodDeleted) || []);
   const remote = {};
@@ -2312,7 +2315,15 @@ function variantsText(prod){
 }
 function rebuildCatalog(){
   const d = adminData();
-  ALL_CATS = [...DATA.categories.map(c=>({...c, ...(d.catEdits[c.id]||{})})), ...d.catAdded];
+  const remoteCats = {};
+  remoteCategoryRows.forEach(r=>{ if (r && r.category && r.category.id != null) remoteCats[r.category.id] = r; });
+  const baseCatIds = new Set(DATA.categories.map(c=>c.id));
+  ALL_CATS = [
+    ...DATA.categories.filter(c=>!(remoteCats[c.id] && remoteCats[c.id].deleted))
+      .map(c=>({...c, ...(d.catEdits[c.id]||{}), ...((remoteCats[c.id] && remoteCats[c.id].category) || {})})),
+    ...d.catAdded.filter(c=>!remoteCats[c.id]).map(c=>({...c})),
+    ...Object.values(remoteCats).filter(r=>!r.deleted && !baseCatIds.has(+r.category.id)).map(r=>({...r.category, id:+r.category.id}))
+  ];
   CATS = ALL_CATS.filter(c=>!c.hidden);
   catById = {}; ALL_CATS.forEach(c=>catById[c.id]=c);
   ALL_PRODUCTS = mergeProductCatalog(DATA.products, d, remoteProductRows);
@@ -2473,10 +2484,14 @@ function loadRemoteProducts(){
     .then(r=>r.ok ? r.json() : null)
     .then(rows=>{
       if (!Array.isArray(rows)) return false;
-      const next = rows.filter(r=>r && r.data && (r.data.product || r.data.deleted))
+      const next = rows.filter(r=>r && r.data && r.data.kind !== "category" && (r.data.product || r.data.deleted))
         .map(r=>({id:+r.id, deleted:!!r.data.deleted, product:r.data.product || null, updatedAt:r.data.updatedAt || ""}));
-      const changed = JSON.stringify(next) !== JSON.stringify(remoteProductRows);
+      const nextCats = rows.filter(r=>r && r.data && r.data.kind === "category" && r.data.category)
+        .map(r=>({id:+r.id, deleted:!!r.data.deleted, category:r.data.category, updatedAt:r.data.updatedAt || ""}));
+      const changed = JSON.stringify(next) !== JSON.stringify(remoteProductRows)
+        || JSON.stringify(nextCats) !== JSON.stringify(remoteCategoryRows);
       remoteProductRows = next; cacheRemoteProducts();
+      remoteCategoryRows = nextCats; store.set("remoteCategories", remoteCategoryRows);
       if (changed){
         rebuildCatalog();
         const busy = view.name === "checkout" || view.name === "confirm" || (view.name === "admin" && adminTab === "add");
@@ -2575,6 +2590,37 @@ function syncProductDeleted(id){
     else { queueProductSync(row); toast("Deleted here \u2014 will go live when internet returns"); }
     return ok;
   });
+}
+function syncCategoryLive(catId){
+  const c = catById[catId]; if (!c) return Promise.resolve(false);
+  const category = {id:+c.id, name:String(c.name||"").slice(0,60), color:c.color || "#dcfce7",
+    hidden:!!c.hidden, img:c.img || ""};
+  toast("Making category live for all customers\u2026");
+  return compressImageDataUri(category.img).then(img=>{
+    category.img = img || "";
+    const rowId = 600000000000 + (+catId);
+    const data = {kind:"category", deleted:false, category, updatedAt:new Date().toISOString()};
+    return sbUpsert("products", {id:rowId, data}).then(ok=>{
+      if (ok){
+        remoteCategoryRows = remoteCategoryRows.filter(r=>+r.category.id !== +catId);
+        remoteCategoryRows.push({id:rowId, deleted:false, category, updatedAt:data.updatedAt});
+        store.set("remoteCategories", remoteCategoryRows); rebuildCatalog();
+        toast("Category live for all customers \u2713");
+      } else toast("Category saved on this phone \u2014 internet issue, try Make Live again");
+      return ok;
+    });
+  });
+}
+function readCategoryImageFile(file, done){
+  if (!file) return;
+  if (!/^image\//.test(file.type || "")){ toast("Only image files allowed"); return; }
+  const reader = new FileReader();
+  reader.onload = ()=>compressImageDataUri(reader.result).then(img=>{
+    if (img && dataUriBytes(img) > 307200){ toast("Image too big \u2014 choose a smaller photo"); return; }
+    done(img); toast("Category photo ready");
+  });
+  reader.onerror = ()=>toast("Could not read that photo");
+  reader.readAsDataURL(file);
 }
 function migrateLocalAdminProducts(){
   /* one-time: products added/edited on this phone before live sync existed go live now */
@@ -2974,7 +3020,8 @@ const CAT_PHOTO = {1:1015, 6:1011, 7:1058, 8:1001, 9:1016, 10:1055};
 function catTileHTML(c){
   const count = PRODUCTS.filter(p=>p.cat===c.id).length;
   const rep = PRODUCTS.find(p=>p.id===CAT_PHOTO[c.id]);
-  const inner = (rep && rep.img) ? '<img loading="lazy" decoding="async" src="' + rep.img + '" alt="' + esc(c.name) + '" loading="lazy" decoding="async">' : ic(CAT_ICON[c.id]||"basket");
+  const catImg = c.img || (rep && rep.img);
+  const inner = catImg ? '<img loading="lazy" decoding="async" src="' + catImg + '" alt="' + esc(c.name) + '">' : ic(CAT_ICON[c.id]||"basket");
   return '<button class="catitem" data-cat="' + c.id + '"><span class="catic" style="background:linear-gradient(150deg,' + c.color + ',#ffffff)">' + inner + "</span><span>" + esc(c.name) + (count===0 ? "<small class=\"catcount\">Coming soon</small>" : "<small class=\"catcount\">" + count + " items</small>") + "</span></button>";
 }
 const BANNERS = [
@@ -3236,7 +3283,7 @@ function listHTML(){
   let h = '<div class="wrap"><div class="listhead"><button class="backbtn" data-act="home" aria-label="Back">' + ic("left") + "</button>"
     + "<div><h2>" + esc(title) + '</h2><div class="cnt">' + items.length + (items.length===1?" product":" products") + " · Delivery 11 am–7 pm</div></div></div>";
   h += '<div class="listlayout"><aside class="listside"><div class="sidehead">Categories</div><div class="sidecats">'
-    + CATS.map(c=>{const rep=PRODUCTS.find(p=>p.id===CAT_PHOTO[c.id]);const inner=(rep&&rep.img)?'<img src="'+rep.img+'" alt="' + esc(c.name) + '" loading="lazy" decoding="async">':ic(CAT_ICON[c.id]||"basket");
+    + CATS.map(c=>{const rep=PRODUCTS.find(p=>p.id===CAT_PHOTO[c.id]);const ci=c.img||(rep&&rep.img);const inner=ci?'<img src="'+ci+'" alt="' + esc(c.name) + '" loading="lazy" decoding="async">':ic(CAT_ICON[c.id]||"basket");
       return '<button class="sidecat' + (view.kind==="cat"&&view.catId===c.id?" on":"") + '" data-cat="' + c.id + '"><span class="sidecatimg" style="background:linear-gradient(150deg,' + c.color + ',#ffffff)">' + inner + "</span><span>" + esc(c.name) + "</span></button>";}).join("")
     + "</div></aside><div class=\"listmain\">";
   const sorts = [["popular","Sort"],["price-asc","Price: Low"],["price-desc","Price: High"],["discount","Discount"]];
@@ -3928,18 +3975,23 @@ function adminCategoriesHTML(){
   let h = '<div class="panel"><h3>' + ic("grid") + "Categories</h3>"
     + ALL_CATS.map(c=>{
         const count = ALL_PRODUCTS.filter(p=>p.cat===c.id).length;
-        return '<div class="admincat"><div class="cinfo"><b>' + esc(c.name) + (c.hidden?' <span class="hidetag">HIDDEN</span>':"") + "</b><span>" + count + " product(s)</span></div>"
+        return '<div class="admincat"><div class="cthumb">' + (c.img ? '<img loading="lazy" decoding="async" src="' + c.img + '" alt="' + esc(c.name) + '">' : ic(CAT_ICON[c.id]||"grid")) + '</div>'
+          + '<div class="cinfo"><b>' + esc(c.name) + (c.hidden?' <span class="hidetag">HIDDEN</span>':"") + "</b><span>" + count + " product(s)</span></div>"
           + '<input data-catname="' + c.id + '" value="' + esc(c.name) + '" aria-label="Category name">'
           + '<button class="chip on" data-catrename="' + c.id + '">Rename</button>'
+          + '<label class="chip" style="cursor:pointer">Photo<input type="file" accept="image/*" data-catimg="' + c.id + '" style="display:none"></label>'
+          + (c.img ? '<button class="chip danger" data-catimgremove="' + c.id + '">Remove Photo</button>' : "")
+          + '<button class="chip" style="background:#ecfdf5;color:#065f46;border-color:#6ee7b7" data-catlive="' + c.id + '">Make Live</button>'
           + '<button class="chip" data-cathide="' + c.id + '">' + (c.hidden?"Show":"Hide") + "</button></div>";
       }).join("")
-    + '<p class="note">Hiding a category also hides its products on the website. Nothing is deleted.</p></div>';
+    + '<p class="note">Add a photo, rename, hide or add a category — it goes live for all customers automatically. Hiding a category also hides its products.</p></div>';
   h += '<form id="catAddForm"><div class="panel"><h3>' + ic("plus") + "Add category</h3>"
     + '<div class="field"><label>Category name *</label><input name="name" maxlength="60" required placeholder="e.g. Fresh & Frozen"></div>'
+    + '<div class="field"><label>Category photo</label><div class="adminphoto" id="catPhotoPreview">' + (pendingCatImg ? '<img src="' + pendingCatImg + '" alt="Category photo">' : "<span>No photo - icon tile will show</span>") + '</div><input type="file" id="catPhotoFile" accept="image/*"><p class="note">Photo auto-compresses under 200 KB and shows on the home category tile for all customers.</p></div>'
     + '<div class="field"><label>Tile colour</label><select name="color">'
     + [["#fef3c7","Yellow"],["#dcfce7","Green"],["#dbeafe","Blue"],["#fce7f3","Pink"],["#ede9fe","Purple"],["#ffedd5","Orange"],["#ccfbf1","Teal"],["#fee2e2","Red"]]
       .map(([v,l])=>'<option value="' + v + '">' + l + "</option>").join("")
-    + '</select></div><button class="bigbtn" type="submit">' + ic("plus") + "Add category</button></div></form>";
+    + '</select></div><button class="bigbtn" type="submit">' + ic("plus") + "Add Category — Make Live</button></div></form>";
   return h;
 }
 function adminOrdersHTML(){
@@ -4736,7 +4788,7 @@ function bindAdmin(){
     const idx = d.catAdded.findIndex(c=>c.id===id);
     if (idx>=0) d.catAdded[idx] = {...d.catAdded[idx], name};
     else d.catEdits[id] = {...(d.catEdits[id]||{}), name};
-    if (adminSave(d, "Category renamed")) render();
+    if (adminSave(d, null)){ render(); syncCategoryLive(id).then(()=>{ if (adminUnlocked && view.name==="admin") render(); }); }
   }));
   document.querySelectorAll("[data-cathide]").forEach(b=>b.addEventListener("click", ()=>{
     const id = +b.dataset.cathide, c = catById[id]; if (!c) return;
@@ -4744,7 +4796,32 @@ function bindAdmin(){
     const idx = d.catAdded.findIndex(x=>x.id===id);
     if (idx>=0) d.catAdded[idx] = {...d.catAdded[idx], hidden:!c.hidden};
     else d.catEdits[id] = {...(d.catEdits[id]||{}), hidden:!c.hidden};
-    if (adminSave(d, c.hidden ? "Category shown" : "Category hidden")) render();
+    if (adminSave(d, null)){ render(); syncCategoryLive(id).then(()=>{ if (adminUnlocked && view.name==="admin") render(); }); }
+  }));
+  document.querySelectorAll("[data-catimg]").forEach(inp=>inp.addEventListener("change", ()=>{
+    const id = +inp.dataset.catimg;
+    readCategoryImageFile(inp.files && inp.files[0], img=>{
+      const d = adminData();
+      const idx = d.catAdded.findIndex(c=>c.id===id);
+      if (idx>=0) d.catAdded[idx] = {...d.catAdded[idx], img};
+      else d.catEdits[id] = {...(d.catEdits[id]||{}), img};
+      if (adminSave(d, null)){ render(); syncCategoryLive(id).then(()=>{ if (adminUnlocked && view.name==="admin") render(); }); }
+    });
+  }));
+  document.querySelectorAll("[data-catimgremove]").forEach(b=>b.addEventListener("click", ()=>{
+    const id = +b.dataset.catimgremove, d = adminData();
+    const idx = d.catAdded.findIndex(c=>c.id===id);
+    if (idx>=0) d.catAdded[idx] = {...d.catAdded[idx], img:""};
+    else d.catEdits[id] = {...(d.catEdits[id]||{}), img:""};
+    if (adminSave(d, null)){ render(); syncCategoryLive(id).then(()=>{ if (adminUnlocked && view.name==="admin") render(); }); }
+  }));
+  document.querySelectorAll("[data-catlive]").forEach(b=>b.addEventListener("click", ()=>{
+    syncCategoryLive(+b.dataset.catlive).then(()=>{ if (adminUnlocked && view.name==="admin") render(); });
+  }));
+  const cpf = $("#catPhotoFile");
+  if (cpf) cpf.addEventListener("change", ()=>readCategoryImageFile(cpf.files && cpf.files[0], img=>{
+    pendingCatImg = img;
+    const pv = $("#catPhotoPreview"); if (pv) pv.innerHTML = '<img src="' + img + '" alt="Category photo">';
   }));
   const caf = $("#catAddForm");
   if (caf) caf.addEventListener("submit", e=>{
@@ -4753,9 +4830,10 @@ function bindAdmin(){
     const name = (fd.get("name")||"").trim();
     if (!name){ toast("Category name is required"); return; }
     const d = adminData();
-    const maxId = Math.max(0, ...DATA.categories.map(c=>c.id), ...d.catAdded.map(c=>c.id));
-    d.catAdded.push({id:maxId+1, name, color:fd.get("color")||"#dcfce7"});
-    if (adminSave(d, "Category added: " + name)) render();
+    let newCatId = Date.now(); while (catById[newCatId]) newCatId++;
+    d.catAdded.push({id:newCatId, name, color:fd.get("color")||"#dcfce7", img:pendingCatImg || ""});
+    pendingCatImg = undefined;
+    if (adminSave(d, null)){ render(); syncCategoryLive(newCatId).then(()=>{ if (adminUnlocked && view.name==="admin") render(); }); }
   });
   /* orders */
   document.querySelectorAll("[data-status]").forEach(sel=>sel.addEventListener("change", ()=>{
@@ -5421,7 +5499,8 @@ document.addEventListener('DOMContentLoaded',function(){scan(document);});})();
 #productForm .field label{font-size:14px;font-weight:900}
 #productForm .bigbtn{min-height:56px;font-size:16px;font-weight:900}
 .adminprod .cinfo b{font-size:15px}
+.adminprodacts .chip.danger{min-height:48px;padding:11px 18px;font-size:15px;font-weight:900;background:#fee2e2;color:#b91c1c;border:1.5px solid #fca5a5}
 </style>
-<!-- admin-live-products: Admin add/edit/hide/delete + expiry/out-of-stock sync live for all customers -->
+<!-- admin-live-products: Admin add/edit/hide/delete + expiry/out-of-stock + category photo sync live for all customers -->
 </body>
 </html>
