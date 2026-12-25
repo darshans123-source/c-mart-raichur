@@ -3977,7 +3977,7 @@ function footerHTML(){
     + '<div class="fbtns"><a href="tel:+91' + S.phone + '">' + ic("phone") + "Call store</a>"
     + '<a href="https://wa.me/' + S.whatsapp + '" target="_blank" rel="noopener">' + ic("msg") + "WhatsApp</a>"
     + '<button data-act="admin">' + ic("lock") + "Admin login</button></div>"
-    + '</div><div class="credit">Designed by Darshan — AI Developer · Contact 63621 53234 · www.cmartonline.in</div></div>';
+    + '</div><div class="credit">© ' + new Date().getFullYear() + ' C Mart Raichur. All rights reserved.</div><div class="credit">Designed by Darshan — AI Developer · Contact 63621 53234 · www.cmartonline.in</div></div>';
 }
 /* assistant (rule-based, catalog-grounded) */
 const SYN = {milk:["milk","haalu","doodh"],atta:["atta","hittu","flour"],rice:["rice","akki","chawal","basmati"],
@@ -4763,6 +4763,6 @@ footer{background:linear-gradient(165deg,#063b42,#0b7a75)!important;color:#fff}
 footer a,footer p,footer h3,footer li{color:rgba(255,255,255,.92)!important}
 .bslide p{color:rgba(255,255,255,.94)!important}
 .catitem small.catcount{color:#0b7a75!important;font-weight:750;text-shadow:none!important}
-</style>
+/* fix-list: no horizontal scroll/mobile overflow */html,body{overflow-x:clip;max-width:100%}img,video{max-width:100%}</style>
 </body>
 </html>
