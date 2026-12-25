@@ -161,6 +161,66 @@ header{position:sticky;top:0;z-index:50;color:#fff;background:linear-gradient(13
 .empty{text-align:center;color:var(--mut);padding:46px 18px;font-size:15px}
 .empty svg{width:54px;height:54px;color:#b9cbb8;display:block;margin:0 auto 12px}
 .empty b{color:var(--ink);display:block;font-size:16px;margin-bottom:4px}
+
+/* real-upi-checkout */
+.paysheet{background:linear-gradient(160deg,rgba(255,255,255,.97),rgba(236,253,245,.94));border:1px solid rgba(255,255,255,.9);border-radius:24px;padding:0;overflow:hidden;box-shadow:0 24px 50px rgba(2,44,34,.35),inset 0 1px 0 #fff;color:#0f2e26;text-align:left}
+.paysheet .ps-head{display:flex;align-items:center;gap:12px;padding:16px 18px 12px;background:linear-gradient(120deg,#042f2e,#065f46 55%,#059669);color:#fff}
+.ps-logo{width:52px;height:52px;border-radius:14px;background:#fff;display:flex;align-items:center;justify-content:center;overflow:hidden;flex:0 0 auto;box-shadow:0 6px 16px rgba(0,0,0,.25)}
+.ps-logo img{width:100%;height:100%;object-fit:contain;padding:4px}
+.ps-merch{flex:1;min-width:0}.ps-merch b{font-size:19px;display:flex;align-items:center;gap:6px;flex-wrap:wrap}
+.ps-verified{background:#fbbf24;color:#451a03;font-size:10px;font-weight:900;padding:2px 7px;border-radius:99px;letter-spacing:.4px}
+.ps-merch span{display:block;font-size:12px;opacity:.85;margin-top:2px}
+.ps-secure{text-align:right;font-size:11px;font-weight:800;line-height:1.6}.ps-secure .lock{font-size:17px}
+.ps-timer{background:rgba(255,255,255,.16);border:1px solid rgba(255,255,255,.35);padding:2px 8px;border-radius:99px;font-variant-numeric:tabular-nums}
+.ps-amt{padding:16px 18px 4px;text-align:center}
+.ps-amt small{display:block;font-size:12px;font-weight:800;letter-spacing:1.6px;color:#047857;text-transform:uppercase}
+.ps-amt b{font-size:44px;font-weight:900;letter-spacing:-1px;color:#042f2e;line-height:1.15}
+.ps-code{display:inline-block;background:#ecfdf5;border:1px dashed #34d399;color:#065f46;font-weight:800;font-size:12.5px;padding:4px 12px;border-radius:99px;margin-top:4px}
+.ps-deliv{margin:12px 18px 0;background:#fffbeb;border:1px solid #fde68a;border-radius:14px;padding:10px 14px;font-size:13px;color:#78350f;line-height:1.55}
+.ps-sec{padding:16px 18px 4px;font-size:12px;font-weight:900;letter-spacing:1.4px;color:#047857;text-transform:uppercase}
+.ps-methods{padding:8px 14px 4px;display:grid;gap:9px}
+.ps-method{display:flex;align-items:center;gap:13px;width:100%;background:#fff;border:1.5px solid #d1fae5;border-radius:16px;padding:12px 14px;cursor:pointer;text-align:left;font:inherit;color:#0f2e26;box-shadow:0 4px 14px rgba(6,95,70,.08);text-decoration:none;min-height:60px;box-sizing:border-box}
+.ps-method:active{transform:scale(.98);border-color:#059669}
+.ps-ico{width:42px;height:42px;border-radius:12px;display:flex;align-items:center;justify-content:center;font-weight:900;flex:0 0 auto;font-size:15px}
+.ps-ico.gpay{background:#fff;border:1.5px solid #e5e7eb;font-size:21px}
+.ps-ico.phonepe{background:#5f259f;color:#fff}
+.ps-ico.paytm{background:#002e6e;color:#00b9f1;font-size:11px}
+.ps-ico.bhim{background:linear-gradient(120deg,#f97316,#16a34a);color:#fff;font-size:11px}
+.ps-method b{font-size:16px;display:block}.ps-method .sub{font-size:12px;color:#5b7a6e;display:block;margin-top:1px}
+.ps-method .chev{margin-left:auto;color:#059669;font-size:22px;font-weight:900}
+.ps-or{display:flex;align-items:center;gap:12px;margin:16px 18px 2px;color:#5b7a6e;font-size:12px;font-weight:800;letter-spacing:1px}
+.ps-or:before,.ps-or:after{content:"";flex:1;height:1px;background:#c9e8da}
+.paysheet .realqr{margin:10px auto 4px;box-shadow:0 14px 34px rgba(2,44,34,.22)}
+.ps-bill{margin:14px 18px 0;background:#f0fdf7;border:1px solid #d1fae5;border-radius:16px;padding:12px 16px}
+.ps-bill .billrow{color:#134e3a}.ps-bill .billrow.total{color:#042f2e;border-top:1.5px dashed #6ee7b7;margin-top:6px;padding-top:9px}
+.ps-foot{padding:14px 18px 18px;text-align:center}
+.ps-trust{display:flex;justify-content:center;gap:8px;flex-wrap:wrap;margin-top:12px}
+.ps-trust span{background:#ecfdf5;color:#065f46;border:1px solid #a7f3d0;font-size:11px;font-weight:800;padding:4px 10px;border-radius:99px}
+.paysheet .upirow{margin:12px 18px 0}
+.paysheet .paysteps{margin:12px 18px 0}
+.paysheet .paydone{margin:12px 18px 0;width:calc(100% - 36px);max-width:none}
+.paysheet .note{color:#47665a}
+@media(max-width:420px){.ps-amt b{font-size:38px}.ps-secure{display:none}}
+/* premium-perf: less lag, care use */
+img{content-visibility:auto}
+.card,.pcard,.catcard{content-visibility:auto;contain-intrinsic-size:auto 220px}
+.panel.paysheet{padding:0!important}
+@media(max-width:760px){
+ .panel,.card,.pcard{backdrop-filter:none!important;-webkit-backdrop-filter:none!important;box-shadow:0 6px 18px rgba(2,44,34,.14)}
+ header,.topbar,.bottomnav{backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px)}
+}
+html{scroll-behavior:smooth}
+button,a{-webkit-tap-highlight-color:transparent;touch-action:manipulation}
+:focus-visible{outline:3px solid #fbbf24;outline-offset:2px}
+@media(prefers-reduced-motion:reduce){*{animation-duration:.01ms!important;transition-duration:.01ms!important;scroll-behavior:auto!important}}
+
+/* premium-success-anim */
+#paySuccess .ps-card{animation:psIn .55s cubic-bezier(.2,1.4,.3,1) both}
+#paySuccess .ps-ripple{position:absolute;left:50%;top:86px;width:110px;height:110px;margin:-55px 0 0 -55px;border-radius:50%;border:2px solid rgba(94,234,212,.65);animation:psRipple 1.5s ease-out infinite;pointer-events:none}
+#paySuccess .ps-ripple.r2{animation-delay:.5s;border-color:rgba(251,191,36,.55)}
+@keyframes psRipple{from{transform:scale(.75);opacity:.9}to{transform:scale(1.65);opacity:0}}
+#paySuccess .ps-items{margin-top:12px;font-size:13px;color:#a7f3d0;font-weight:800}
+@media(prefers-reduced-motion:reduce){#paySuccess .ps-ripple{display:none}}
 </style>
 <style>
 /* product detail */
@@ -2516,7 +2576,7 @@ function tileHTML(p, big){
   return '<div class="tile" style="background:linear-gradient(150deg,' + bg + ',#ffffff)">' + ic(CAT_ICON[p.cat]||"basket") + (big ? "" : '<span class="init">' + esc(p.name.charAt(0)) + "</span>") + "</div>";
 }
 function imgHTML(p, big){
-  return p.img ? '<img src="' + p.img + '" alt="' + esc(p.name) + '" loading="lazy" decoding="async">' : tileHTML(p, big);
+  return p.img ? '<img loading="lazy" decoding="async" src="' + p.img + '" alt="' + esc(p.name) + '" loading="lazy" decoding="async">' : tileHTML(p, big);
 }
 function addControl(p){
   const q = cart[p.id] || 0;
@@ -2541,7 +2601,7 @@ function cardHTML(p){
     + "</article>";
 }
 function seeAllHTML(items, attrs){
-  const thumbs = items.filter(x=>x.img).slice(0,3).map(x=>'<img src="' + x.img + '" alt="C Mart Raichur online shopping offer — grocery and daily needs home delivery" loading="lazy" decoding="async">').join("");
+  const thumbs = items.filter(x=>x.img).slice(0,3).map(x=>'<img loading="lazy" decoding="async" src="' + x.img + '" alt="C Mart Raichur online shopping offer — grocery and daily needs home delivery" loading="lazy" decoding="async">').join("");
   return '<button class="seeallpill" ' + attrs + '><span class="sapthumbs">' + thumbs + '</span>See all products ' + ic("right") + "</button>";
 }
 function railHTML(items){ return '<div class="rail">' + items.map(cardHTML).join("") + "</div>"; }
@@ -2549,7 +2609,7 @@ const CAT_PHOTO = {1:1015, 6:1011, 7:1058, 8:1001, 9:1016, 10:1055};
 function catTileHTML(c){
   const count = PRODUCTS.filter(p=>p.cat===c.id).length;
   const rep = PRODUCTS.find(p=>p.id===CAT_PHOTO[c.id]);
-  const inner = (rep && rep.img) ? '<img src="' + rep.img + '" alt="' + esc(c.name) + '" loading="lazy" decoding="async">' : ic(CAT_ICON[c.id]||"basket");
+  const inner = (rep && rep.img) ? '<img loading="lazy" decoding="async" src="' + rep.img + '" alt="' + esc(c.name) + '" loading="lazy" decoding="async">' : ic(CAT_ICON[c.id]||"basket");
   return '<button class="catitem" data-cat="' + c.id + '"><span class="catic" style="background:linear-gradient(150deg,' + c.color + ',#ffffff)">' + inner + "</span><span>" + esc(c.name) + (count===0 ? "<small class=\"catcount\">Coming soon</small>" : "<small class=\"catcount\">" + count + " items</small>") + "</span></button>";
 }
 const BANNERS = [
@@ -2745,7 +2805,7 @@ function renderSuggest(){
         + results.map(({p},i)=>{
             const off = offPct(p), cat = catById[p.cat] ? catById[p.cat].name : "";
             return '<button type="button" class="sugitem" role="option" data-sug="' + p.id + '" data-sugidx="' + i + '">'
-              + '<span class="sugthumb">' + (p.img ? '<img src="' + p.img + '" alt="C Mart Raichur online shopping offer — grocery and daily needs home delivery" loading="lazy" decoding="async">' : ic(CAT_ICON[p.cat]||"basket")) + "</span>"
+              + '<span class="sugthumb">' + (p.img ? '<img loading="lazy" decoding="async" src="' + p.img + '" alt="C Mart Raichur online shopping offer — grocery and daily needs home delivery" loading="lazy" decoding="async">' : ic(CAT_ICON[p.cat]||"basket")) + "</span>"
               + '<span class="sugmid"><span class="sugname">' + highlightName(p.name, q) + "</span>"
               + '<span class="sugsub">' + esc(p.variant||"") + (cat ? " · " + esc(cat) : "") + "</span></span>"
               + '<span class="sugprice"><b>' + inr(p.price) + "</b>"
@@ -3146,19 +3206,42 @@ function upiAppLink(app, total, code){
   return (schemes[app] || "upi://pay?") + q;
 }
 function upiAppBtnsHTML(total, code, submit){
-  const apps = [["gpay","Google Pay"],["phonepe","PhonePe"],["paytm","Paytm"]];
-  return '<p class="note" style="margin:12px 0 0;font-weight:800;color:#065f46">Pay with your app — ' + inr(total) + ' auto-fills, free, no extra charge</p><div class="appbtns">'
-    + apps.map(a=> submit
-        ? '<button class="appbtn ' + a[0] + '" type="submit" name="payMode" value="' + a[0] + '">' + a[1] + "</button>"
-        : '<a class="appbtn ' + a[0] + '" data-paymethod="' + a[0] + '" href="' + upiAppLink(a[0], total, code) + '">' + a[1] + "</a>").join("")
+  const apps = [
+    ["gpay","Google Pay",'<span class="ps-ico gpay"><span style="color:#4285f4">G</span></span>',"Pay with Google Pay UPI"],
+    ["phonepe","PhonePe",'<span class="ps-ico phonepe">Pe</span>',"Pay with PhonePe UPI"],
+    ["paytm","Paytm",'<span class="ps-ico paytm">paytm</span>',"Pay with Paytm UPI"],
+    ["upi","BHIM UPI / Any UPI app",'<span class="ps-ico bhim">UPI</span>',"Bank apps and all UPI apps"]
+  ];
+  return '<div class="ps-sec">Pay using UPI app</div><div class="ps-methods">'
+    + apps.map(a=>{
+        const inner = a[2] + '<span style="flex:1"><b>' + a[1] + '</b><span class="sub">' + a[3] + ' · ' + inr(total) + '</span></span><span class="chev">›</span>';
+        if (submit) return '<button class="ps-method" type="submit" name="payMode" value="' + a[0] + '">' + inner + "</button>";
+        const href = a[0]==="upi" ? upiPayload(total, code) : upiAppLink(a[0], total, code);
+        return '<a class="ps-method" data-paymethod="' + a[0] + '" href="' + href + '">' + inner + "</a>";
+      }).join("")
     + "</div>";
+}
+function paySheetHeadHTML(total, code, delivLine){
+  let logo = "";
+  try { const li = document.querySelector(".logopill img, #cmSplash .cm-logo img"); if (li && li.src) logo = '<div class="ps-logo"><img loading="lazy" decoding="async" src="' + li.src + '" alt="C MART"></div>'; } catch(e){}
+  if (!logo) logo = '<div class="ps-logo" style="font-weight:900;color:#059669;font-size:22px">C</div>';
+  return '<div class="ps-head">' + logo
+    + '<div class="ps-merch"><b>C Mart <span class="ps-verified">✓ VERIFIED MERCHANT</span></b><span>Raichur · Prepaid UPI order</span></div>'
+    + '<div class="ps-secure"><span class="lock">🔒</span><br>100% Secure<br><span class="ps-timer" data-pay-timer>10:00</span></div></div>'
+    + '<div class="ps-amt"><small>Amount payable</small><b>' + inr(total) + '</b><br><span class="ps-code">Order ' + esc(code) + ' · UPI</span></div>'
+    + (delivLine ? '<div class="ps-deliv">🚚 <b>' + esc(delivLine) + '</b></div>' : "");
+}
+function payTrustHTML(){
+  return '<div class="ps-foot"><div style="font-weight:900;color:#065f46">🔒 100% secure UPI payment</div>'
+    + '<div class="ps-trust"><span>BHIM UPI</span><span>Google Pay</span><span>PhonePe</span><span>Paytm</span><span>No extra charge</span></div>'
+    + '<p class="note" style="padding:10px 0 0;margin:0">Payment goes direct to C Mart bank account. Shop verifies payment in bank before delivery. Cancellation after delivery: ₹99 deducted, balance refunded in 2 working days.</p></div>';
 }
 function dynamicQrHTML(total, code){
   let qr = "";
   try { const svg=QREnc.svg(upiPayload(total,code),280); if (svg) qr = '<div class="dynqr">'+svg+"</div>"; } catch(e){}
   if (!qr) qr = '<img src="'+QR_IMG+'" alt="C Mart Canara Bank UPI QR code">';
   let logo = "";
-  try { const li = document.querySelector(".logopill img, #cmSplash .cm-logo img"); if (li && li.src) logo = '<div class="rq-logo"><img src="' + li.src + '" alt="C MART"></div>'; } catch(e){}
+  try { const li = document.querySelector(".logopill img, #cmSplash .cm-logo img"); if (li && li.src) logo = '<div class="rq-logo"><img loading="lazy" decoding="async" src="' + li.src + '" alt="C MART"></div>'; } catch(e){}
   return '<div class="realqr">' + logo
     + '<div class="rq-name">C MART</div><div class="rq-tag">Shop Smart · Save More</div>'
     + '<div class="rq-amt">' + inr(total) + '</div>'
@@ -3186,17 +3269,19 @@ function checkoutHTML(){
     + '<div class="field" style="margin-bottom:0"><label>Order note</label><input name="note" placeholder="Anything we should know? (optional)"></div>'
     + "</div>";
   h += '<div class="panel"><h3>' + ic("rupee") + "Bill details</h3>" + billHTML(sub) + "</div>";
-  h += '<div class="panel qrbox"><h3 style="justify-content:center">' + ic("wallet") + "Pay by UPI — prepaid only</h3>"
-    + '<div class="payamt">' + inr(total) + '</div>'
-    + '<p class="note" style="margin-top:0">Scan this QR like a shop QR stand — <b>' + inr(total) + "</b> amount auto-fills in your UPI app. No Cash on Delivery.</p>"
-    + dynamicQrHTML(total, pendingCode)
-    + '<div class="paysteps"><span>1 · Pay ' + inr(total) + ' by QR scan or Pay button</span><span>2 · Tap Payment Done below</span></div>'
-    + '<button class="bigbtn wa paydone" id="payDoneBtn" type="submit" name="payMode" value="qr">✓ Payment Done — Send on WhatsApp</button>'
-    + '<p class="note">After paying by QR scan, tap <b>Payment Done</b> — your order goes direct to the shop on WhatsApp.</p>'
-    + '<p class="note">Or tap <b>Pay</b> below — your UPI app opens with <b>' + inr(total) + '</b> filled. <b>After payment, return here and your order goes direct to the shop on WhatsApp.</b></p>'
-    + '<div class="upirow"><span class="upiid">' + S.upiId + '</span><button type="button" class="copybtn" id="copyUpi">' + ic("copy") + "Copy UPI ID</button></div>"
+  h += '<div class="panel paysheet">'
+    + paySheetHeadHTML(total, pendingCode, "Delivery " + (st.deliveryTomorrow ? "tomorrow (" + st.tomorrow + ")" : "today (" + st.today + ")") + ", " + S.deliveryText + " · Raichur city limits")
+    + ((saved.name||saved.area) ? '<div class="ps-deliv" style="background:#f0fdf7;border-color:#a7f3d0;color:#134e3a">📍 <b>Deliver to:</b> ' + esc([saved.name, saved.area, saved.pincode].filter(Boolean).join(", ")) + (saved.phone ? ' · ' + esc(saved.phone) : "") + '</div>' : "")
     + upiAppBtnsHTML(total, pendingCode, true)
-    + '<p class="note">Payment first, then WhatsApp — no separate order step. In WhatsApp, tap Send to finish. The shop verifies your payment in the bank before delivery. Cancellation after delivery: ₹99 deducted, balance refunded in 2 working days.</p>'
+    + '<div class="ps-or">OR SCAN QR CODE</div>'
+    + dynamicQrHTML(total, pendingCode)
+    + '<div class="upirow"><span class="upiid">' + S.upiId + '</span><button type="button" class="copybtn" id="copyUpi">' + ic("copy") + "Copy UPI ID</button></div>"
+    + '<div class="ps-bill"><div class="billrow"><span>Item total</span><b>' + inr(sub) + '</b></div>'
+    + '<div class="billrow"><span>Delivery</span><b>' + (fee===0 ? "FREE" : inr(fee)) + '</b></div>'
+    + '<div class="billrow total"><span>Amount payable</span><span>' + inr(total) + '</span></div></div>'
+    + '<div class="paysteps"><span>1 · Pay ' + inr(total) + ' by app or QR scan</span><span>2 · Tap Payment Done</span></div>'
+    + '<button class="bigbtn wa paydone" id="payDoneBtn" type="submit" name="payMode" value="qr">✓ Payment Done — Send on WhatsApp</button>'
+    + payTrustHTML()
     + "</div>";
   h += '<button class="bigbtn gold" type="submit" name="payMode" value="upi">' + ic("wallet") + "Pay " + inr(total) + (st.open ? "" : st.deliveryTomorrow ? " · Delivery tomorrow" : " · Delivery today") + "</button>";
   if (!st.open) h += '<p class="note" style="text-align:center;margin-top:10px">' + (st.deliveryTomorrow ? "Shop closed now — payment accepted, delivery tomorrow (" + st.tomorrow + "), " : "Shop opens " + st.opensLabel + " — payment accepted, delivery today (" + st.today + "), ") + esc(S.deliveryText) + '.</p>';
@@ -3244,17 +3329,18 @@ function timelineHTML(status){
   }).join("") + "</div>";
 }
 function orderMessage(order){
-  const lines = ["Namaste C Mart, new prepaid order " + order.code, ""];
-  order.items.forEach(it=>lines.push("• " + it.name + " (" + it.variant + ") x" + it.qty + " — " + inr(it.price*it.qty)));
-  lines.push("", "Item total: " + inr(order.subtotal),
+  const lines = ["🛒 *New C Mart Order " + order.code + "*", "--------------------------", "*PRODUCTS:*"];
+  order.items.forEach((it,i)=>lines.push((i+1) + ". " + it.name + " (" + it.variant + ")\n    " + it.qty + " x " + inr(it.price) + " = *" + inr(it.price*it.qty) + "*"));
+  lines.push("--------------------------",
+    "Item total: " + inr(order.subtotal),
     "Delivery: " + (order.fee===0 ? (order.items.every(it=>it.id===9999) ? "FREE (test)" : "FREE") : inr(order.fee)),
-    "Total: " + inr(order.total) + " (UPI payment)",
-    "Payment done via " + (order.paymentMethod || "UPI") + " — please verify in bank",
-    ...(orderDeliveryLine(order) ? [orderDeliveryLine(order)] : []), "",
-    "Name: " + order.name, "Mobile: " + order.phone,
-    "Address: " + order.address + ", " + order.area + (order.landmark?", near "+order.landmark:"") + " — " + order.pincode);
-  if (order.location) lines.push("Location: " + mapsLink(order.location) + (order.location.inRange ? "" : " (outside Raichur city limits)"));
-  if (order.note) lines.push("Note: " + order.note);
+    "*TOTAL PAID: " + inr(order.total) + "*",
+    "💳 Payment: " + (order.paymentMethod || "UPI") + " — please verify in bank",
+    ...(orderDeliveryLine(order) ? ["🚚 " + orderDeliveryLine(order)] : []), "",
+    "👤 Name: " + order.name, "📱 Mobile: " + order.phone,
+    "📍 Address: " + order.address + ", " + order.area + (order.landmark?", near "+order.landmark:"") + " — " + order.pincode);
+  if (order.location) lines.push("🗺️ Location: " + mapsLink(order.location) + (order.location.inRange ? "" : " (outside Raichur city limits)"));
+  if (order.note) lines.push("📝 Note: " + order.note);
   return lines.join("\n");
 }
 function waLink(order){
@@ -3285,13 +3371,20 @@ function confirmHTML(order, waOpened){
         : auto ? "Payment done — <b>order sent direct to the shop on WhatsApp</b>. The shop will verify your payment in the bank and confirm before delivery. " + (orderDeliveryLine(order) ? "<b>" + esc(orderDeliveryLine(order)) + "</b>" : "Delivery today, " + esc(S.deliveryText)) + " within Raichur city limits."
         : "Payment done — your order has gone direct to the shop on WhatsApp. The shop will verify your payment in the bank and confirm before delivery. " + (orderDeliveryLine(order) ? "<b>" + esc(orderDeliveryLine(order)) + "</b>" : "Delivery today, " + esc(S.deliveryText)) + " within Raichur city limits.") + "</p>"
     + '<span class="code">Order code: ' + order.code + "</span></div>";
-  if (waiting) h += '<div class="panel verifybox"><div class="paysteps"><span>1 · Pay ' + inr(order.total) + '</span><span>2 · Tap below</span></div>'
-    + '<div class="vtotal">' + inr(order.total) + '</div><p class="note" style="margin:2px 0 4px">Order code <b>' + order.code + '</b></p>'
-    + dynamicQrHTML(order.total, order.code)
-    + '<a class="bigbtn wa paydone waSendBtn" href="' + waLink(order) + '" target="_blank" rel="noopener">✓ Payment Done — Send on WhatsApp</a>'
-    + '<p class="note" style="margin:8px 0 0">After payment, tap Payment Done — WhatsApp opens — in WhatsApp, tap Send to finish.</p>'
+  if (waiting) h += '<div class="panel paysheet">'
+    + paySheetHeadHTML(order.total, order.code, orderDeliveryLine(order) || ("Delivery today, " + S.deliveryText))
+    + '<div class="ps-deliv" style="background:#f0fdf7;border-color:#a7f3d0;color:#134e3a">📍 <b>Deliver to:</b> ' + esc(order.name + ", " + order.area + " — " + order.pincode) + ' · ' + esc(order.phone) + '</div>'
     + upiAppBtnsHTML(order.total, order.code, false)
-    + '<div class="upirow"><span class="upiid">' + S.upiId + '</span><button type="button" class="copybtn" data-copy-upi="1">' + ic("copy") + 'Copy UPI ID</button></div></div>';
+    + '<div class="ps-or">OR SCAN QR CODE</div>'
+    + dynamicQrHTML(order.total, order.code)
+    + '<div class="upirow"><span class="upiid">' + S.upiId + '</span><button type="button" class="copybtn" data-copy-upi="1">' + ic("copy") + 'Copy UPI ID</button></div>'
+    + '<div class="ps-bill"><div class="billrow"><span>Item total</span><b>' + inr(order.subtotal) + '</b></div>'
+    + '<div class="billrow"><span>Delivery</span><b>' + (order.fee===0 ? "FREE" : inr(order.fee)) + '</b></div>'
+    + '<div class="billrow total"><span>Amount payable</span><span>' + inr(order.total) + '</span></div></div>'
+    + '<div class="paysteps"><span>1 · Pay ' + inr(order.total) + '</span><span>2 · Tap Payment Done</span></div>'
+    + '<a class="bigbtn wa paydone waSendBtn" href="' + waLink(order) + '" target="_blank" rel="noopener">✓ Payment Done — Send on WhatsApp</a>'
+    + payTrustHTML()
+    + "</div>";
   h += '<div class="panel"><h3>' + ic("package") + "Order status</h3>" + timelineHTML(order.status) + "</div>";
   h += '<div class="panel"><h3>' + ic("basket") + "Your items</h3>"
     + order.items.map(it=>'<div class="billrow"><span>' + esc(it.name) + " (" + esc(it.variant) + ") × " + it.qty + "</span><b>" + inr(it.price*it.qty) + "</b></div>").join("")
@@ -3425,7 +3518,7 @@ function productFormHTML(p){
     + '<div class="field"><label>Show on website?</label><select name="active"><option value="1"' + (p.active!==false?" selected":"") + '>Yes — visible</option><option value="0"' + (p.active===false?" selected":"") + ">No — hidden</option></select></div>"
     + '<div class="field"><label>Description</label><textarea name="desc" rows="2" placeholder="Short product details">' + esc(p.desc||"") + "</textarea></div>"
     + '<div class="field"><label>Product photo</label>'
-    + '<div class="adminphoto" id="adminPhotoPreview">' + (curImg?'<img src="' + curImg + '" alt="Product photo">':"<span>No photo — category tile will show</span>") + "</div>"
+    + '<div class="adminphoto" id="adminPhotoPreview">' + (curImg?'<img loading="lazy" decoding="async" src="' + curImg + '" alt="Product photo">':"<span>No photo — category tile will show</span>") + "</div>"
     + '<input type="file" id="adminPhotoFile" accept="image/*">'
     + '<p class="note">Image limit 1 MB — upload a photo, it auto-compresses well under 1 MB (target under 200 KB, max 800px, for fast live), or pick an existing product photo below.</p><p class="note" id="adminPhotoSize"></p>'
     + '<select id="adminPhotoPick"><option value="">Pick existing photo…</option>'
@@ -3899,7 +3992,7 @@ function openChat(){
 }
 /* router */
 let lastListView = {name:"home"};
-function render(){
+function render(){ setTimeout(()=>{try{startPayTimer()}catch(e){}},60);
   renderHeader();
   const main = $("#main");
   clearInterval(bannerTimer);
@@ -3968,10 +4061,11 @@ function showPaySuccess(order){
     const reduced = window.matchMedia && matchMedia("(prefers-reduced-motion: reduce)").matches;
     const el = document.createElement("div");
     el.id = "paySuccess"; el.setAttribute("role","status"); el.setAttribute("aria-label","Payment done, order sent");
-    el.innerHTML = '<canvas></canvas><div class="ps-card">'
+    el.innerHTML = '<canvas></canvas><div class="ps-card"><span class="ps-ripple"></span><span class="ps-ripple r2"></span>'
       + '<svg class="ps-check" viewBox="0 0 104 104" aria-hidden="true"><defs><linearGradient id="psGrad" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#5eead4"/><stop offset=".55" stop-color="#34d399"/><stop offset="1" stop-color="#e9bc45"/></linearGradient></defs>'
       + '<circle cx="52" cy="52" r="48" fill="rgba(255,255,255,.10)"/><circle class="ps-ring" cx="52" cy="52" r="48"/><path class="ps-tick" d="M32 54 L46 68 L74 38"/></svg>'
       + "<h2>Payment Done ✓</h2><p>Order sent to C Mart on WhatsApp.<br>The shop will verify your payment and confirm." + (orderDeliveryLine(order) ? "<br><b>" + esc(orderDeliveryLine(order)) + "</b>" : "") + "</p>"
+      + '<div class="ps-items">' + order.items.reduce((n,it)=>n+it.qty,0) + ' item(s) · ' + esc(order.paymentMethod||'UPI') + '</div>'
       + '<span class="ps-code">' + esc(order.code) + " · " + inr(order.total) + "</span>"
       + '<div class="ps-tap">Tap to continue</div></div>';
     document.body.appendChild(el);
@@ -4051,7 +4145,13 @@ document.addEventListener("visibilitychange", ()=>{
 });
 window.addEventListener("focus", ()=>setTimeout(onReturnFromPayment, 350));
 window.addEventListener("pageshow", ()=>setTimeout(onReturnFromPayment, 350));
-function bindCheckout(){
+let payTimerInt=null;
+function startPayTimer(){
+  const el=document.querySelector("[data-pay-timer]"); if(!el) return;
+  let left=600; clearInterval(payTimerInt);
+  payTimerInt=setInterval(()=>{ left=Math.max(0,left-1); const e=document.querySelector("[data-pay-timer]"); if(!e){clearInterval(payTimerInt);return;} e.textContent=Math.floor(left/60)+":"+String(left%60).padStart(2,"0"); if(!left)clearInterval(payTimerInt); },1000);
+}
+function bindCheckout(){ startPayTimer();
   renderGpsStatus();
   const copy = $("#copyUpi");
   if (copy) copy.addEventListener("click", async ()=>{
@@ -4134,7 +4234,7 @@ function bindAdmin(){
   /* product form */
   const pf = $("#productForm");
   if (pf){
-    const preview = img => { const pv = $("#adminPhotoPreview"); if (pv) pv.innerHTML = img ? '<img src="' + img + '" alt="Product photo">' : "<span>No photo — category tile will show</span>"; };
+    const preview = img => { const pv = $("#adminPhotoPreview"); if (pv) pv.innerHTML = img ? '<img loading="lazy" decoding="async" src="' + img + '" alt="Product photo">' : "<span>No photo — category tile will show</span>"; };
     const file = $("#adminPhotoFile");
     const fmtSize = b => b>=1048576 ? (b/1048576).toFixed(2)+" MB" : Math.max(1,Math.round(b/1024))+" KB";
     const dataUrlBytes = u => Math.round((u.length - u.indexOf(",") - 1) * 3 / 4);
