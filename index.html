@@ -2156,7 +2156,7 @@ el.addEventListener('click',hide);el.addEventListener('touchstart',hide,{passive
 <div class="searchstick"><div class="wrap">
   <form class="searchbar" id="searchForm">
    <span data-ic="search"></span>
-   <input id="searchInput" placeholder="Search shampoo, soap…" autocomplete="off" role="combobox" aria-expanded="false" aria-controls="searchSuggest" aria-autocomplete="list">
+   <input id="searchInput" maxlength="80" placeholder="Search shampoo, soap…" autocomplete="off" role="combobox" aria-expanded="false" aria-controls="searchSuggest" aria-autocomplete="list">
    <button type="submit">Search</button>
    <div class="suggest" id="searchSuggest" role="listbox" hidden></div>
   </form>
@@ -2241,6 +2241,13 @@ const hourLabel = h => { h = ((h % 24) + 24) % 24; const hr = Math.floor(h), mn 
 const hoursLabel = () => hourLabel(S.openHour) + "–" + hourLabel(S.closeHour);
 const $ = s => document.querySelector(s);
 const esc = s => String(s).replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+/* security-fix: salted SHA-256 Admin PIN hash (never store plain PIN) */
+async function hashPin(pin, salt){
+  salt = salt || Array.from(crypto.getRandomValues(new Uint8Array(16))).map(b=>b.toString(16).padStart(2,"0")).join("");
+  let h = pin + ":" + salt;
+  for (let i=0;i<3000;i++){ const buf = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(h)); h = Array.from(new Uint8Array(buf)).map(b=>b.toString(16).padStart(2,"0")).join(""); }
+  return {salt:salt, hash:h};
+}
 const inr = n => "₹" + Number(n).toLocaleString("en-IN");
 const offPct = p => p.mrp > p.price ? Math.round((p.mrp - p.price) * 100 / p.mrp) : 0;
 /* Lucide-style inline SVG icons */
@@ -2592,7 +2599,7 @@ function openLogin(reason){
       ? '<h3>Login with phone number to continue</h3><p class="sub">Payment page opens after login. Enter your name and mobile number — no OTP, no password. After login you go straight to checkout.</p>'
       : '<h3>Login with mobile number</h3><p class="sub">Enter your name and mobile number for faster checkout and easy order tracking. No OTP, no password.</p>')
       + '<div class="loginerr" id="loginErr"></div>'
-      + '<form id="loginForm"><div class="field"><label>Your name *</label><input name="name" required value="' + esc(saved.name||"") + '" placeholder="Full name" autocomplete="name"></div>'
+      + '<form id="loginForm"><div class="field"><label>Your name *</label><input name="name" maxlength="60" required value="' + esc(saved.name||"") + '" placeholder="Full name" autocomplete="name"></div>'
       + '<div class="field"><label>Mobile number *</label><input name="phone" required inputmode="numeric" maxlength="10" value="' + esc(saved.phone||"") + '" placeholder="10-digit mobile" autocomplete="tel"></div>'
       + '<button class="bigbtn" type="submit">' + ic("check") + 'Continue</button>'
       + '<p class="note" style="margin-bottom:12px">Phone login only — we do not send an OTP. Your details stay saved on this phone for checkout.</p></form>'
@@ -3345,13 +3352,13 @@ function checkoutHTML(){
     + '<div class="cnt">Prepaid UPI order · Delivery ' + (st.deliveryTomorrow ? "tomorrow (" + st.tomorrow + "), " + esc(S.deliveryText) : "today (" + st.today + "), " + esc(S.deliveryText)) + '</div></div></div>';
   if (!st.open) h += tomorrowNoteHTML(st);
   h += '<form id="checkoutForm" class="checkoutform"><div class="panel"><h3>' + ic("pin") + "Delivery details</h3>" + gpsBoxHTML()
-    + '<div class="field"><label>Your name *</label><input name="name" required value="' + esc(saved.name||"") + '" placeholder="Full name"></div>'
+    + '<div class="field"><label>Your name *</label><input name="name" maxlength="60" required value="' + esc(saved.name||"") + '" placeholder="Full name"></div>'
     + '<div class="field"><label>Mobile number *</label><input name="phone" required inputmode="numeric" maxlength="10" value="' + esc(saved.phone||"") + '" placeholder="10-digit mobile"></div>'
     + '<div class="field"><label>Address *</label><textarea name="address" required rows="2" placeholder="House no, street">' + esc(saved.address||"") + "</textarea></div>"
-    + '<div class="frow"><div class="field"><label>Area *</label><input name="area" required value="' + esc(saved.area||"") + '" placeholder="e.g. Ashok Nagar"></div>'
+    + '<div class="frow"><div class="field"><label>Area *</label><input name="area" maxlength="80" required value="' + esc(saved.area||"") + '" placeholder="e.g. Ashok Nagar"></div>'
     + '<div class="field"><label>Pincode *</label><input name="pincode" required inputmode="numeric" maxlength="6" value="' + esc(saved.pincode||"") + '" placeholder="584xxx"></div></div>'
-    + '<div class="field"><label>Landmark</label><input name="landmark" value="' + esc(saved.landmark||"") + '" placeholder="Near… (optional)"></div>'
-    + '<div class="field" style="margin-bottom:0"><label>Order note</label><input name="note" placeholder="Anything we should know? (optional)"></div>'
+    + '<div class="field"><label>Landmark</label><input name="landmark" maxlength="120" value="' + esc(saved.landmark||"") + '" placeholder="Near… (optional)"></div>'
+    + '<div class="field" style="margin-bottom:0"><label>Order note</label><input name="note" maxlength="200" placeholder="Anything we should know? (optional)"></div>'
     + "</div>";
   h += '<div class="panel"><h3>' + ic("rupee") + "Bill details</h3>" + billHTML(sub) + "</div>";
   h += '<div class="panel paysheet">'
@@ -3489,7 +3496,7 @@ function ordersHTML(found){
   if (!customerSession()) h += '<button class="bigbtn ghost" data-act="login" style="margin-bottom:12px">' + ic("user") + 'Login with mobile number to see your orders</button>';
   h += '<form id="trackForm"><div class="panel"><h3>' + ic("package") + "Track your order</h3>"
     + '<div class="field"><label>Mobile number</label><input name="phone" inputmode="numeric" maxlength="10" placeholder="10-digit mobile" required value="' + esc((customerSession()||{}).phone||"") + '"></div>'
-    + '<div class="field"><label>Order code</label><input name="code" placeholder="e.g. CMABC12" required style="text-transform:uppercase"></div>'
+    + '<div class="field"><label>Order code</label><input name="code" maxlength="12" placeholder="e.g. CMABC12" required style="text-transform:uppercase"></div>'
     + '<button class="bigbtn" type="submit">Track order</button>'
     + '<p class="note" style="margin-bottom:0">Login with your mobile number to see your orders, or track with mobile number + order code.</p></div></form>';
   if (found === null) h += '<div class="notice red">' + ic("alert") + "<div>No order found for that mobile number + code on this phone. Check both and try again.</div></div>";
@@ -3592,7 +3599,7 @@ function productFormHTML(p){
   p = p || {name:"",cat:(CATS[0]?CATS[0].id:1),price:"",mrp:"",variant:"1 pc",stock:20,desc:"",featured:false,active:true,img:""};
   const curImg = pendingImg!==undefined ? pendingImg : (p.img||"");
   let h = '<form id="productForm"><div class="panel"><h3>' + ic(isNew?"plus":"tag") + (isNew?"Add product":"Edit product") + "</h3>"
-    + '<div class="field"><label>Product name *</label><input name="name" required value="' + esc(p.name) + '" placeholder="e.g. Dettol Soap"></div>'
+    + '<div class="field"><label>Product name *</label><input name="name" maxlength="60" required value="' + esc(p.name) + '" placeholder="e.g. Dettol Soap"></div>'
     + '<div class="frow"><div class="field"><label>Category *</label><select name="cat">'
     + ALL_CATS.map(c=>'<option value="' + c.id + '"' + (p.cat===c.id?" selected":"") + ">" + esc(c.name) + (c.hidden?" (hidden)":"") + "</option>").join("")
     + '</select></div><div class="field"><label>Unit / pack size</label><input name="variant" value="' + esc(p.variant) + '" placeholder="e.g. 500 g, 1 pc"></div></div>'
@@ -3627,7 +3634,7 @@ function adminCategoriesHTML(){
       }).join("")
     + '<p class="note">Hiding a category also hides its products on the website. Nothing is deleted.</p></div>';
   h += '<form id="catAddForm"><div class="panel"><h3>' + ic("plus") + "Add category</h3>"
-    + '<div class="field"><label>Category name *</label><input name="name" required placeholder="e.g. Fresh & Frozen"></div>'
+    + '<div class="field"><label>Category name *</label><input name="name" maxlength="60" required placeholder="e.g. Fresh & Frozen"></div>'
     + '<div class="field"><label>Tile colour</label><select name="color">'
     + [["#fef3c7","Yellow"],["#dcfce7","Green"],["#dbeafe","Blue"],["#fce7f3","Pink"],["#ede9fe","Purple"],["#ffedd5","Orange"],["#ccfbf1","Teal"],["#fee2e2","Red"]]
       .map(([v,l])=>'<option value="' + v + '">' + l + "</option>").join("")
@@ -3938,7 +3945,7 @@ function adminHTML(){
     + '<div class="cnt">Add / edit products, categories, settings, orders</div></div></div>';
   if (!adminUnlocked){
     h += '<form id="pinForm"><div class="panel"><h3>' + ic("lock") + (pin ? "Enter Admin PIN" : "Create Admin PIN") + "</h3>"
-      + '<div class="field"><label>' + (pin ? "PIN" : "Set a 6–8 digit PIN for the shop") + '</label><input name="pin" inputmode="numeric" maxlength="8" placeholder="6–8 digits" required></div>'
+      + '<div class="field"><label>' + (pin ? "PIN" : "Set a 6–8 digit PIN for the shop") + '</label><input name="pin" type="password" inputmode="numeric" maxlength="8" autocomplete="current-password" placeholder="6–8 digits" required></div>'
       + '<button class="bigbtn" type="submit">' + (pin ? "Unlock" : "Create PIN & open") + "</button>"
       + '<p class="note" style="margin-bottom:0">After unlocking you can add/edit products, categories, prices, shop settings and order status. Orders + customers sync to the free database; product add/edit preview stays on this device until you tap Make Live.</p></div></form></div>';
     return h;
@@ -4292,10 +4299,17 @@ function bindAdmin(){
     e.preventDefault();
     const pin = (new FormData(form).get("pin")||"").trim();
     if (!/^\d{6,8}$/.test(pin)) { toast("PIN must be 6–8 digits"); return; }
+    const lock = store.get("adminPinLock", {n:0,until:0});
+    if (lock.until && Date.now() < lock.until){ toast("Too many wrong PINs. Try again in " + Math.ceil((lock.until-Date.now())/60000) + " min"); return; }
     const saved = store.get("adminPin", null);
-    if (!saved){ store.set("adminPin", pin); adminUnlocked = true; toast("Admin PIN created"); render(); Promise.all([loadRemoteOrders(),loadRemoteCustomers()]).then(()=>{ if (adminUnlocked && view.name==="admin") render(); }); }
-    else if (pin === saved){ adminUnlocked = true; render(); Promise.all([loadRemoteOrders(),loadRemoteCustomers()]).then(()=>{ if (adminUnlocked && view.name==="admin") render(); }); }
-    else toast("Wrong PIN");
+    const openAdmin = ()=>{ store.set("adminPinLock",{n:0,until:0}); adminUnlocked = true; render(); Promise.all([loadRemoteOrders(),loadRemoteCustomers()]).then(()=>{ if (adminUnlocked && view.name==="admin") render(); }); };
+    const failPin = ()=>{ const n=(lock.n||0)+1; store.set("adminPinLock",{n:n,until:n>=5?Date.now()+5*60000:0}); toast(n>=5?"Too many wrong PINs. Locked 5 min":"Wrong PIN"); };
+    hashPin(pin, saved && saved.salt).then(rec=>{
+      if (!saved){ store.set("adminPin", rec); toast("Admin PIN created"); openAdmin(); }
+      else if (typeof saved === "string"){ if (pin === saved){ store.set("adminPin", rec); openAdmin(); } else failPin(); }
+      else if (rec.hash === saved.hash) openAdmin();
+      else failPin();
+    });
   });
   bindAdminAlert();
   if (adminUnlocked) startAdminOrderPoll();

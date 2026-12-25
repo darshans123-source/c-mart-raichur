@@ -91,3 +91,10 @@ If nothing is configured, the normal WhatsApp open flow works unchanged.
 
 Both can be on together. Test: place a small order, pay, tap Payment Done —
 confirmation shows "order sent to the shop automatically".
+
+## Security notes
+- No secrets in repo: CallMeBot/ntfy keys only in Vercel env. Supabase anon key in page is public by design (RLS); service_role key must never be in code/chat.
+- Admin PIN is stored only as a salted SHA-256 hash on the device, with 5-try lockout. It is a device lock, not server auth.
+- /api/notify: same-origin only, rate-limited, JSON payload validated, no CORS.
+- Security headers + CSP in vercel.json; /admin is noindex.
+- Database hardening pending: move orders/customers reads behind a server API with secret key in Vercel env, then tighten Supabase RLS so anon cannot read orders/customers.
