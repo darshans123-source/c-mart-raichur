@@ -3887,7 +3887,8 @@ function adminDashboardHTML(){
     + '<button class="chip" data-admintab="products">Edit products</button>'
     + '<button class="chip" data-admintab="orders">Orders (' + orders.length + ")</button>"
     + '<button class="chip" data-admintab="customers">Customers</button>'
-    + '<button class="chip" data-admintab="settings">Settings</button></div>'
+    + '<button class="chip" data-admintab="settings">Settings</button>'
+    + '<button class="chip on" type="button" data-export-excel>📊 Download Excel (Customers + Orders)</button></div>'
     + '<p class="note" style="margin-bottom:0">Shop ' + hoursLabel() + " · Delivery " + esc(S.deliveryText) + " · Free delivery " + inr(S.freeAbove) + "+ · Fee " + inr(S.deliveryFee) + " below · Minimum " + inr(S.minOrder) + "</p></div>";
   return h;
 }
@@ -3985,6 +3986,7 @@ function adminCategoriesHTML(){
 function adminOrdersHTML(){
   const orders = mergedOrders();
   let h = '<div class="panel"><h3>' + ic("package") + "Orders (" + orders.length + ")</h3>";
+  h += '<div class="adminbtns" style="margin:10px 0"><button class="chip on" type="button" data-export-excel>📊 Download Excel (Customers + Orders)</button></div>';
   if (!orders.length) h += '<div class="empty">' + ic("package") + "<b>No orders yet</b>Customer orders from the database will appear here. Customers also send orders on WhatsApp.</div>";
   h += orders.map((o)=>'<div class="adminorder"><b>' + o.code + "</b> · " + inr(o.total) + " · " + esc(o.paymentStatus||"Payment to verify")
     + "<br>" + esc(o.name) + " · " + esc(o.phone) + "<br>" + esc(o.address) + ", " + esc(o.area) + " — " + esc(o.pincode)
@@ -4024,6 +4026,7 @@ function custRowsHTML(){
 function adminCustomersHTML(){
   const list = mergedCustomers();
   return '<div class="panel"><h3>' + ic("user") + "Customers — logged-in users (" + list.length + ")</h3>"
+    + '<div class="adminbtns" style="margin:10px 0"><button class="chip on" type="button" data-export-excel>📊 Download Excel (Customers + Orders)</button></div>' 
     + '<div class="notice amber">' + ic("info") + "<div>Users who <b>login with their phone number</b> appear here automatically. Database stores <b>only name + phone</b> per customer; order history is in Orders, and address/GPS shown here comes from their latest order. <b>Privacy:</b> use this only for shop delivery/service — do not share customer numbers outside the shop.</div></div>"
     + '<div class="field"><label>Search by name / phone / area</label>'
     + '<input id="custSearch" placeholder="e.g. Darshan or 98xxxxxxxx" value="' + esc(adminCustQuery) + '"></div>'
@@ -5561,5 +5564,66 @@ document.addEventListener('DOMContentLoaded',function(){scan(document);});})();
 @media(max-width:380px){.catstrip .catitem.catpremium{width:96px;min-width:96px;flex-basis:96px}.catitem.catpremium .catname2{font-size:11.5px}}
 @media(prefers-reduced-motion:reduce){.catitem.catpremium .catic,.catitem.catpremium .catfullimg{transition:none!important}}
 </style>
+<script>
+/* admin-excel-export: Customers + Orders sheets (.xls) from live merged data */
+(function(){
+  function xesc(v){ return String(v==null?"":v).replace(/[\u0000-\u0008\u000B\u000C\u000E-\u001F]/g,"").replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;"); }
+  function cell(v,num){ return '<Cell><Data ss:Type="'+(num?"Number":"String")+'">'+xesc(v)+'</Data></Cell>'; }
+  function hrow(cols){ return '<Row>'+cols.map(function(c){return '<Cell ss:StyleID="hdr"><Data ss:Type="String">'+xesc(c)+'</Data></Cell>';}).join("")+'</Row>'; }
+  function fmtDate(v){ if(!v) return ""; var d=new Date(v); return isNaN(d)?String(v):d.toLocaleString("en-IN",{day:"2-digit",month:"short",year:"numeric",hour:"numeric",minute:"2-digit"}); }
+  function buildWorkbook(){
+    var orders=(typeof mergedOrders==="function"?mergedOrders():[])||[];
+    var customers=(typeof mergedCustomers==="function"?mergedCustomers():[])||[];
+    var byPhone={};
+    customers.forEach(function(c){ if(c&&c.phone) byPhone[c.phone]=Object.assign({},c); });
+    var totals={},lastDate={};
+    orders.forEach(function(o){
+      if(!o||!o.phone) return;
+      totals[o.phone]=(totals[o.phone]||0)+(+o.total||0);
+      if(!lastDate[o.phone]||String(o.placedAt||"")>String(lastDate[o.phone])) lastDate[o.phone]=o.placedAt||"";
+      if(!byPhone[o.phone]) byPhone[o.phone]={name:o.name||"",phone:o.phone,address:o.address||"",area:o.area||"",pincode:o.pincode||"",orderCount:0,lastSeen:o.placedAt||""};
+    });
+    var custRows=Object.values(byPhone).sort(function(a,b){return String(a.name||"").localeCompare(String(b.name||""));}).map(function(c){
+      var cnt=c.orderCount!=null?c.orderCount:orders.filter(function(o){return o.phone===c.phone;}).length;
+      return '<Row>'+cell(c.name||"")+cell(c.phone||"")+cell(cnt,true)+cell(totals[c.phone]||0,true)+cell(fmtDate(lastDate[c.phone]||""))+cell(c.address||"")+cell(c.area||"")+cell(c.pincode||"")+cell(fmtDate(c.lastSeen||""))+'</Row>';
+    }).join("");
+    var orderRows=orders.map(function(o){
+      var items=(o.items||[]).map(function(it){return (it.name||"")+(it.variant?" ("+it.variant+")":"")+" x"+(it.qty||1)+" = Rs."+((+it.price||0)*(+it.qty||1));}).join("; ");
+      var status=(typeof STATUSES!=="undefined"&&STATUSES[o.status])?STATUSES[o.status]:(o.status!=null?o.status:"");
+      var maps=o.location?("https://www.google.com/maps?q="+o.location.lat+","+o.location.lng):"";
+      return '<Row>'+cell(o.code||"")+cell(fmtDate(o.placedAt))+cell(o.name||"")+cell(o.phone||"")+cell(o.address||"")+cell(o.area||"")+cell(o.pincode||"")+cell(items)+cell(+o.subtotal||0,true)+cell(+o.fee||0,true)+cell(+o.total||0,true)+cell(status)+cell(o.paymentStatus||"")+cell(o.paymentMethod||"")+cell(o.note||"")+cell(maps)+'</Row>';
+    }).join("");
+    return '<?xml version="1.0" encoding="UTF-8"?>\n<?mso-application progid="Excel.Sheet"?>\n'
+      +'<Workbook xmlns="urn:schemas-microsoft-com:office:spreadsheet" xmlns:ss="urn:schemas-microsoft-com:office:spreadsheet">'
+      +'<Styles><Style ss:ID="hdr"><Font ss:Bold="1" ss:Color="#FFFFFF"/><Interior ss:Color="#053B34" ss:Pattern="Solid"/></Style></Styles>'
+      +'<Worksheet ss:Name="Customers"><Table>'
+      +hrow(["Customer Name","Phone","Order Count","Total Spent (Rs.)","Last Order Date","Address","Area","Pincode","Last Seen"])
+      +custRows+'</Table></Worksheet>'
+      +'<Worksheet ss:Name="Orders"><Table>'
+      +hrow(["Order Code","Date","Customer","Phone","Address","Area","Pincode","Items","Item Total (Rs.)","Delivery Fee (Rs.)","Total (Rs.)","Status","Payment Status","Payment Method","Note","Maps Link"])
+      +orderRows+'</Table></Worksheet></Workbook>';
+  }
+  function download(btn){
+    var old=btn.textContent; btn.disabled=true; btn.textContent="Preparing Excel…";
+    var jobs=[];
+    try{ if(typeof loadRemoteOrders==="function") jobs.push(loadRemoteOrders()); }catch(e){}
+    try{ if(typeof loadRemoteCustomers==="function") jobs.push(loadRemoteCustomers()); }catch(e){}
+    Promise.all(jobs).catch(function(){}).then(function(){
+      var blob=new Blob(["\ufeff"+buildWorkbook()],{type:"application/vnd.ms-excel;charset=utf-8"});
+      var a=document.createElement("a");
+      a.href=URL.createObjectURL(blob);
+      a.download="C-Mart-Customers-Orders-"+new Date().toISOString().slice(0,10)+".xls";
+      document.body.appendChild(a); a.click(); a.remove();
+      setTimeout(function(){URL.revokeObjectURL(a.href);},4000);
+      btn.disabled=false; btn.textContent=old;
+      if(typeof toast==="function") toast("Excel downloaded ✓ Customers + Orders");
+    });
+  }
+  document.addEventListener("click",function(e){
+    var btn=e.target.closest&&e.target.closest("[data-export-excel]");
+    if(btn) download(btn);
+  });
+})();
+</script>
 </body>
 </html>
