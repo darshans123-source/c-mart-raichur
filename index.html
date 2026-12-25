@@ -5643,5 +5643,54 @@ body{overscroll-behavior-y:none}
 img{max-width:100%}
 </style>
 <script>/* tester-audit-fix marker: order-status-live */</script>
+<style>/* premium-ui-colour-polish: richer emerald-teal + gold, light glass, clear text, no card blur/lag */
+:root{--ink:#0d2420;--mut:#47635c;--line:#dcebe4;--gold:#b8860b;--gold2:#f0c94a}
+body{background:linear-gradient(180deg,#eaf7f0 0,#f4faf6 340px,#fbfaf4 100%)!important;color:var(--ink)}
+::selection{background:#99f6e4;color:#04282e}
+header{background:linear-gradient(120deg,rgba(3,44,40,.97),rgba(6,78,66,.96) 55%,rgba(11,122,117,.95))!important;border-bottom:2px solid rgba(240,201,74,.85);box-shadow:0 10px 28px -14px rgba(3,44,40,.65)}
+.topnav a,.topnav button{color:#eafff6!important;font-weight:700}
+.topnav a:hover,.topnav button:hover{color:#f0c94a!important}
+.searchbar{background:#fff!important;border:1.5px solid rgba(240,201,74,.75)!important;border-radius:16px!important;box-shadow:0 10px 24px -12px rgba(3,44,40,.55)!important}
+.searchbar:focus-within{box-shadow:0 0 0 3px rgba(240,201,74,.45),0 10px 24px -12px rgba(3,44,40,.55)!important}
+.searchbar input{color:#0d2420!important;font-weight:600}
+.searchbar input::placeholder{color:#6b857d!important}
+.searchbar>button{background:linear-gradient(135deg,#f6d365,#e0aa12)!important;color:#2e1f00!important;font-weight:900!important;border-radius:12px!important}
+.banner{border:1.5px solid rgba(240,201,74,.8);border-radius:22px!important;box-shadow:0 18px 38px -18px rgba(3,44,40,.55)!important}
+.sechead h2{color:#0d2420!important;letter-spacing:-.3px}
+.sechead .sub,.sechead p{color:#47635c!important;font-weight:600}
+.card,.pcard{background:#fff!important;border:1px solid #dcebe4!important;border-radius:18px!important;box-shadow:0 8px 20px -14px rgba(3,44,40,.35)!important;backdrop-filter:none!important;-webkit-backdrop-filter:none!important}
+@media(hover:hover){.card:hover,.pcard:hover{transform:translateY(-3px);border-color:#99f6e4!important;box-shadow:0 16px 30px -16px rgba(3,44,40,.45)!important}}
+.card .pname,.pcard .pname,.pname{color:#0d2420!important;font-weight:700}
+.price{color:#0d2420!important}
+.mrp{color:#71867f!important}
+.off,.offerline{color:#065f46!important;font-weight:800}
+.offbadge{background:linear-gradient(135deg,#2563eb,#7c3aed)!important;color:#fff!important;box-shadow:0 6px 14px -6px rgba(79,70,229,.8)!important}
+.addbtn{background:#fff!important;border:1.5px solid #0b7a75!important;color:#065f46!important;border-radius:12px!important;font-weight:900!important;box-shadow:0 6px 14px -8px rgba(11,122,117,.7)!important}
+.addbtn:active{background:#0b7a75!important;color:#fff!important}
+.stepper{background:linear-gradient(135deg,#0b7a75,#065f46)!important;color:#fff!important;border-radius:12px!important}
+.stepper button{color:#fff!important;font-weight:900}
+.catitem .catic,.catic{background:linear-gradient(160deg,#eef6ff,#e6f4ef)!important;border:1px solid #d7e9e2!important;box-shadow:0 8px 18px -14px rgba(3,44,40,.4)!important}
+.catname2,.catlabel{color:#0d2420!important;font-weight:800!important}
+.catcount2{color:#0b7a75!important;font-weight:700!important}
+.chip,.fchip,.sugchip{background:#fff!important;border:1px solid #cfe5dc!important;color:#134e4a!important;font-weight:700!important}
+.chip.on,.chip.active,.fchip.on,.fchip.active{background:linear-gradient(135deg,#0b7a75,#065f46)!important;color:#fff!important;border-color:#065f46!important}
+.deals{background:linear-gradient(180deg,#fff8dc,#fffdf2)!important;border:1px solid #f0d98a!important;border-radius:22px!important}
+.bigbtn{background:linear-gradient(135deg,#0b7a75,#065f46)!important;color:#fff!important;border-radius:16px!important;font-weight:900!important;box-shadow:0 14px 28px -14px rgba(6,95,70,.8)!important}
+.bigbtn.gold,.gold{background:linear-gradient(120deg,#b8860b,#e8c547 40%,#fff3b0 55%,#e0aa12)!important;color:#2e1f00!important}
+.panel,.sheet,.ordercard{background:#fff!important;border:1px solid #dcebe4!important;border-radius:20px!important;box-shadow:0 18px 40px -22px rgba(3,44,40,.45)!important;color:#0d2420!important}
+.field input,.field select,.field textarea,input,select,textarea{color:#0d2420}
+.field input:focus,.field select:focus,.field textarea:focus{outline:3px solid rgba(94,234,212,.55)!important;border-color:#0b7a75!important}
+.bottomnav{background:rgba(255,255,255,.94)!important;border-top:1.5px solid rgba(240,201,74,.7)!important;box-shadow:0 -10px 28px -18px rgba(3,44,40,.55)!important}
+.bottomnav a,.bottomnav button{color:#47635c!important;font-weight:700}
+.bottomnav .on,.bottomnav .active{color:#065f46!important}
+footer{background:linear-gradient(140deg,#032c28,#065f46)!important;color:#eafff6!important}
+footer a{color:#f0c94a!important;font-weight:700}
+.admintabs button{font-weight:800;color:#134e4a}
+.admintabs button.on,.admintabs button.active{background:linear-gradient(135deg,#0b7a75,#065f46)!important;color:#fff!important}
+.toast{background:#032c28!important;color:#fff!important;border:1px solid rgba(240,201,74,.8)!important;font-weight:800!important}
+@media(min-width:1024px){::-webkit-scrollbar{width:10px;height:8px}::-webkit-scrollbar-thumb{background:#0b7a75;border-radius:99px}::-webkit-scrollbar-track{background:#eaf7f0}}
+@media(prefers-reduced-motion:reduce){.card,.pcard{transition:none!important}}
+</style>
+<script>/* premium-ui-colour-polish marker */</script>
 </body>
 </html>
