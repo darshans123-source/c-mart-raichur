@@ -4984,5 +4984,20 @@ header .where,header .lab{color:#fff!important}
 /* splash-single-fix JS: dedupe + show once per load */
 (function(){try{var els=document.querySelectorAll('#cmSplash');for(var i=1;i<els.length;i++)els[i].remove();if(window.__cmSplashShown&&els[0])els[0].remove();window.__cmSplashShown=true;}catch(e){}})();
 </script>
+<style>
+/* motion-slow-smooth: slightly slower, smoother motion, gold shine keep */
+#main.cm-enter{animation-duration:.55s}
+.card.cm-in,.catitem.cm-in,.panel.cm-in,.ordercard.cm-in{transition:opacity .65s ease,transform .7s var(--cm-ease)}
+.btrack{transition:transform .9s cubic-bezier(.22,.9,.26,1)!important}
+.bslide .tag,.bslide h2,.bslide p,.bslide .cta{animation-duration:.75s}
+.bslide .bimg{animation-duration:4.5s}
+.cm-ripple{animation-duration:.75s}
+.overlay.on .sheet{animation-duration:.6s}
+.toast{transition:opacity .4s ease,transform .55s var(--cm-spring)!important}
+.searchbar .suggest:not([hidden]){animation-duration:.45s}
+.sechead h2,.listhead h1,.listhead h2,.pdname{animation-duration:5s}
+#cmSplash .cm-bar i{animation-duration:1.9s!important}
+@media (prefers-reduced-motion:reduce){#main.cm-enter,.bslide .tag,.bslide h2,.bslide p,.bslide .cta,.bslide .bimg{animation:none!important}}
+</style>
 </body>
 </html>
