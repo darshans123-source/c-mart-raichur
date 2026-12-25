@@ -2689,9 +2689,9 @@ function catTileHTML(c){
   return '<button class="catitem" data-cat="' + c.id + '"><span class="catic" style="background:linear-gradient(150deg,' + c.color + ',#ffffff)">' + inner + "</span><span>" + esc(c.name) + (count===0 ? "<small class=\"catcount\">Coming soon</small>" : "<small class=\"catcount\">" + count + " items</small>") + "</span></button>";
 }
 const BANNERS = [
- {cls:"b1", img:1108, tag:"C MART SALE", h:"Up to 90% OFF", p:"Personal care, grocery, home & more — prices include all taxes.", cta:"Shop deals", act:"deals"},
+ {cls:"b1", img:1108, tag:"🎄 MERRY CHRISTMAS OFFERS", h:"Up to 90% OFF", p:"Personal care, grocery, home & more — prices include all taxes.", cta:"Shop Christmas deals", act:"deals"},
  {cls:"b2", img:1015, tag:"FREE DELIVERY", h:"FREE delivery ₹999+", p:"Below ₹999, delivery fee is ₹99. Delivery 11 am–7 pm in Raichur city limits.", cta:"Shop grocery", act:"cat:1"},
- {cls:"b3", img:1011, tag:"PERSONAL CARE", h:"Soaps & skincare", p:"Dettol, Dermatouch, Cetaphil and more daily care essentials.", cta:"Shop now", act:"cat:6"}
+ {cls:"b3", img:1011, tag:"🎁 CHRISTMAS GIFTS", h:"Soaps & skincare", p:"Dettol, Dermatouch, Cetaphil and more daily care essentials.", cta:"Shop now", act:"cat:6"}
 ];
 function homeHTML(){
   const st = storeState();
@@ -4983,6 +4983,24 @@ header .where,header .lab{color:#fff!important}
 .sechead h2,.listhead h1,.listhead h2,.pdname,.deals .sechead h2{background:linear-gradient(100deg,#7c5200 0%,#b8860b 30%,#e8c547 48%,#f7dc6f 52%,#d4a017 62%,#8a5a00 100%);background-size:200% auto;-webkit-background-clip:text;background-clip:text;-webkit-text-fill-color:transparent;color:#8a5a00;filter:drop-shadow(0 1px 0 rgba(255,255,255,.8)) drop-shadow(0 2px 6px rgba(201,151,0,.25))}
 .kicker,.sechead .kicker,.deals .kicker{color:#96690a!important}
 .seeall,.seeallpill{background:linear-gradient(120deg,#b8860b,#e8c547 35%,#fff3b0 50%,#e0aa12 65%,#b8860b)!important;background-size:220% 100%!important;border-color:#c99700!important;color:#3d2a00!important;box-shadow:0 10px 24px -10px rgba(224,170,18,.8),inset 0 1px 0 rgba(255,255,255,.8)!important}
+</style>
+<style>
+/* christmas-offers-theme: red/green/gold festive, snow motion, clear text */
+.banner{border:2px solid rgba(212,160,23,.65)!important;box-shadow:0 26px 50px -22px rgba(120,10,20,.55),inset 0 1px 0 rgba(255,255,255,.5)!important}
+.bslide.b1{background:radial-gradient(420px 240px at 92% 0%,rgba(255,215,100,.45),transparent 55%),linear-gradient(125deg,#5b0a12 0%,#a31621 38%,#14532d 78%,#166534 100%)!important}
+.bslide.b2{background:linear-gradient(125deg,#14532d,#166534 55%,#a31621 130%)!important}
+.bslide.b3{background:linear-gradient(125deg,#7f1d1d,#b91c1c 45%,#14532d 115%)!important}
+.bslide::before{content:"";position:absolute;inset:-40px 0 0 0;pointer-events:none;z-index:0;background-image:radial-gradient(circle,rgba(255,255,255,.95) 1.6px,transparent 1.8px),radial-gradient(circle,rgba(255,255,255,.7) 1.1px,transparent 1.3px),radial-gradient(circle,rgba(255,225,150,.9) 1.3px,transparent 1.5px);background-size:90px 90px,60px 60px,130px 130px;background-position:0 0,25px 35px,60px 10px;animation:cmSnow 7s linear infinite;opacity:.85}
+@keyframes cmSnow{from{background-position:0 -90px,25px -25px,60px -120px}to{background-position:18px 90px,8px 95px,42px 140px}}
+.bslide .tag,.bslide h2,.bslide p,.bslide .cta{position:relative;z-index:2}
+.bslide .bimg{z-index:1;border-color:#f7dc6f!important}
+.bslide h2{color:#fff!important;text-shadow:0 2px 14px rgba(0,0,0,.45)!important}
+.bslide h2::after{background:linear-gradient(90deg,#d4a017,#f7dc6f,#d4a017)!important}
+.bslide .cta{background:linear-gradient(120deg,#b8860b,#e8c547 45%,#fff3b0 55%,#d4a017)!important;color:#3d2a00!important}
+.deals .kicker{color:#b91c1c!important}
+.catbtn,.cattile{border-top:3px solid rgba(185,28,28,.35)}
+nav.bottom button.on{color:#b91c1c!important}
+@media (prefers-reduced-motion:reduce){.bslide::before{animation:none!important}}
 </style>
 </body>
 </html>
