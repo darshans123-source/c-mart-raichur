@@ -4707,5 +4707,27 @@ input,select,textarea{background:rgba(255,255,255,.92)!important}
 .offbadge{position:absolute;top:6px;right:6px;left:auto;border-radius:999px;z-index:3;background:linear-gradient(135deg,#2563eb,#7c3aed);color:#fff;font-size:10px;font-weight:900;letter-spacing:0;padding:3px 7px;white-space:nowrap;line-height:1.2;border-radius:999px;box-shadow:0 4px 12px rgba(37,99,235,.35);pointer-events:none}
 .cbox .heart{left:6px;right:auto;top:34px;width:28px;height:28px}.cbox .heart svg{width:15px;height:15px}
 </style>
+<style>
+/* search-dropdown-fix: solid clean panel, no yellow blocks, no see-through overlap */
+.searchbar .suggest{position:absolute;top:calc(100% + 8px);left:0;right:0;z-index:999;background:#ffffff!important;backdrop-filter:none!important;-webkit-backdrop-filter:none!important;border:1px solid #d7e8e2!important;border-radius:18px;box-shadow:0 28px 60px -18px rgba(3,34,42,.55)!important;max-height:min(66dvh,540px);overflow-y:auto!important;overflow-x:hidden;overscroll-behavior:contain;padding:6px;color:#12333a}
+.searchbar .suggest[hidden]{display:none!important}
+.searchbar .suggest .sughead{color:#5b7268;background:transparent;padding:10px 12px 6px}
+.searchbar .suggest .sugchips{display:flex;flex-wrap:wrap;gap:8px;padding:4px 10px 12px}
+.searchbar .suggest button.sugchip{background:#ecfdf5!important;color:#065f46!important;border:1.5px solid #99f6e4!important;border-radius:999px;min-height:40px;padding:8px 14px;font-weight:750;box-shadow:none!important}
+.searchbar .suggest button.sugchip:hover,.searchbar .suggest button.sugchip:active{background:#d1fae5!important;border-color:#5eead4!important}
+.searchbar .suggest button.sugitem{display:flex;align-items:center;gap:11px;width:100%;min-height:60px;padding:8px 10px;background:#ffffff!important;color:#12333a!important;border:0!important;border-bottom:1px solid #eef4f1!important;border-radius:12px;text-align:left;box-shadow:none!important}
+.searchbar .suggest button.sugitem:last-of-type{border-bottom:0!important}
+.searchbar .suggest button.sugitem:hover,.searchbar .suggest button.sugitem.active,.searchbar .suggest button.sugitem:active{background:#f0fdf9!important}
+.searchbar .suggest .sugthumb{background:#f4faf8;border:1px solid #e2efec}
+.searchbar .suggest .sugname{color:#12333a}
+.searchbar .suggest .sugname mark{background:#99f6e4;color:inherit}
+.searchbar .suggest .sugsub{color:#6b7f78}
+.searchbar .suggest .sugprice b{color:#0b3b36;background:#fef08a;padding:1px 6px;border-radius:5px}
+.searchbar .suggest .sugprice s{color:#8a9a94}
+.searchbar .suggest .sugoff{background:#2563eb;color:#fff}
+.searchbar .suggest button.sugall{background:#ffffff!important;color:#0b7a75!important;border-top:1px solid #e5efeb!important;border-radius:0 0 12px 12px;box-shadow:none!important}
+.searchbar .suggest button.sugall:hover{background:#f0fdf9!important}
+@media(max-width:430px){.searchbar .suggest{max-height:62dvh;border-radius:16px}}
+</style>
 </body>
 </html>
