@@ -2303,9 +2303,11 @@ function parseVariantsText(text){
   if (!lines.length) return [];
   const out = [];
   for (const line of lines){
-    const m = line.match(/^(.+?)[\s,=:|-]+(?:₹\s*)?(\d+(?:\.\d+)?)(?:[\s,/-]+(?:mrp\s*)?(?:₹\s*)?(\d+(?:\.\d+)?))?$/i);
+    const m = line.match(/^(.+?)[\s,=:|-]+(?:₹\s*)?(\d+(?:\.\d+)?)(\s*%)?(?:[\s,/-]+(?:mrp\s*)?(?:₹\s*)?(\d+(?:\.\d+)?))?$/i);
     if (!m) return null;
-    out.push({label:m[1].trim(), price:Math.round(+m[2]), mrp:m[3]?Math.round(+m[3]):Math.round(+m[2])});
+    if (m[3]){ const vmrp = m[4]?Math.round(+m[4]):0; if (!vmrp) return null;
+      out.push({label:m[1].trim(), price:Math.max(1,Math.round(vmrp*(1-(+m[2])/100))), mrp:vmrp}); }
+    else out.push({label:m[1].trim(), price:Math.round(+m[2]), mrp:m[4]?Math.round(+m[4]):Math.round(+m[2])});
   }
   return normVariants(out) || null;
 }
@@ -3931,14 +3933,17 @@ function productFormHTML(p){
     + ALL_CATS.map(c=>'<option value="' + c.id + '"' + (p.cat===c.id?" selected":"") + ">" + esc(c.name) + (c.hidden?" (hidden)":"") + "</option>").join("")
     + '</select></div><div class="field"><label>Unit / pack size</label><input name="variant" value="' + esc(p.variant) + '" placeholder="e.g. 500 g, 1 pc"></div></div>'
     + '<div class="frow"><div class="field"><label>Selling price ₹ *</label><input name="price" type="number" min="1" step="1" required value="' + p.price + '"></div>'
-    + '<div class="field"><label>MRP ₹</label><input name="mrp" type="number" min="0" step="1" value="' + p.mrp + '"></div></div>'
+    + '<div class="field"><label>MRP ₹</label><input name="mrp" type="number" min="0" step="1" value="' + p.mrp + '"></div>'
+     + '<div class="field"><label>Discount % OFF</label><input name="offPct" type="number" min="0" max="99" step="0.5" placeholder="e.g. 20"></div></div>'
+     + '<div class="offlive" data-offlive></div>'
     + '<div class="frow"><div class="field"><label>Stock quantity</label><input name="stock" type="number" min="0" step="1" value="' + p.stock + '"></div>'
     + '<div class="field"><label>Stock status</label><select name="outOfStock"><option value="0"' + (!p.outOfStock?" selected":"") + '>In Stock</option><option value="1"' + (p.outOfStock?" selected":"") + '>Out of Stock</option></select></div></div>'
     + '<div class="frow"><div class="field"><label>Expiry date (if any)</label><input name="expiry" type="date" value="' + esc(p.expiry||"") + '"></div>'
     + '<div class="field"><label>Best seller?</label><select name="featured"><option value="0"' + (!p.featured?" selected":"") + '>No</option><option value="1"' + (p.featured?" selected":"") + ">Yes</option></select></div></div>"
     + '<div class="field"><label>Show on website?</label><select name="active"><option value="1"' + (p.active!==false?" selected":"") + '>Yes — visible</option><option value="0"' + (p.active===false?" selected":"") + ">No — hidden</option></select></div>"
     + '<div class="field"><label>Size options with price (100ml / 200ml…)</label><textarea name="variants" rows="3" placeholder="100ml 99 199&#10;200ml 179 349&#10;500ml 399 699">' + esc(variantsText(p)) + "</textarea>"
-    + '<p class="note">One size per line: <b>size price MRP</b> (MRP optional). Example: 100ml 99 199. Leave empty for single-size product. Sizes shown here are auto-filled from pack size — edit prices to your real shop price, then Save — live for all customers.</p></div>'
+    + '<div class="offlive" data-varofflive></div>'
+     + '<p class="note">One size per line: <b>size price MRP</b> (MRP optional). Example: 100ml 99 199. Or type <b>size % MRP</b> like 100ml 20% 199 — selling price auto-calculates. Leave empty for single-size product. Sizes shown here are auto-filled from pack size — edit prices to your real shop price, then Save — live for all customers.</p></div>'
     + '<div class="field"><label>Description</label><textarea name="desc" rows="2" placeholder="Short product details">' + esc(p.desc||"") + "</textarea></div>"
     + '<div class="field"><label>Product photo</label>'
     + '<div class="adminphoto" id="adminPhotoPreview">' + (curImg?'<img loading="lazy" decoding="async" src="' + curImg + '" alt="Product photo">':"<span>No photo — category tile will show</span>") + "</div>"
@@ -5471,5 +5476,62 @@ document.addEventListener('DOMContentLoaded',function(){scan(document);});})();
 .adminprodacts .chip.danger{min-height:48px;padding:11px 18px;font-size:15px;font-weight:900;background:#fee2e2;color:#b91c1c;border:1.5px solid #fca5a5}
 </style>
 <!-- admin-live-products + whatsapp-checkout: direct WhatsApp order, no UPI payment page -->
-<style>/* bell-splash-removed + admin-all-products: all products search/category/load-more; no bells/Santa/garland overlay on refresh, direct home */ .xmasfx{display:none!important} .bslide.xmas .tag{margin-top:0!important}</style></body>
+<style>/* bell-splash-removed + admin-all-products: all products search/category/load-more; no bells/Santa/garland overlay on refresh, direct home */ .xmasfx{display:none!important} .bslide.xmas .tag{margin-top:0!important}</style>
+<!-- admin-selling-price-percentage: type selling -> % off live, type % -> selling auto -->
+<style>
+.offlive{display:none;margin:-4px 0 12px;padding:10px 14px;border-radius:12px;background:#e8f7ee;border:1.5px solid #34c759;color:#0b5d2e;font-weight:800;font-size:16px;text-align:center}
+.offlive.warn{background:#fdecec;border-color:#e5484d;color:#8f1d22}
+.offlive .vline{display:block;font-size:14px;padding:2px 0}
+</style>
+<script>
+(function(){
+  function setBox(box,txt,html,warn){ var cur=html?box.innerHTML:box.textContent, nxt=html||txt;
+    if(cur!==nxt){ if(html) box.innerHTML=html; else box.textContent=txt; }
+    var disp=nxt?'block':'none'; if(box.style.display!==disp) box.style.display=disp;
+    if(box.classList.contains('warn')!==!!warn) box.classList.toggle('warn',!!warn); }
+  function pct(price,mrp){ return (mrp>0&&price>0&&mrp>price)?Math.round((1-price/mrp)*1000)/10:0; }
+  function fmt(n){ return (Math.round(n*10)/10).toString().replace(/\.0$/,''); }
+  function upd(form, fromPct){
+    var priceEl=form.querySelector('[name="price"]'), mrpEl=form.querySelector('[name="mrp"]'),
+        pctEl=form.querySelector('[name="offPct"]'), box=form.querySelector('[data-offlive]');
+    if(!priceEl||!mrpEl||!pctEl||!box) return;
+    var mrp=+mrpEl.value||0;
+    if(fromPct){ var pc=Math.min(99,Math.max(0,+pctEl.value||0));
+      if(mrp>0&&pctEl.value!=='') priceEl.value=Math.max(1,Math.round(mrp*(1-pc/100))); }
+    var price=+priceEl.value||0, pc2=pct(price,mrp);
+    if(document.activeElement!==pctEl) pctEl.value=(mrp>0&&price>0)?fmt(pc2):'';
+    if(price>0&&mrp>0&&price>mrp) setBox(box,'⚠ Selling price MRP ginta jasti ide — check madi',null,true);
+    else if(price>0&&mrp>price) setBox(box,'🏷 '+fmt(pc2)+'% OFF · Customer save ₹'+(mrp-price)+' (MRP ₹'+mrp+' → Selling ₹'+price+')');
+    else if(price>0&&mrp>0) setBox(box,'0% OFF · MRP = Selling price ₹'+price+' — % type madidre selling auto change agutte');
+    else setBox(box,'');
+  }
+  function updVars(form){
+    var ta=form.querySelector('[name="variants"]'), box=form.querySelector('[data-varofflive]');
+    if(!ta||!box) return;
+    var lines=ta.value.split(/\n+/).map(function(x){return x.trim();}).filter(Boolean), out=[];
+    lines.forEach(function(line){
+      var m=line.match(/^(.+?)[\s,=:|-]+(?:₹\s*)?(\d+(?:\.\d+)?)(\s*%)?(?:[\s,/-]+(?:mrp\s*)?(?:₹\s*)?(\d+(?:\.\d+)?))?$/i);
+      if(!m){ out.push('⚠ '+line+' — format: 100ml 99 199 athava 100ml 20% 199'); return; }
+      var price, mrp;
+      if(m[3]){ mrp=m[4]?Math.round(+m[4]):0; if(!mrp){out.push('⚠ '+m[1].trim()+' — % jothe MRP beku, example 100ml 20% 199');return;}
+        price=Math.max(1,Math.round(mrp*(1-(+m[2])/100))); }
+      else { price=Math.round(+m[2]); mrp=m[4]?Math.round(+m[4]):price; }
+      out.push(m[1].trim()+' — ₹'+price+(mrp>price?' · '+fmt(pct(price,mrp))+'% OFF (MRP ₹'+mrp+')':' · 0% OFF'));
+    });
+    if(out.length) setBox(box,null,out.map(function(x){var d=document.createElement('span');d.className='vline';d.textContent=x;return d.outerHTML;}).join(''));
+    else setBox(box,'');
+  }
+  function initAll(){ document.querySelectorAll('form').forEach(function(f){
+    if(f.querySelector('[name="price"]')&&f.querySelector('[name="offPct"]')){ upd(f,false); updVars(f); } }); }
+  document.addEventListener('input',function(e){
+    var f=e.target.closest&&e.target.closest('form'); if(!f) return;
+    if(e.target.name==='offPct') upd(f,true);
+    else if(e.target.name==='price'||e.target.name==='mrp') upd(f,false);
+    else if(e.target.name==='variants') updVars(f);
+  });
+  new MutationObserver(function(){ initAll(); }).observe(document.body,{childList:true,subtree:true});
+  initAll();
+})();
+</script>
+</body>
 </html>
