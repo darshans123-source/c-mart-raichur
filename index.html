@@ -2075,6 +2075,18 @@ th{font-weight:800;color:#063b42;background:#ecfdf5}
 .deals .kicker{color:#b45309!important}
 .deals .sechead .sub{color:#33565a!important}
 </style>
+<style>
+/* logo-video-motion: video-like animated C Mart logo, slow smooth */
+.topstick .logopill{position:relative;overflow:hidden;isolation:isolate;animation:cmLogoRing 3.6s ease-in-out infinite}
+.topstick .logopill img{animation:cmLogoVideo 4.8s ease-in-out infinite;transform-origin:50% 65%;will-change:transform}
+.topstick .logopill::before{content:"";position:absolute;inset:-40% auto -40% -70%;width:45%;z-index:2;pointer-events:none;background:linear-gradient(105deg,transparent,rgba(255,243,176,.75),rgba(255,255,255,.9),transparent);transform:skewX(-18deg);animation:cmLogoShine 4.8s ease-in-out infinite}
+.topstick .logopill::after{content:"";position:absolute;inset:2px;border:1.5px solid rgba(212,160,23,.65);border-radius:inherit;z-index:3;pointer-events:none;animation:cmLogoPulse 3.6s ease-in-out infinite}
+@keyframes cmLogoVideo{0%,100%{transform:translateY(0) scale(1) rotate(0)}18%{transform:translateY(-1.5px) scale(1.035) rotate(-.6deg)}36%{transform:translateY(0) scale(1.015) rotate(.4deg)}52%{transform:translateY(-2.5px) scale(1.05) rotate(0)}68%{transform:translateY(0) scale(.995)}82%{transform:translateY(-1px) scale(1.025)}}
+@keyframes cmLogoShine{0%,55%{left:-70%;opacity:0}68%{opacity:1}88%,100%{left:125%;opacity:0}}
+@keyframes cmLogoRing{0%,100%{box-shadow:0 8px 20px -8px rgba(0,0,0,.45),0 0 0 0 rgba(232,197,71,.0),inset 0 1px 0 #fff}50%{box-shadow:0 10px 24px -8px rgba(0,0,0,.45),0 0 0 4px rgba(232,197,71,.28),inset 0 1px 0 #fff}}
+@keyframes cmLogoPulse{0%,100%{opacity:.35;transform:scale(.985)}50%{opacity:1;transform:scale(1)}}
+@media(prefers-reduced-motion:reduce){.topstick .logopill,.topstick .logopill img,.topstick .logopill::before,.topstick .logopill::after{animation:none!important}}
+</style>
 </head>
 
 <body>
