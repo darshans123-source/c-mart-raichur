@@ -3204,31 +3204,31 @@ function renderSuggest(){
       + trending.map(t=>'<button type="button" class="sugchip" data-sugterm="' + t + '">' + t + "</button>").join("") + "</div>";
     sugItems = [];
   } else {
-    const results = searchProducts(q, 10);
+    const results = searchProducts(q, 12);
     sugItems = results.map(x=>x.p);
     if (!results.length){
       box.innerHTML = '<div class="sugempty"><b>No match for "' + esc(q) + '"</b>Try shampoo, soap, dove, sunscreen…</div>';
     } else {
-      box.innerHTML = '<div class="sughead">' + results.length + (results.length===1?" suggestion":" suggestions") + "</div>"
+      box.innerHTML = '<div class="sughead">' + results.length + (results.length===1?" product":" products") + ' — tap ADD or tap product</div><div class="suggrid">'
         + results.map(({p},i)=>{
             const v = selectedVariant(p), price = v ? v.price : p.price, mrp = v ? v.mrp : p.mrp;
             const off = offPct(p, v), cat = catById[p.cat] ? catById[p.cat].name : "";
-            return '<button type="button" class="sugitem" role="option" data-sug="' + p.id + '" data-sugidx="' + i + '">'
-              + '<span class="sugthumb">' + (p.img ? '<img loading="lazy" decoding="async" src="' + p.img + '" alt="C Mart Raichur online shopping offer — grocery and daily needs home delivery" loading="lazy" decoding="async">' : ic(CAT_ICON[p.cat]||"basket")) + "</span>"
-              + '<span class="sugmid"><span class="sugname">' + highlightName(p.name, q) + "</span>"
-              + '<span class="sugsub">' + esc(v ? variantsOf(p).map(x=>x.label).join(" · ") : (p.variant||"")) + (cat ? " · " + esc(cat) : "") + "</span></span>"
-              + '<span class="sugprice"><b>' + (v ? "From " + inr(Math.min(...variantsOf(p).map(x=>x.price))) : inr(price)) + "</b>"
-              + (mrp>price ? "<s>" + inr(mrp) + '</s><span class="sugoff">' + off + "% OFF</span>" : "")
-              + "</span></button>";
+            return '<article class="sugcard" role="option" data-sug="' + p.id + '" data-sugidx="' + i + '">'
+              + '<span class="sugthumb">' + (p.img ? '<img loading="lazy" decoding="async" src="' + p.img + '" alt="' + esc(p.name) + '">' : ic(CAT_ICON[p.cat]||"basket")) + (off>0 ? '<span class="sugoffbadge">' + off + '% OFF</span>' : "") + "</span>"
+              + '<span class="sugname">' + highlightName(p.name, q) + "</span>"
+              + '<span class="sugsub">' + esc(v ? variantsOf(p).map(x=>x.label).join(" · ") : (p.variant||"")) + (cat ? " · " + esc(cat) : "") + "</span>"
+              + '<span class="sugrow"><span class="sugprice"><b>' + (v ? "From " + inr(Math.min(...variantsOf(p).map(x=>x.price))) : inr(price)) + "</b>"
+              + (mrp>price ? "<s>" + inr(mrp) + "</s>" : "")
+              + "</span>" + addControl(p, v) + "</span></article>";
           }).join("")
-        + '<button type="button" class="sugall" data-sugall="1">' + ic("search") + 'See all results for "' + esc(q) + '"</button>';
+        + '</div><button type="button" class="sugall" data-sugall="1">' + ic("search") + 'See all results for "' + esc(q) + '"</button>';
     }
   }
   box.hidden = false;
   inp.setAttribute("aria-expanded","true");
 }
 function setSugActive(idx){
-  const els = [...document.querySelectorAll("#searchSuggest .sugitem")];
+  const els = [...document.querySelectorAll("#searchSuggest .sugcard")];
   if(!els.length) return;
   sugActive = (idx + els.length) % els.length;
   els.forEach((el,i)=>el.classList.toggle("active", i===sugActive));
@@ -5039,6 +5039,7 @@ searchInputEl.addEventListener("keydown", e=>{
   else if (e.key==="Escape"){ closeSuggest(); }
 });
 $("#searchSuggest").addEventListener("click", e=>{
+  if (e.target.closest("[data-add],[data-dec]")){ setTimeout(()=>{ renderSuggest(); }, 30); return; }
   const term = e.target.closest("[data-sugterm]");
   if (term){ searchInputEl.value = term.dataset.sugterm; renderSuggest(); searchInputEl.focus(); return; }
   const item = e.target.closest("[data-sug]");
@@ -5770,5 +5771,38 @@ footer a{color:#f0c94a!important;font-weight:700}
 @media(prefers-reduced-motion:reduce){.card,.pcard{transition:none!important}}
 </style>
 <script>/* premium-ui-colour-polish + admin-pdf-export marker */</script>
+<style>/* search-direct-results: typing shows product cards with price + ADD direct, no Enter/price step */
+.searchbar .suggest{max-height:min(78dvh,640px)!important}
+.searchbar .suggrid{display:grid;grid-template-columns:repeat(2,1fr);gap:10px;padding:4px 6px 8px}
+@media(min-width:760px){.searchbar .suggrid{grid-template-columns:repeat(3,1fr)}}
+.searchbar .sugcard{display:flex;flex-direction:column;gap:4px;background:#fff;border:1.5px solid #d9ece5;border-radius:16px;padding:10px;cursor:pointer;text-align:left;box-shadow:0 8px 18px -14px rgba(3,44,40,.5)}
+.searchbar .sugcard:hover,.searchbar .sugcard.active{border-color:#0b7a75;background:#f0fdf9}
+.searchbar .sugcard .sugthumb{position:relative;display:flex;align-items:center;justify-content:center;height:96px;background:#f4faf8;border:1px solid #e2efec;border-radius:12px;overflow:hidden}
+.searchbar .sugcard .sugthumb img{max-width:100%;max-height:100%;object-fit:contain}
+.searchbar .sugoffbadge{position:absolute;top:6px;right:6px;background:linear-gradient(135deg,#2563eb,#7c3aed);color:#fff;font-size:10.5px;font-weight:900;padding:3px 7px;border-radius:999px}
+.searchbar .sugcard .sugname{font-size:13.5px;font-weight:750;color:#12333a;line-height:1.3;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;min-height:35px}
+.searchbar .sugcard .sugname mark{background:#99f6e4;color:inherit;border-radius:3px}
+.searchbar .sugcard .sugsub{font-size:11.5px;color:#5b7268;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.searchbar .sugrow{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-top:auto;padding-top:4px}
+.searchbar .sugcard .sugprice{display:flex;flex-direction:column;line-height:1.15}
+.searchbar .sugcard .sugprice b{color:#0b3b36;background:#fef08a;padding:1px 6px;border-radius:5px;font-size:14.5px;white-space:nowrap}
+.searchbar .sugcard .sugprice s{color:#8a9a94;font-size:11.5px}
+.searchbar .sugcard .addbtn{background:linear-gradient(135deg,#059669,#0b7a75)!important;color:#fff!important;border:0!important;border-radius:10px!important;font-weight:900!important;padding:9px 16px!important;min-height:40px;box-shadow:none!important;white-space:nowrap}
+.searchbar .sugcard .addbtn.oosbtn{background:#e5e7eb!important;color:#991b1b!important;font-size:11.5px;padding:9px 8px!important}
+.searchbar .sugcard .stepper{display:flex;align-items:center;gap:2px;background:#ecfdf5;border:1.5px solid #0b7a75;border-radius:10px;overflow:hidden}
+.searchbar .sugcard .stepper button{background:transparent!important;color:#065f46!important;border:0!important;box-shadow:none!important;padding:8px 10px!important;font-weight:900;min-height:40px}
+.searchbar .sugcard .stepper b{min-width:20px;text-align:center;color:#065f46}
+</style>
+<style>/* search-direct-results-fit */
+.searchbar .suggrid{grid-template-columns:repeat(2,minmax(0,1fr))!important;width:100%;box-sizing:border-box}
+@media(min-width:760px){.searchbar .suggrid{grid-template-columns:repeat(3,minmax(0,1fr))!important}}
+.searchbar .sugcard{min-width:0;box-sizing:border-box}
+.searchbar .sugcard .sugthumb{width:100%;box-sizing:border-box}
+.searchbar .sugcard .sugthumb img{height:92px;width:auto;max-width:92%;object-fit:contain}
+.searchbar .sugrow{flex-wrap:wrap}
+.searchbar .sugcard .addbtn{padding:9px 12px!important}
+@media(max-width:430px){.searchbar .sugcard{padding:8px}.searchbar .sugcard .sugprice b{font-size:13px}.searchbar .sugcard .addbtn{padding:8px 10px!important;font-size:13px}.searchbar .sugcard .sugname{font-size:12.5px}}
+</style>
+<style>/* search-direct-results-z */ .searchstick{position:relative;z-index:300!important} .searchbar .suggest{z-index:999!important;opacity:1!important} @media(min-width:1024px){.searchstick{z-index:300!important}}</style>
 </body>
 </html>
