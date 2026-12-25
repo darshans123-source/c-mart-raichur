@@ -2208,11 +2208,11 @@ function mergeProductCatalog(baseProducts, d, remoteRows){
     ...baseProducts.filter(x=>!del.has(x.id) && !remoteDeleted.has(x.id)).map(x=>{
       const e = ((d && d.prodEdits) || {})[x.id] || {};
       const r = (remote[x.id] && remote[x.id].product) || {};
-      return attachVariants({active:true, ...x, ...e, ...r, _explicitVariants:Array.isArray(r.variants) || Array.isArray(e.variants)});
+      return attachVariants({active:true, ...x, ...r, ...e, _explicitVariants:Array.isArray(e.variants) || Array.isArray(r.variants)}); /* image-change-live-fix: local Admin edit (new photo) wins over older remote row, else sync re-sent the old image */
     }),
-    ...((d && d.prodAdded) || []).filter(x=>!del.has(x.id) && !remoteDeleted.has(x.id) && !remote[x.id])
-      .map(x=>attachVariants({active:true, ...x, _explicitVariants:Array.isArray(x.variants)})),
-    ...Object.values(remote).filter(r=>!r.deleted && r.product && !baseIds.has(+r.id))
+    ...((d && d.prodAdded) || []).filter(x=>!del.has(x.id) && !remoteDeleted.has(x.id))
+      .map(x=>attachVariants({active:true, ...((remote[x.id] && remote[x.id].product) || {}), ...x, _explicitVariants:Array.isArray(x.variants)})),
+    ...Object.values(remote).filter(r=>!r.deleted && r.product && !baseIds.has(+r.id) && !((d && d.prodAdded) || []).some(x=>+x.id===+r.id))
       .map(r=>attachVariants({active:true, ...r.product, id:+r.id, _explicitVariants:Array.isArray(r.product.variants)}))
   ];
 }
@@ -2323,9 +2323,9 @@ function rebuildCatalog(){
   const baseCatIds = new Set(DATA.categories.map(c=>c.id));
   ALL_CATS = [
     ...DATA.categories.filter(c=>!(remoteCats[c.id] && remoteCats[c.id].deleted))
-      .map(c=>({...c, ...(d.catEdits[c.id]||{}), ...((remoteCats[c.id] && remoteCats[c.id].category) || {})})),
-    ...d.catAdded.filter(c=>!remoteCats[c.id]).map(c=>({...c})),
-    ...Object.values(remoteCats).filter(r=>!r.deleted && !baseCatIds.has(+r.category.id)).map(r=>({...r.category, id:+r.category.id}))
+      .map(c=>({...c, ...((remoteCats[c.id] && remoteCats[c.id].category) || {}), ...(d.catEdits[c.id]||{})})),
+    ...d.catAdded.map(c=>({...((remoteCats[c.id] && remoteCats[c.id].category) || {}), ...c})),
+    ...Object.values(remoteCats).filter(r=>!r.deleted && !baseCatIds.has(+r.category.id) && !d.catAdded.some(c=>+c.id===+r.category.id)).map(r=>({...r.category, id:+r.category.id}))
   ];
   CATS = ALL_CATS.filter(c=>!c.hidden);
   catById = {}; ALL_CATS.forEach(c=>catById[c.id]=c);
@@ -2437,7 +2437,7 @@ function sbFetch(path, opts){
   opts = opts || {};
   const ctrl = window.AbortController ? new AbortController() : null;
   const timer = ctrl ? setTimeout(()=>ctrl.abort(), 15000) : null;
-  return fetch(SB_URL + "/rest/v1/" + path, {...opts, signal: ctrl ? ctrl.signal : undefined,
+  return fetch(SB_URL + "/rest/v1/" + path, {...opts, cache:(!opts.method || opts.method==="GET") ? "no-store" : undefined, signal: ctrl ? ctrl.signal : undefined,
     headers:{apikey:SB_ANON, Authorization:"Bearer " + SB_ANON, "Content-Type":"application/json", ...(opts.headers||{})}})
     .finally(()=>{ if (timer) clearTimeout(timer); });
 }
@@ -2475,8 +2475,7 @@ function prodLoadingEl(){
 function cacheRemoteProducts(){
   if (store.set("remoteProducts", remoteProductRows)) return;
   /* storage full (big photos): cache without photo data so products still show offline */
-  const light = remoteProductRows.map(r=> r.product && typeof r.product.img === "string" && r.product.img.indexOf("data:") === 0
-    ? {...r, product:{...r.product, img:""}} : r);
+  const light = remoteProductRows.map(r=>{ if (r.product && typeof r.product.img === "string" && r.product.img.indexOf("data:") === 0){ const pr = {...r.product}; delete pr.img; return {...r, product:pr}; } return r; });
   store.set("remoteProducts", light);
 }
 function loadRemoteProducts(){
@@ -2497,7 +2496,7 @@ function loadRemoteProducts(){
       remoteCategoryRows = nextCats; store.set("remoteCategories", remoteCategoryRows);
       if (changed){
         rebuildCatalog();
-        const busy = view.name === "checkout" || view.name === "confirm" || (view.name === "admin" && adminTab === "add");
+        const busy = view.name === "checkout" || view.name === "confirm" || (view.name === "admin" && adminTab === "add") || (document.activeElement && /INPUT|TEXTAREA|SELECT/.test(document.activeElement.tagName||""));
         if (!busy) render();
       }
       return true;
@@ -2528,6 +2527,10 @@ function flushPendingProductSync(){
   return Promise.all(q.map(row=>upsertProductRow(row))).then(res=>res.every(Boolean));
 }
 window.addEventListener("online", ()=>{ flushPendingProductSync(); loadRemoteProducts(); });
+/* image-change-live-fix: other phones pick up Admin photo/product changes without manual refresh */
+setInterval(()=>{ if (document.visibilityState === "visible") loadRemoteProducts(); }, 30000);
+document.addEventListener("visibilitychange", ()=>{ if (document.visibilityState === "visible") loadRemoteProducts(); });
+window.addEventListener("focus", ()=>loadRemoteProducts());
 function dataUriBytes(u){ return Math.round((u.length - u.indexOf(",") - 1) * 3 / 4); }
 function compressImageDataUri(uri){
   /* keep synced photo under 200 KB so the shared database stays light */
@@ -2536,13 +2539,13 @@ function compressImageDataUri(uri){
     const im = new Image();
     im.onload = ()=>{
       let best = uri;
-      for (const maxDim of [800,600,480,360,280]){
+      for (const maxDim of [800,600,480,360,280,220,170]){
         const scale = Math.min(1, maxDim / Math.max(im.width, im.height));
         const cv = document.createElement("canvas");
         cv.width = Math.max(1, Math.round(im.width*scale)); cv.height = Math.max(1, Math.round(im.height*scale));
         const cx = cv.getContext("2d"); cx.fillStyle = "#ffffff"; cx.fillRect(0,0,cv.width,cv.height);
         cx.drawImage(im, 0, 0, cv.width, cv.height);
-        for (const q of [0.8,0.65,0.5,0.38]){
+        for (const q of [0.8,0.65,0.5,0.38,0.28]){
           for (const fmt of ["image/webp","image/jpeg"]){
             const url = cv.toDataURL(fmt, q);
             if (url.indexOf("data:"+fmt) !== 0) continue;
@@ -2565,22 +2568,33 @@ function cleanProductForSync(p){
     expiry:/^\d{4}-\d{2}-\d{2}$/.test(p.expiry||"") ? p.expiry : ""};
   if (out.mrp < out.price) out.mrp = out.price;
   if (p._explicitVariants || Array.isArray(p.variants)) out.variants = Array.isArray(p.variants) ? p.variants : [];
-  if (p.img) out.img = p.img;
+  out.img = p.img || "";
   return out;
+}
+function verifySyncedImage(rowId, kind, img){
+  /* read the row back: toast live only when the database really holds the new photo */
+  return sbFetch("products?id=eq." + rowId + "&select=id,data")
+    .then(r=>r.ok ? r.json() : null)
+    .then(rows=>{
+      const d = rows && rows[0] && rows[0].data;
+      const got = d && ((kind === "category" ? d.category : d.product) || {}).img;
+      return (got || "") === (img || "");
+    }).catch(()=>false);
 }
 function syncProductLive(id){
   const p = byId[id]; if (!p) return Promise.resolve(false);
   const product = cleanProductForSync(p);
   toast("Making live for all customers\u2026");
   return compressImageDataUri(product.img || "").then(img=>{
-    if (img) product.img = img;
-    /* photo still too big for a built-in product: omit it, merge keeps the built-in photo */
-    if (product.img && product.img.indexOf("data:") === 0 && dataUriBytes(product.img) > 307200
-        && DATA.products.some(x=>x.id === +id)) delete product.img;
+    product.img = img || "";
+    if (product.img.indexOf("data:") === 0 && dataUriBytes(product.img) > 307200){
+      toast("Photo too big to go live \u2014 choose a smaller photo"); return false;
+    }
     const row = {id:+id, deleted:false, product};
-    return upsertProductRow(row).then(ok=>{
-      if (ok) toast("Live for all customers \u2713");
-      else { queueProductSync(row); toast("Saved on this phone \u2014 will go live when internet returns"); }
+    const attempt = ()=>upsertProductRow(row).then(ok=> ok ? verifySyncedImage(+id, "product", product.img) : false);
+    return attempt().then(ok=> ok ? true : attempt()).then(ok=>{
+      if (ok) toast(product.img ? "Photo live for all customers \u2713" : "Live for all customers \u2713");
+      else { queueProductSync(row); toast("Not live yet \u2014 saved on this phone, will retry when internet returns"); }
       return ok;
     });
   });
@@ -2603,13 +2617,14 @@ function syncCategoryLive(catId){
     category.img = img || "";
     const rowId = 600000000000 + (+catId);
     const data = {kind:"category", deleted:false, category, updatedAt:new Date().toISOString()};
-    return sbUpsert("products", {id:rowId, data}).then(ok=>{
+    const attempt = ()=>sbUpsert("products", {id:rowId, data}).then(ok=> ok ? verifySyncedImage(rowId, "category", category.img) : false);
+    return attempt().then(ok=> ok ? true : attempt()).then(ok=>{
       if (ok){
         remoteCategoryRows = remoteCategoryRows.filter(r=>+r.category.id !== +catId);
         remoteCategoryRows.push({id:rowId, deleted:false, category, updatedAt:data.updatedAt});
         store.set("remoteCategories", remoteCategoryRows); rebuildCatalog();
-        toast("Category live for all customers \u2713");
-      } else toast("Category saved on this phone \u2014 internet issue, try Make Live again");
+        toast(category.img ? "Category photo live for all customers \u2713" : "Category live for all customers \u2713");
+      } else toast("Category photo not live yet \u2014 internet issue, tap Make Live again");
       return ok;
     });
   });
@@ -4698,13 +4713,13 @@ function bindAdmin(){
         im.onload = ()=>{
           const LIMIT = 1048576, TARGET = 204800;
           let best = null;
-          for (const maxDim of [800,700,600,480,360,280]){
+          for (const maxDim of [800,700,600,480,360,280,220,170]){
             const scale = Math.min(1, maxDim/Math.max(im.width, im.height));
             const cv = document.createElement("canvas");
             cv.width = Math.max(1,Math.round(im.width*scale)); cv.height = Math.max(1,Math.round(im.height*scale));
             const cx = cv.getContext("2d"); cx.fillStyle = "#ffffff"; cx.fillRect(0,0,cv.width,cv.height);
             cx.drawImage(im, 0, 0, cv.width, cv.height);
-            for (const q of [0.82,0.72,0.62,0.52,0.42,0.32]){
+            for (const q of [0.82,0.72,0.62,0.52,0.42,0.32,0.25]){
               for (const fmt of ["image/webp","image/jpeg"]){
                 const url = cv.toDataURL(fmt, q);
                 if (url.indexOf("data:"+fmt) !== 0) continue;
@@ -4716,14 +4731,17 @@ function bindAdmin(){
             }
             if (best && best.bytes <= TARGET) break;
           }
-          if (!best || best.bytes > LIMIT){
+          if (!best || best.bytes > 307200){
             pendingImg = undefined; file.value = "";
-            if (sizeEl) sizeEl.textContent = "Image " + fmtSize(before) + " could not compress under 1 MB — please choose a smaller image.";
-            toast("Image over 1 MB limit — choose a smaller image"); return;
+            if (sizeEl) sizeEl.textContent = "Image " + fmtSize(before) + " could not compress small enough to go live — please choose a smaller image.";
+            toast("Photo too big to go live — choose a smaller image"); return;
           }
           pendingImg = best.url; preview(pendingImg);
-          if (sizeEl) sizeEl.textContent = "Image size: " + fmtSize(before) + " → " + fmtSize(best.bytes) + " (limit 1 MB) ✓";
-          toast("Photo ready — " + fmtSize(best.bytes));
+          if (sizeEl) sizeEl.textContent = "Image size: " + fmtSize(before) + " → " + fmtSize(best.bytes) + " ✓";
+          if (editingId && editingId !== "new" && byId[editingId]){
+            const d = adminData(); setProductFields(d, editingId, {img:pendingImg});
+            if (adminSave(d, null)){ toast("Photo saved — making live…"); syncProductLive(editingId); }
+          } else toast("Photo ready — " + fmtSize(best.bytes) + " (press Save to go live)");
         };
         im.onerror = ()=>toast("Could not read that photo");
         im.src = reader.result;
@@ -4735,10 +4753,13 @@ function bindAdmin(){
     if (pick) pick.addEventListener("change", ()=>{
       if (!pick.value) return;
       const src = byId[+pick.value];
-      if (src && src.img){ pendingImg = src.img; preview(pendingImg); toast("Photo selected"); }
+      if (src && src.img){ pendingImg = src.img; preview(pendingImg);
+        if (editingId && editingId !== "new" && byId[editingId]){ const d = adminData(); setProductFields(d, editingId, {img:pendingImg}); if (adminSave(d, null)) syncProductLive(editingId); }
+        else toast("Photo selected"); }
     });
     const rm = $("#adminPhotoRemove");
-    if (rm) rm.addEventListener("click", ()=>{ pendingImg = ""; preview(""); });
+    if (rm) rm.addEventListener("click", ()=>{ pendingImg = ""; preview("");
+      if (editingId && editingId !== "new" && byId[editingId]){ const d = adminData(); setProductFields(d, editingId, {img:""}); if (adminSave(d, null)) syncProductLive(editingId); } });
     pf.addEventListener("submit", e=>{
       e.preventDefault();
       const fd = new FormData(pf);
