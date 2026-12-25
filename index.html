@@ -3283,6 +3283,14 @@ function subcatOf(p){ const t=((p.name||"")+" "+(p.desc||"")+" "+(p.variant||"")
  if(/serum|toner|rose water|face/.test(t))return "Skin Care";
  return "Other Personal Care"; }
 const SUBCAT_ORDER=["Face Wash","Soap","Body Wash","Shampoo","Conditioner / Hair Care","Hair Oil","Cream / Lotion","Sunscreen","Deodorant / Perfume","Toothpaste","Makeup / Powder","Skin Care","Baby Wipes","Other Personal Care"];
+/* gents-ladies-kids: Fashion + Footwear gender filters */
+function genderOf(p){ const t=((p.name||"")+" "+(p.desc||"")+" "+(p.variant||"")).toLowerCase();
+ if(/\b(kids?|child|children|baby|infant|toddler|boys?|girls?|school bag)\b/.test(t)&&!/\b(women|woman|men|man|ladies)\b/.test(t))return "Kids";
+ if(/\bunisex\b/.test(t))return "Unisex";
+ if(/\b(women|woman|ladies|lady|female|girls?)\b|saree|kurti|kurta pant|lehenga|frock|gown|skirt|blouse|earring|jhumka|maang tikka|necklace|anklet|jewellery|jewelry|\bbra\b|panty|panties|heels?|wedges?|handbag|clutch|bracelet|bangle|foundation|tote bag/.test(t))return "Ladies";
+ if(/\b(men|man|gents|male|boys?)\b|\bbriefs?\b|boxers?|trunks?/.test(t))return "Gents";
+ return "Unisex"; }
+const GENDER_ORDER=["Gents","Ladies","Kids"];
 function listItems(){
   let items = PRODUCTS.slice();
   if (view.kind === "cat") items = items.filter(p=>p.cat===view.catId);
@@ -3293,6 +3301,7 @@ function listItems(){
   else if (view.kind === "deals") items = items.filter(p=>offPct(p)>0);
   else if (view.kind === "bestsellers") items = items.filter(p=>p.featured);
   if (view.kind==="cat" && (view.catId===6||view.catId===9) && listState.sub) items = items.filter(p=>subcatOf(p)===listState.sub);
+  if (view.kind==="cat" && (view.catId===22||view.catId===27) && listState.sub) items = items.filter(p=>{const g=genderOf(p);return g===listState.sub||(g==="Unisex"&&listState.sub!=="Kids");});
   if (listState.offersOnly) items = items.filter(p=>offPct(p)>0);
   if (listState.inStockOnly) items = items.filter(p=>p.stock>0);
   const s = listState.sort;
@@ -3318,6 +3327,11 @@ function listHTML(){
     + '<button class="fchip' + (listState.offersOnly?" on":"") + '" data-filter="offers">Offers</button>'
     + '<button class="fchip' + (listState.inStockOnly?" on":"") + '" data-filter="stock">In stock</button>'
     + "</div>";
+  if (view.kind==="cat" && (view.catId===22||view.catId===27)){
+    const pool=PRODUCTS.filter(p=>p.cat===view.catId); const counts={}; pool.forEach(p=>{const g=genderOf(p); if(g==="Unisex"){counts.Gents=(counts.Gents||0)+1;counts.Ladies=(counts.Ladies||0)+1;}else counts[g]=(counts[g]||0)+1;});
+    h += '<div class="filterrow subcatrow" aria-label="Gents Ladies Kids"><button class="fchip' + (!listState.sub?" on":"") + '" data-subcat="">All (' + pool.length + ')</button>'
+      + GENDER_ORDER.filter(k=>counts[k]).map(k=>'<button class="fchip' + (listState.sub===k?" on":"") + '" data-subcat="' + k + '">' + k + ' (' + counts[k] + ')</button>').join("") + "</div>";
+  }
   if (view.kind==="cat" && (view.catId===6||view.catId===9)){
     const pool=PRODUCTS.filter(p=>p.cat===view.catId); const counts={}; pool.forEach(p=>{const k=subcatOf(p);counts[k]=(counts[k]||0)+1;});
     h += '<div class="filterrow subcatrow" aria-label="Cosmetic categories"><button class="fchip' + (!listState.sub?" on":"") + '" data-subcat="">All (' + pool.length + ')</button>'
