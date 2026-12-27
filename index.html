@@ -3076,9 +3076,9 @@ function catTileHTML(c){
   return '<button class="catitem catpremium" data-cat="' + c.id + '" aria-label="' + esc(c.name) + '"><span class="catic">' + inner + "</span>" + label + "</button>";
 }
 const BANNERS = [
- {cls:"b1 xmas", img:1108, tag:"🎄 MERRY CHRISTMAS OFFERS", h:"Up to 89% OFF", p:"Personal care, grocery, home & more — prices include all taxes.", cta:"Shop Christmas deals", act:"deals"},
- {cls:"b2 xmas", img:1015, tag:"🎄 CHRISTMAS FREE DELIVERY", h:"Free delivery above ₹999", p:"Below ₹999, delivery fee is ₹99. Delivery 11 am–7 pm in Raichur city limits.", cta:"Shop Christmas grocery", act:"cat:1"},
- {cls:"b3 xmas", img:1011, tag:"🎁 CHRISTMAS GIFTS", h:"Soaps & skincare", p:"Dettol, Dermatouch, Cetaphil and more daily care essentials.", cta:"Shop now", act:"cat:6"}
+ {cls:"b1 ny2027", img:1108, tag:"🎉 NEW YEAR 2027 OFFERS", h:"Up to 89% OFF", p:"Personal care, grocery, home & more — prices include all taxes.", cta:"Shop New Year deals", act:"deals"},
+ {cls:"b2 ny2027", img:1015, tag:"✨ NEW YEAR 2027 FREE DELIVERY", h:"Free delivery above ₹999", p:"Below ₹999, delivery fee is ₹99. Delivery 11 am–7 pm in Raichur city limits.", cta:"Shop New Year grocery", act:"cat:1"},
+ {cls:"b3 ny2027", img:1011, tag:"🎁 NEW YEAR 2027 GIFTS", h:"Soaps & skincare", p:"Dettol, Dermatouch, Cetaphil and more daily care essentials.", cta:"Shop now", act:"cat:6"}
 ];
 
 
@@ -5898,5 +5898,13 @@ new MutationObserver(function(ms){ms.forEach(function(m){m.addedNodes.forEach(fu
 document.addEventListener('DOMContentLoaded',function(){scan(document);});})();
 </script>
 <!-- perf-smooth-fast -->
+
+<style>/* new-year-2027-banner: Christmas banner changed to New Year 2027 offers */
+.bslide.ny2027{background:linear-gradient(120deg,#041e3a 0%,#063b42 45%,#0b7a75 78%,#b8860b 130%)!important;color:#fff}
+.bslide.ny2027 .tag{background:linear-gradient(90deg,#f5c542,#ffe08a);color:#3a2a00;border:none;font-weight:900;letter-spacing:.04em}
+.bslide.ny2027 h2,.bslide.ny2027 h3{color:#fff}
+.bslide.ny2027 .cta{background:#f5c542;color:#231a00;font-weight:900}
+</style>
+<!-- new-year-2027-banner -->
 </body>
 </html>
