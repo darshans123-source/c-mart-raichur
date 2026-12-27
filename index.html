@@ -5546,10 +5546,15 @@ header .where,header .lab{color:#fff!important}
 @media (prefers-reduced-motion:reduce){.xmasfx{opacity:1;animation:none}}
 </style>
 <!-- pdf2-products -->
-<script>/* img-b64-lazy watch-images-fix: separate image files (img/p, img/pc, img/w), fetched only when rendered */
-(function(){var cache={};function load(im){var src=im.getAttribute('src');if(!src||src.indexOf('img/')!==0||src.slice(-4)!=='.txt'||im.dataset.b64)return;im.dataset.b64=1;if(cache[src]){im.src=cache[src];return;}fetch(src).then(function(r){if(!r.ok)throw 0;return r.text();}).then(function(t){t=t.trim();cache[src]=t.indexOf('data:')===0?t:'data:image/webp;base64,'+t;im.src=cache[src];}).catch(function(){delete im.dataset.b64;});}
-function scan(root){(root.querySelectorAll?root.querySelectorAll('img[src^="img/"]'):[]).forEach(load);}
-new MutationObserver(function(ms){ms.forEach(function(m){m.addedNodes.forEach(function(n){if(n.nodeType===1){if(n.tagName==='IMG')load(n);scan(n);}});});}).observe(document.documentElement,{childList:true,subtree:true});
+<script>/* img-b64-lazy watch-images-fix perf-smooth-fast: fetch only near viewport, max 6 at once, decode async */
+(function(){var cache={},queue=[],active=0;
+function pump(){while(active<6&&queue.length){var job=queue.shift();active++;job(function(){active--;pump();});}}
+function load(im){var src=im.getAttribute('src');if(!src||src.indexOf('img/')!==0||src.slice(-4)!=='.txt'||im.dataset.b64)return;im.dataset.b64=1;im.decoding='async';if(cache[src]){im.src=cache[src];return;}
+queue.push(function(done){fetch(src).then(function(r){if(!r.ok)throw 0;return r.text();}).then(function(t){t=t.trim();cache[src]=t.indexOf('data:')===0?t:'data:image/webp;base64,'+t;im.src=cache[src];if(im.decode)im.decode().catch(function(){});}).catch(function(){delete im.dataset.b64;}).then(done,done);});pump();}
+var io=('IntersectionObserver' in window)?new IntersectionObserver(function(es){es.forEach(function(e){if(e.isIntersecting){io.unobserve(e.target);load(e.target);}});},{rootMargin:'300px 300px'}):null;
+function arm(im){im.decoding='async';if(!im.getAttribute('loading'))im.loading='lazy';if(io)io.observe(im);else load(im);}
+function scan(root){if(root.querySelectorAll)root.querySelectorAll('img[src^="img/"]').forEach(arm);}
+new MutationObserver(function(ms){ms.forEach(function(m){m.addedNodes.forEach(function(n){if(n.nodeType===1){if(n.tagName==='IMG')arm(n);scan(n);}});});}).observe(document.documentElement,{childList:true,subtree:true});
 document.addEventListener('DOMContentLoaded',function(){scan(document);});})();
 </script>
 <style>
@@ -5866,5 +5871,32 @@ footer a{color:#f0c94a!important;font-weight:700}
 @media(max-width:430px){.searchbar .sugcard{padding:8px}.searchbar .sugcard .sugprice b{font-size:13px}.searchbar .sugcard .addbtn{padding:8px 10px!important;font-size:13px}.searchbar .sugcard .sugname{font-size:12.5px}}
 </style>
 <style>/* search-direct-results-z */ .searchstick{position:relative;z-index:300!important} .searchbar .suggest{z-index:999!important;opacity:1!important} @media(min-width:1024px){.searchstick{z-index:300!important}}</style>
-<!-- watches-60-off-27dec --></body>
+<!-- watches-60-off-27dec -->
+<style>/* perf-smooth-fast: remove glitch, smooth fast web — less blur/animation, cheap paint, smooth scroll */
+html{scroll-behavior:auto!important;-webkit-text-size-adjust:100%}
+body{overscroll-behavior-y:none;text-rendering:optimizeSpeed}
+*,*::before,*::after{will-change:auto!important}
+header,nav.bottom,.searchstick{backdrop-filter:blur(8px) saturate(1.2)!important;-webkit-backdrop-filter:blur(8px) saturate(1.2)!important}
+.panel,.card,.pcard,.deals,.trust .tc,.qrbox,.sheet,.suggest,.adminprod,.admincat,.adminorder,.listside,.catcard,.ordercard,.empty,.bill,.formcard,.infocard,.chip,.fchip,.catic,.heart,.seeallpill,.banner,.toast,.overlay,.pdbar,.cartbar button,footer,.searchbar,.hbtn{backdrop-filter:none!important;-webkit-backdrop-filter:none!important}
+.card,.pcard{box-shadow:0 2px 8px -4px rgba(3,44,40,.18)!important;content-visibility:auto;contain-intrinsic-size:auto 260px}
+.sec,.deals,.trust{content-visibility:auto;contain-intrinsic-size:auto 420px}
+.rail,.catscroll,.chiprow{-webkit-overflow-scrolling:touch;overscroll-behavior-x:contain;scrollbar-width:none}
+img{decoding:async}
+.card img,.pcard img,.catic img{transform:none!important;transition:opacity .18s ease!important}
+button,a,.chip,.fchip{transition:background-color .15s ease,color .15s ease,border-color .15s ease,opacity .15s ease!important}
+.card:hover,.pcard:hover,.catcard:hover{transform:none!important}
+.rv{opacity:1!important;transform:none!important;transition:none!important}
+.logo,.logopill img{animation:none!important}
+@keyframes cmPerfNone{to{opacity:1}}
+@media(max-width:760px){header,nav.bottom,.searchstick{backdrop-filter:blur(6px)!important;-webkit-backdrop-filter:blur(6px)!important}}
+@media(prefers-reduced-motion:reduce){*,*::before,*::after{animation-duration:.01s!important;animation-iteration-count:1!important;transition-duration:.01s!important}}
+</style>
+<script>/* perf-smooth-fast: lazy + async decode for every dynamic image */
+(function(){function fix(im){if(im.classList&&im.classList.contains('cmSplashImg'))return;if(!im.getAttribute('loading'))im.loading='lazy';im.decoding='async';}
+function scan(r){if(r.querySelectorAll)r.querySelectorAll('img').forEach(fix);}
+new MutationObserver(function(ms){ms.forEach(function(m){m.addedNodes.forEach(function(n){if(n.nodeType===1){if(n.tagName==='IMG')fix(n);scan(n);}});});}).observe(document.documentElement,{childList:true,subtree:true});
+document.addEventListener('DOMContentLoaded',function(){scan(document);});})();
+</script>
+<!-- perf-smooth-fast -->
+</body>
 </html>
