@@ -5918,7 +5918,7 @@ document.addEventListener('DOMContentLoaded',function(){scan(document);});})();
 .nycd .nycd-sep{font-weight:900;color:#ffe500}
 @media(max-width:430px){.nycd .nycd-b{min-width:40px}.nycd .nycd-b b{font-size:16px}.nycd .nycd-t{font-size:13.5px}}
 </style>
-<script>/* new-year-countdown-2027 core */
+<script>/* new-year-countdown-2027 core loading-fix */
 (function(){var TARGET=new Date('2027-01-01T00:00:00+05:30').getTime();
 function pad(n){return (n<10?'0':'')+n;}
 function html(){return '<div class="nycd" id="nyCountdown" role="timer" aria-label="New Year 2027 sale countdown"><div class="nycd-t"><small>COMING SOON</small>🎉 New Year Sale 2027</div><div class="nycd-boxes">'
@@ -5926,16 +5926,19 @@ function html(){return '<div class="nycd" id="nyCountdown" role="timer" aria-lab
 +'<div class="nycd-b"><b data-ny="h">--</b><span>Hrs</span></div><span class="nycd-sep">:</span>'
 +'<div class="nycd-b"><b data-ny="m">--</b><span>Min</span></div><span class="nycd-sep">:</span>'
 +'<div class="nycd-b"><b data-ny="s">--</b><span>Sec</span></div></div></div>';}
+function setV(el,k,v){var n=el.querySelector('[data-ny='+k+']');if(n&&n.textContent!==v)n.textContent=v;}
 function tick(){var el=document.getElementById('nyCountdown');if(!el)return;var diff=TARGET-Date.now();
-if(diff<=0){el.querySelector('.nycd-t').innerHTML='<small>SALE LIVE</small>🎉 New Year Sale 2027 is LIVE!';el.querySelector('.nycd-boxes').style.display='none';return;}
-var d=Math.floor(diff/864e5),h=Math.floor(diff/36e5)%24,m=Math.floor(diff/6e4)%60,sec=Math.floor(diff/1e3)%60;
-el.querySelector('[data-ny=d]').textContent=pad(d);el.querySelector('[data-ny=h]').textContent=pad(h);
-el.querySelector('[data-ny=m]').textContent=pad(m);el.querySelector('[data-ny=s]').textContent=pad(sec);}
-function mount(){if(document.getElementById('nyCountdown')){tick();return;}
+if(diff<=0){if(!el.dataset.live){el.dataset.live='1';el.querySelector('.nycd-t').innerHTML='<small>SALE LIVE</small>🎉 New Year Sale 2027 is LIVE!';el.querySelector('.nycd-boxes').style.display='none';}return;}
+setV(el,'d',pad(Math.floor(diff/864e5)));setV(el,'h',pad(Math.floor(diff/36e5)%24));
+setV(el,'m',pad(Math.floor(diff/6e4)%60));setV(el,'s',pad(Math.floor(diff/1e3)%60));}
+var mounting=false;
+function mount(){if(mounting||document.getElementById('nyCountdown'))return;
 var banner=document.getElementById('banner')||document.querySelector('.banner');if(!banner)return;
-banner.insertAdjacentHTML('afterend',html());tick();}
-new MutationObserver(mount).observe(document.documentElement,{childList:true,subtree:true});
-document.addEventListener('DOMContentLoaded',mount);mount();setInterval(tick,1000);})();
+mounting=true;banner.insertAdjacentHTML('afterend',html());mounting=false;tick();}
+/* loading-fix: observer only mounts when banner appears; never tick from mutations (tick text changes re-triggered observer = infinite freeze) */
+var mo=new MutationObserver(function(){if(!document.getElementById('nyCountdown'))mount();});
+mo.observe(document.documentElement,{childList:true,subtree:true});
+document.addEventListener('DOMContentLoaded',mount);mount();setInterval(function(){mount();tick();},1000);})();
 </script>
 <!-- new-year-countdown-2027 -->
 </body>
