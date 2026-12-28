@@ -3086,7 +3086,7 @@ function catTileHTML(c){
   const catImg = c.img || (rep && rep.img);
   const inner = catImg ? '<img class="catfullimg" loading="lazy" decoding="async" src="' + catImg + '" alt="' + esc(c.name) + '">' : ic(CAT_ICON[c.id]||"basket");
   const label = '<span class="catlabel"><span class="catname2">' + esc(c.name) + '</span><small class="catcount2">' + (count===0 ? "Coming soon" : count + " items") + "</small></span>";
-  return '<button class="catitem catpremium" data-cat="' + c.id + '" aria-label="' + esc(c.name) + '"><span class="catic">' + inner + "</span>" + label + "</button>";
+  return '<button class="catitem catpremium" data-cat="' + c.id + '" aria-label="' + esc(c.name) + '"><span class="catic">' + inner + '<span class="nygrab">2027 \u00b7 Grab this Offer</span></span>' + label + "</button>";
 }
 const BANNERS = [
  {cls:"b1 ny2027", img:1108, tag:"🎉 NEW YEAR 2027 OFFERS", h:"Up to 89% OFF", p:"Personal care, grocery, home & more — prices include all taxes.", cta:"Shop New Year deals", act:"deals"},
@@ -6016,43 +6016,177 @@ mo.observe(document.documentElement,{childList:true,subtree:true});
 document.addEventListener('DOMContentLoaded',mount);mount();setInterval(function(){mount();tick();},1000);})();
 </script>
 <!-- new-year-countdown-2027 -->
-<style>/* admin-simple-top-add */ .admintopbtns{margin:4px 0 14px}.admintopbtns .chip{flex:1;justify-content:center;min-height:56px;font-size:16px;font-weight:900}.subchips{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}.subchips .chip{min-height:38px;padding:7px 13px;font-size:13.5px;font-weight:800}.admineditbig{min-height:52px;padding:12px 20px;font-size:16px;font-weight:900;border-radius:14px}</style><!-- new-year-animation-2027 START (remove all: delete this whole block) -->
-<style id="nyAnimStyle">#nyAnim{position:fixed;inset:0;width:100%;height:100%;pointer-events:none;z-index:60}@media (prefers-reduced-motion:reduce){#nyAnim{display:none}}</style>
+<style>/* admin-simple-top-add */ .admintopbtns{margin:4px 0 14px}.admintopbtns .chip{flex:1;justify-content:center;min-height:56px;font-size:16px;font-weight:900}.subchips{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}.subchips .chip{min-height:38px;padding:7px 13px;font-size:13.5px;font-weight:800}.admineditbig{min-height:52px;padding:12px 20px;font-size:16px;font-weight:900;border-radius:14px}</style><!-- new-year-animation-2027 START (remove all: delete this whole block + the nygrab badge span in catTileHTML) -->
+<style id="nyAnimStyle">
+#nyAnim{position:fixed;inset:0;width:100%;height:100%;pointer-events:none;z-index:60}
+.nygrab{position:absolute;top:6px;left:50%;transform:translateX(-50%);z-index:2;white-space:nowrap;overflow:hidden;
+ font-size:8.5px;font-weight:900;letter-spacing:.02em;color:#fff;padding:3px 7px;border-radius:999px;
+ background:linear-gradient(92deg,#b3003b,#e11d63 45%,#f59e0b);box-shadow:0 4px 12px -4px rgba(225,29,99,.75),inset 0 1px 0 rgba(255,255,255,.45)}
+.nygrab::after{content:"";position:absolute;top:0;bottom:0;width:45%;left:-60%;
+ background:linear-gradient(100deg,transparent,rgba(255,255,255,.75),transparent);animation:nygrabshine 2.8s ease-in-out infinite}
+@keyframes nygrabshine{0%,55%{left:-60%}85%,100%{left:120%}}
+@media(min-width:1024px){.nygrab{font-size:10px;padding:4px 10px;top:8px}}
+@media (prefers-reduced-motion:reduce){#nyAnim{display:none}.nygrab::after{animation:none}}
+</style>
 <canvas id="nyAnim" aria-hidden="true"></canvas>
 <script>
-(function(){ /* new-year-animation-2027 */
+(function(){ /* new-year-animation-2027 premium: fireworks rockets + corner cannons + metallic confetti + 2027 glow */
   if (location.pathname.indexOf("/admin")===0) return;
   if (window.matchMedia && matchMedia("(prefers-reduced-motion: reduce)").matches) return;
-  var cv=document.getElementById("nyAnim"); if(!cv) return;
-  var ctx=cv.getContext("2d"), W=0,H=0, parts=[], sparks=[], last=0, burstAt=0, running=true;
-  var colors=["#f5c542","#0b7a75","#e11d63","#2563eb","#ffffff"];
-  function resize(){ var d=Math.min(1.5,window.devicePixelRatio||1); W=innerWidth; H=innerHeight; cv.width=W*d; cv.height=H*d; ctx.setTransform(d,0,0,d,0,0); }
+  var cv=document.getElementById("nyAnim"); if(!cv||!cv.getContext) return;
+  var ctx=cv.getContext("2d"); if(!ctx) return;
+  var W=0,H=0,mobile=false,confetti=[],sparks=[],rockets=[],stars=[];
+  var GOLD=["#f6c453","#ffd97a","#e8a317","#fff3c4"], JEWEL=["#e11d63","#0ea47a","#2563eb","#9333ea","#f97316","#06b6d4"];
+  var ALL=GOLD.concat(JEWEL);
+  function pick(a){return a[(Math.random()*a.length)|0];}
+  function resize(){ var d=Math.min(innerWidth<600?1.25:1.5,window.devicePixelRatio||1);
+    W=innerWidth; H=innerHeight; mobile=W<600;
+    cv.width=Math.round(W*d); cv.height=Math.round(H*d); ctx.setTransform(d,0,0,d,0,0); }
   resize(); addEventListener("resize",resize);
-  function confetti(){ return {x:Math.random()*W,y:-20-Math.random()*H*0.4,w:5+Math.random()*5,h:8+Math.random()*7,vy:0.6+Math.random()*1.1,vx:-0.4+Math.random()*0.8,r:Math.random()*6.28,vr:-0.03+Math.random()*0.06,c:colors[(Math.random()*colors.length)|0]}; }
-  for(var i=0;i<45;i++){ var p=confetti(); p.y=Math.random()*H; parts.push(p); }
+
+  /* ---- metallic confetti: flutter, sway, 3 shapes ---- */
+  function newConfetti(anywhere){
+    return {x:Math.random()*W, y:anywhere?Math.random()*H:-24-Math.random()*H*0.35,
+      w:5+Math.random()*5, h:8+Math.random()*8, vy:42+Math.random()*62, vx:-14+Math.random()*28,
+      r:Math.random()*6.283, vr:-2.2+Math.random()*4.4, ph:Math.random()*6.283, sw:14+Math.random()*26,
+      shape:(Math.random()*3)|0, c:pick(ALL)};
+  }
+  function seedConfetti(){ var n=mobile?52:80; confetti=[];
+    for(var i=0;i<n;i++) confetti.push(newConfetti(true)); }
+  seedConfetti();
+  for(var si=0;si<26;si++) stars.push({x:Math.random(),y:Math.random()*0.55,r:0.8+Math.random()*1.5,ph:Math.random()*6.283});
+
+  /* ---- fireworks: rockets rise with a trail, then burst ---- */
+  function launch(x){
+    rockets.push({x:(x==null?W*(0.14+Math.random()*0.72):x), y:H+8,
+      vx:-26+Math.random()*52, vy:-(H*0.72+Math.random()*H*0.3),
+      targetY:H*(0.14+Math.random()*0.26), c:pick(ALL), trail:0});
+  }
+  function burst(x,y,c,type){
+    var n=mobile?46:72, i,a,sp;
+    if(type===1){ /* golden willow: long drooping trails */
+      for(i=0;i<n;i++){ a=Math.random()*6.283; sp=40+Math.random()*150;
+        sparks.push({x:x,y:y,px:x,py:y,vx:Math.cos(a)*sp,vy:Math.sin(a)*sp-24,g:52,drag:0.55,life:1,decay:0.34+Math.random()*0.2,c:pick(GOLD),w:1.7,tw:0}); }
+    } else if(type===2){ /* perfect ring */
+      var ring=mobile?34:48;
+      for(i=0;i<ring;i++){ a=(i/ring)*6.283; sp=196+Math.random()*14;
+        sparks.push({x:x,y:y,px:x,py:y,vx:Math.cos(a)*sp,vy:Math.sin(a)*sp,g:26,drag:0.32,life:1,decay:0.62,c:c,w:2.1,tw:1}); }
+      for(i=0;i<14;i++){ a=Math.random()*6.283; sp=30+Math.random()*70;
+        sparks.push({x:x,y:y,px:x,py:y,vx:Math.cos(a)*sp,vy:Math.sin(a)*sp,g:26,drag:0.3,life:1,decay:0.8,c:"#ffffff",w:1.5,tw:1}); }
+    } else { /* peony: full radial bloom, two-tone */
+      var c2=pick(ALL);
+      for(i=0;i<n;i++){ a=Math.random()*6.283; sp=46+Math.pow(Math.random(),0.6)*218;
+        sparks.push({x:x,y:y,px:x,py:y,vx:Math.cos(a)*sp,vy:Math.sin(a)*sp,g:64,drag:0.5,life:1,decay:0.55+Math.random()*0.45,c:(i%3?c:c2),w:1.6+Math.random()*1.1,tw:1}); }
+    }
+    var cap=mobile?430:680;
+    if(sparks.length>cap) sparks.splice(0,sparks.length-cap);
+  }
+
+  /* ---- corner cannons: confetti + sparks shooting inward ---- */
   var corner=0;
-  function burst(){ /* corners confetti: cycle all 4 corners, shoot inward */
-    var pts=[[6,6],[W-6,6],[6,H-6],[W-6,H-6]], pt=pts[corner%4]; corner++;
-    var x=pt[0], y=pt[1], dx=(x<W/2?1:-1), dy=(y<H/2?1:-1);
-    for(var i=0;i<30;i++){ var a=Math.random()*1.35, sp=2+Math.random()*3.4;
-      sparks.push({x:x,y:y,vx:dx*Math.cos(a)*sp,vy:dy*Math.sin(a)*sp,life:1,c:colors[(Math.random()*colors.length)|0]}); }
-    for(var j=0;j<8;j++){ var pc=confetti(); pc.x=x; pc.y=y; pc.vx=dx*(1+Math.random()*2.4); pc.vy=dy*(0.6+Math.random()*1.6); parts.push(pc); }
-    if(parts.length>85) parts.splice(0,parts.length-85);
-    /* plus a small firework in the sky */
-    var fx=W*(0.2+Math.random()*0.6), fy=H*(0.12+Math.random()*0.22), c=colors[(Math.random()*colors.length)|0];
-    for(var k=0;k<22;k++){ var aa=(k/22)*6.283, ss=1.1+Math.random()*2; sparks.push({x:fx,y:fy,vx:Math.cos(aa)*ss,vy:Math.sin(aa)*ss,life:1,c:c}); } }
+  function cannon(idx){
+    var pts=[[4,4],[W-4,4],[4,H-4],[W-4,H-4]], pt=pts[idx%4];
+    var dx=pt[0]<W/2?1:-1, dy=pt[1]<H/2?1:-1, i,a,sp;
+    for(i=0;i<(mobile?20:30);i++){ a=Math.random()*1.25; sp=150+Math.random()*270;
+      sparks.push({x:pt[0],y:pt[1],px:pt[0],py:pt[1],vx:dx*Math.cos(a)*sp,vy:dy*Math.sin(a)*sp,g:150,drag:0.42,life:1,decay:0.75+Math.random()*0.5,c:pick(ALL),w:2,tw:1}); }
+    for(i=0;i<9;i++){ var pc=newConfetti(false); pc.x=pt[0]; pc.y=pt[1];
+      pc.vx=dx*(90+Math.random()*190); pc.vy=dy*(40+Math.random()*120)-30; confetti.push(pc); }
+    var cap=mobile?92:130;
+    if(confetti.length>cap) confetti.splice(0,confetti.length-cap);
+  }
+
+  /* ---- grand celebration: all 4 corners + rockets + glowing 2027 ---- */
+  var glow2027=0;
+  function grand(){
+    cannon(0); cannon(1); cannon(2); cannon(3);
+    launch(W*0.22); launch(W*0.5); launch(W*0.78);
+    glow2027=1;
+  }
+
+  var start=performance.now(), last=start, running=true;
+  var nextCannon=start+2300, nextRocket=start+3400, nextGrand=start+2300, grandCount=0;
   function frame(t){
-    if(!running){ last=t; requestAnimationFrame(frame); return; }
-    if(t-last<33){ requestAnimationFrame(frame); return; } /* ~30fps, smooth + light */
-    last=t; ctx.clearRect(0,0,W,H);
-    if(t>burstAt){ burst(); burstAt=t+2600+Math.random()*2200; }
-    parts.forEach(function(p,i){ p.y+=p.vy; p.x+=p.vx+Math.sin((t/700)+i)*0.35; p.r+=p.vr;
-      if(p.y>H+24) parts[i]=confetti();
-      ctx.save(); ctx.translate(p.x,p.y); ctx.rotate(p.r); ctx.fillStyle=p.c; ctx.globalAlpha=0.85; ctx.fillRect(-p.w/2,-p.h/2,p.w,p.h); ctx.restore(); });
+    requestAnimationFrame(frame);
+    if(!running){ last=t; return; }
+    var dt=Math.min(0.05,(t-last)/1000); last=t; if(dt<=0) return;
+    ctx.clearRect(0,0,W,H);
+
+    if(t>=nextGrand){ grand(); grandCount++;
+      nextGrand=t+(grandCount===1?15000:17000+Math.random()*6000);
+      nextCannon=t+3800; nextRocket=t+5200; }
+    else if(t>=nextCannon){ cannon(corner++); nextCannon=t+3400+Math.random()*2400; }
+    if(t>=nextRocket){ launch(); if(Math.random()<0.4) setTimeout(function(){launch();},260);
+      nextRocket=t+2600+Math.random()*2600; }
+
+    /* twinkling stars, top half */
+    ctx.fillStyle="#f6c453";
+    for(var i=0;i<stars.length;i++){ var st=stars[i];
+      ctx.globalAlpha=0.16+0.3*Math.abs(Math.sin(t/640+st.ph));
+      ctx.beginPath(); ctx.arc(st.x*W,st.y*H,st.r,0,6.283); ctx.fill(); }
+    ctx.globalAlpha=1;
+
+    /* rockets + trails */
+    ctx.globalCompositeOperation="lighter"; ctx.lineCap="round";
+    for(var ri=rockets.length-1;ri>=0;ri--){ var rk=rockets[ri];
+      rk.x+=rk.vx*dt; rk.y+=rk.vy*dt; rk.vy+=H*0.34*dt;
+      rk.trail-=dt;
+      if(rk.trail<=0){ rk.trail=0.016;
+        sparks.push({x:rk.x,y:rk.y,px:rk.x,py:rk.y,vx:-rk.vx*0.08+(Math.random()-0.5)*26,vy:44+Math.random()*40,g:20,drag:0.4,life:0.55,decay:1.7,c:pick(GOLD),w:1.4,tw:0}); }
+      ctx.globalAlpha=0.95; ctx.strokeStyle="#fff3c4"; ctx.lineWidth=2.4;
+      ctx.beginPath(); ctx.moveTo(rk.x,rk.y+13); ctx.lineTo(rk.x,rk.y); ctx.stroke();
+      if(rk.vy>-70||rk.y<=rk.targetY){ burst(rk.x,rk.y,rk.c,(Math.random()*3)|0); rockets.splice(ri,1); }
+    }
+
+    /* sparks with motion trails + twinkle */
     sparks=sparks.filter(function(sp){ return sp.life>0; });
-    sparks.forEach(function(sp){ sp.x+=sp.vx; sp.y+=sp.vy; sp.vy+=0.035; sp.life-=0.016;
-      ctx.globalAlpha=Math.max(0,sp.life); ctx.fillStyle=sp.c; ctx.beginPath(); ctx.arc(sp.x,sp.y,2.2,0,6.283); ctx.fill(); });
-    ctx.globalAlpha=1; requestAnimationFrame(frame);
+    for(var j=0;j<sparks.length;j++){ var sp=sparks[j];
+      sp.px=sp.x; sp.py=sp.y;
+      var dr=Math.max(0,1-sp.drag*dt);
+      sp.vx*=dr; sp.vy=sp.vy*dr+sp.g*dt;
+      sp.x+=sp.vx*dt; sp.y+=sp.vy*dt; sp.life-=sp.decay*dt;
+      var a=Math.max(0,sp.life);
+      if(sp.tw&&sp.life<0.45) a*=0.45+0.55*Math.abs(Math.sin(t/46+j*1.7));
+      ctx.globalAlpha=a; ctx.strokeStyle=sp.c; ctx.lineWidth=sp.w;
+      ctx.beginPath(); ctx.moveTo(sp.px-sp.vx*0.028,sp.py-sp.vy*0.028); ctx.lineTo(sp.x,sp.y); ctx.stroke();
+    }
+    ctx.globalCompositeOperation="source-over"; ctx.globalAlpha=1;
+
+    /* glowing 2027 during grand celebration */
+    if(glow2027>0){
+      glow2027=Math.max(0,glow2027-dt/3.4);
+      var ga=Math.sin(Math.min(1,glow2027)*Math.PI)*0.92;
+      if(ga>0.01){
+        var fs=Math.max(40,Math.min(88,W*0.13));
+        ctx.save(); ctx.globalAlpha=ga; ctx.textAlign="center"; ctx.textBaseline="middle";
+        ctx.font="900 "+fs+"px system-ui,-apple-system,'Segoe UI',Roboto,sans-serif";
+        ctx.shadowColor="rgba(246,196,83,.95)"; ctx.shadowBlur=26;
+        var gr=ctx.createLinearGradient(0,H*0.2-fs/2,0,H*0.2+fs/2);
+        gr.addColorStop(0,"#fff7d6"); gr.addColorStop(0.5,"#f6c453"); gr.addColorStop(1,"#d97706");
+        ctx.fillStyle=gr; ctx.fillText("2027",W/2,H*0.2);
+        ctx.shadowBlur=0; ctx.font="800 "+Math.max(12,fs*0.24)+"px system-ui,sans-serif";
+        ctx.fillStyle="#ffffff"; ctx.globalAlpha=ga*0.95;
+        ctx.fillText("H A P P Y   N E W   Y E A R",W/2,H*0.2+fs*0.78);
+        ctx.restore(); ctx.globalAlpha=1;
+      }
+    }
+
+    /* confetti on top, fluttering */
+    for(var k=0;k<confetti.length;k++){ var p=confetti[k];
+      p.ph+=dt*3.1; p.r+=p.vr*dt;
+      p.vx*=Math.max(0,1-0.55*dt); /* cannon confetti settles into a gentle fall */
+      p.x+=(p.vx+Math.sin(p.ph)*p.sw)*dt;
+      p.y+=(p.vy+Math.cos(p.ph*0.8)*9)*dt;
+      if(p.y>H+26){ confetti[k]=newConfetti(false); continue; }
+      if(p.x<-26)p.x=W+20; if(p.x>W+26)p.x=-20;
+      var flip=Math.abs(Math.cos(p.ph)); /* 3D flutter */
+      ctx.save(); ctx.translate(p.x,p.y); ctx.rotate(p.r);
+      ctx.globalAlpha=0.55+0.45*flip; ctx.fillStyle=p.c;
+      if(p.shape===0) ctx.fillRect(-p.w/2,-p.h/2*flip-0.6,p.w,Math.max(1.2,p.h*flip));
+      else if(p.shape===1){ ctx.beginPath(); ctx.arc(0,0,p.w*0.42,0,6.283); ctx.fill(); }
+      else ctx.fillRect(-p.w*0.22,-p.h*0.75,p.w*0.44,p.h*1.5); /* ribbon streamer */
+      ctx.restore();
+    }
+    ctx.globalAlpha=1;
   }
   document.addEventListener("visibilitychange",function(){ running=!document.hidden; });
   requestAnimationFrame(frame);
