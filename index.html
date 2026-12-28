@@ -6016,5 +6016,39 @@ mo.observe(document.documentElement,{childList:true,subtree:true});
 document.addEventListener('DOMContentLoaded',mount);mount();setInterval(function(){mount();tick();},1000);})();
 </script>
 <!-- new-year-countdown-2027 -->
-<style>/* admin-simple-top-add */ .admintopbtns{margin:4px 0 14px}.admintopbtns .chip{flex:1;justify-content:center;min-height:56px;font-size:16px;font-weight:900}.subchips{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}.subchips .chip{min-height:38px;padding:7px 13px;font-size:13.5px;font-weight:800}.admineditbig{min-height:52px;padding:12px 20px;font-size:16px;font-weight:900;border-radius:14px}</style></body>
+<style>/* admin-simple-top-add */ .admintopbtns{margin:4px 0 14px}.admintopbtns .chip{flex:1;justify-content:center;min-height:56px;font-size:16px;font-weight:900}.subchips{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}.subchips .chip{min-height:38px;padding:7px 13px;font-size:13.5px;font-weight:800}.admineditbig{min-height:52px;padding:12px 20px;font-size:16px;font-weight:900;border-radius:14px}</style><!-- new-year-animation-2027 START (remove all: delete this whole block) -->
+<style id="nyAnimStyle">#nyAnim{position:fixed;inset:0;width:100%;height:100%;pointer-events:none;z-index:60}@media (prefers-reduced-motion:reduce){#nyAnim{display:none}}</style>
+<canvas id="nyAnim" aria-hidden="true"></canvas>
+<script>
+(function(){ /* new-year-animation-2027 */
+  if (location.pathname.indexOf("/admin")===0) return;
+  if (window.matchMedia && matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+  var cv=document.getElementById("nyAnim"); if(!cv) return;
+  var ctx=cv.getContext("2d"), W=0,H=0, parts=[], sparks=[], last=0, burstAt=0, running=true;
+  var colors=["#f5c542","#0b7a75","#e11d63","#2563eb","#ffffff"];
+  function resize(){ var d=Math.min(1.5,window.devicePixelRatio||1); W=innerWidth; H=innerHeight; cv.width=W*d; cv.height=H*d; ctx.setTransform(d,0,0,d,0,0); }
+  resize(); addEventListener("resize",resize);
+  function confetti(){ return {x:Math.random()*W,y:-20-Math.random()*H*0.4,w:5+Math.random()*5,h:8+Math.random()*7,vy:0.6+Math.random()*1.1,vx:-0.4+Math.random()*0.8,r:Math.random()*6.28,vr:-0.03+Math.random()*0.06,c:colors[(Math.random()*colors.length)|0]}; }
+  for(var i=0;i<45;i++){ var p=confetti(); p.y=Math.random()*H; parts.push(p); }
+  function burst(){ var x=W*(0.2+Math.random()*0.6), y=H*(0.12+Math.random()*0.25), c=colors[(Math.random()*colors.length)|0];
+    for(var i=0;i<26;i++){ var a=(i/26)*6.283, sp=1.2+Math.random()*2.2; sparks.push({x:x,y:y,vx:Math.cos(a)*sp,vy:Math.sin(a)*sp,life:1,c:c}); } }
+  function frame(t){
+    if(!running){ last=t; requestAnimationFrame(frame); return; }
+    if(t-last<33){ requestAnimationFrame(frame); return; } /* ~30fps, smooth + light */
+    last=t; ctx.clearRect(0,0,W,H);
+    if(t>burstAt){ burst(); burstAt=t+2600+Math.random()*2200; }
+    parts.forEach(function(p,i){ p.y+=p.vy; p.x+=p.vx+Math.sin((t/700)+i)*0.35; p.r+=p.vr;
+      if(p.y>H+24) parts[i]=confetti();
+      ctx.save(); ctx.translate(p.x,p.y); ctx.rotate(p.r); ctx.fillStyle=p.c; ctx.globalAlpha=0.85; ctx.fillRect(-p.w/2,-p.h/2,p.w,p.h); ctx.restore(); });
+    sparks=sparks.filter(function(sp){ return sp.life>0; });
+    sparks.forEach(function(sp){ sp.x+=sp.vx; sp.y+=sp.vy; sp.vy+=0.035; sp.life-=0.016;
+      ctx.globalAlpha=Math.max(0,sp.life); ctx.fillStyle=sp.c; ctx.beginPath(); ctx.arc(sp.x,sp.y,2.2,0,6.283); ctx.fill(); });
+    ctx.globalAlpha=1; requestAnimationFrame(frame);
+  }
+  document.addEventListener("visibilitychange",function(){ running=!document.hidden; });
+  requestAnimationFrame(frame);
+})();
+</script>
+<!-- new-year-animation-2027 END -->
+</body>
 </html>
