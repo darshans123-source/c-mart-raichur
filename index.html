@@ -3086,7 +3086,7 @@ function catTileHTML(c){
   const catImg = c.img || (rep && rep.img);
   const inner = catImg ? '<img class="catfullimg" loading="lazy" decoding="async" src="' + catImg + '" alt="' + esc(c.name) + '">' : ic(CAT_ICON[c.id]||"basket");
   const label = '<span class="catlabel"><span class="catname2">' + esc(c.name) + '</span><small class="catcount2">' + (count===0 ? "Coming soon" : count + " items") + "</small></span>";
-  return '<button class="catitem catpremium" data-cat="' + c.id + '" aria-label="' + esc(c.name) + '"><span class="catic">' + inner + '<span class="nygrab">2027 \u00b7 Grab this Offer</span></span>' + label + "</button>";
+  return '<button class="catitem catpremium" data-cat="' + c.id + '" aria-label="' + esc(c.name) + '"><span class="catic">' + inner + '</span>' + label + "</button>";
 }
 const BANNERS = [
  {cls:"b1 ny2027", img:1108, tag:"🎉 NEW YEAR 2027 OFFERS", h:"Up to 89% OFF", p:"Personal care, grocery, home & more — prices include all taxes.", cta:"Shop New Year deals", act:"deals"},
@@ -3925,7 +3925,7 @@ function catsHTML(){
 /* admin: full edit/add (products, categories, settings, orders) — saved on this device */
 let adminUnlocked = false;
 let adminTab = "dashboard", adminSubCatId = null, adminQuery = "", adminCatFilter = "all", adminShowCount = 50, adminPayQuery = "", adminCustQuery = "", editingId = null, pendingImg = undefined;
-const ADMIN_TABS = [["dashboard","Home"],["products","Products"],["categories","Categories"],["subcats","Sub Categories"],["orders","Orders"],["more","More"]]; /* admin-simple-top-add */
+const ADMIN_TABS = [["dashboard","🏠 Home"],["products","🛍️ Products"],["categories","🗂️ Categories"],["subcats","🏷️ Sub Categories"],["orders","📦 Orders"],["more","⚙️ More"]]; /* admin-simple-top-add */
 function waCustomerLink(o){
   const phone = String(o.phone||"").replace(/\D/g,"");
   const num = phone.length===10 ? "91"+phone : phone;
@@ -6016,17 +6016,35 @@ mo.observe(document.documentElement,{childList:true,subtree:true});
 document.addEventListener('DOMContentLoaded',mount);mount();setInterval(function(){mount();tick();},1000);})();
 </script>
 <!-- new-year-countdown-2027 -->
-<style>/* admin-simple-top-add */ .admintopbtns{margin:4px 0 14px}.admintopbtns .chip{flex:1;justify-content:center;min-height:56px;font-size:16px;font-weight:900}.subchips{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}.subchips .chip{min-height:38px;padding:7px 13px;font-size:13.5px;font-weight:800}.admineditbig{min-height:52px;padding:12px 20px;font-size:16px;font-weight:900;border-radius:14px}</style><!-- new-year-animation-2027 START (remove all: delete this whole block + the nygrab badge span in catTileHTML) -->
+<style>/* admin-simple-top-add */ .admintopbtns{margin:4px 0 14px}.admintopbtns .chip{flex:1;justify-content:center;min-height:56px;font-size:16px;font-weight:900}.subchips{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}.subchips .chip{min-height:38px;padding:7px 13px;font-size:13.5px;font-weight:800}.admineditbig{min-height:52px;padding:12px 20px;font-size:16px;font-weight:900;border-radius:14px}
+/* admin-premium-simple-easy */
+.adminlayout{--admgold:#c9a227}
+.admintabs{gap:8px;padding:12px 2px}
+.admintabs .chip{min-height:52px;padding:12px 18px;font-size:15px;font-weight:900;border-radius:14px;border:1.5px solid #d9e6d2;background:#fff;box-shadow:0 3px 10px rgba(4,61,15,.07)}
+.admintabs .chip.on{background:linear-gradient(135deg,#0a7a1e,#043d0f);color:#fff;border-color:#043d0f;box-shadow:0 8px 18px rgba(4,61,15,.28)}
+.admintopbtns{gap:10px}
+.admintopbtns .chip{min-height:64px;font-size:16.5px;border-radius:16px;border:1.5px solid #d9e6d2;background:#fff;box-shadow:0 6px 16px rgba(4,61,15,.10)}
+.admintopbtns .chip.on{background:linear-gradient(135deg,#f6c453,#c9a227);color:#3d2c00;border-color:#c9a227}
+.adminmain .panel{border:1.5px solid #e2ecda;border-radius:20px;padding:18px;box-shadow:0 10px 26px rgba(4,61,15,.09)}
+.adminmain .panel h3{font-size:18px;font-weight:900;color:#10231a}
+.adminmain .infocard{gap:10px}
+.adminmain .infocard .it{border:1.5px solid #e2ecda;border-radius:16px;background:linear-gradient(160deg,#fff,#f4faf0);box-shadow:0 6px 16px rgba(4,61,15,.07);padding:14px}
+.adminprod,.admincat,.adminorder{border:1.5px solid #e2ecda;border-radius:16px;padding:12px;margin-bottom:10px;box-shadow:0 4px 12px rgba(4,61,15,.05)}
+.adminprod .cthumb,.admincat .cthumb{border-radius:12px;overflow:hidden;flex:none}
+.adminprodacts{gap:8px}
+.adminprodacts .chip{min-height:48px;font-size:14.5px;font-weight:900;border-radius:13px;padding:10px 16px}
+.admineditbig{background:linear-gradient(135deg,#0a7a1e,#043d0f)!important;color:#fff!important;border-color:#043d0f!important;box-shadow:0 6px 14px rgba(4,61,15,.25)}
+.adminmain .field label{font-size:14px;font-weight:900;color:#17363c}
+.adminmain .field input,.adminmain .field select,.adminmain .field textarea{min-height:54px;font-size:16px;border:1.5px solid #cfdec6;border-radius:14px;padding:13px 14px;background:#fbfef9}
+.adminmain .field input:focus,.adminmain .field select:focus,.adminmain .field textarea:focus{border-color:#0a7a1e;box-shadow:0 0 0 3px rgba(10,122,30,.15);outline:none}
+.adminmain .bigbtn{min-height:58px;font-size:16.5px;font-weight:900;border-radius:16px}
+.adminmain .chip{min-height:46px}
+@media(max-width:640px){.admintabs .chip{flex:1 1 30%;justify-content:center;padding:12px 8px;font-size:14px}.admintopbtns .chip{flex:1 1 100%}.adminprod{flex-wrap:wrap}.adminprodacts{flex-direction:row;width:100%}.adminprodacts .chip{flex:1}}
+@media(min-width:1024px){.admintabs{border:1.5px solid #e2ecda;border-radius:20px;box-shadow:0 10px 26px rgba(4,61,15,.09)}.admintabs .chip{width:100%;justify-content:flex-start}}
+</style><!-- new-year-animation-2027 START (remove all: delete this whole block) -->
 <style id="nyAnimStyle">
 #nyAnim{position:fixed;inset:0;width:100%;height:100%;pointer-events:none;z-index:60}
-.nygrab{position:absolute;top:6px;left:50%;transform:translateX(-50%);z-index:2;white-space:nowrap;overflow:hidden;
- font-size:8.5px;font-weight:900;letter-spacing:.02em;color:#fff;padding:3px 7px;border-radius:999px;
- background:linear-gradient(92deg,#b3003b,#e11d63 45%,#f59e0b);box-shadow:0 4px 12px -4px rgba(225,29,99,.75),inset 0 1px 0 rgba(255,255,255,.45)}
-.nygrab::after{content:"";position:absolute;top:0;bottom:0;width:45%;left:-60%;
- background:linear-gradient(100deg,transparent,rgba(255,255,255,.75),transparent);animation:nygrabshine 2.8s ease-in-out infinite}
-@keyframes nygrabshine{0%,55%{left:-60%}85%,100%{left:120%}}
-@media(min-width:1024px){.nygrab{font-size:10px;padding:4px 10px;top:8px}}
-@media (prefers-reduced-motion:reduce){#nyAnim{display:none}.nygrab::after{animation:none}}
+@media (prefers-reduced-motion:reduce){#nyAnim{display:none}}
 </style>
 <canvas id="nyAnim" aria-hidden="true"></canvas>
 <script>
