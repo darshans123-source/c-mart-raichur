@@ -6030,8 +6030,17 @@ document.addEventListener('DOMContentLoaded',mount);mount();setInterval(function
   resize(); addEventListener("resize",resize);
   function confetti(){ return {x:Math.random()*W,y:-20-Math.random()*H*0.4,w:5+Math.random()*5,h:8+Math.random()*7,vy:0.6+Math.random()*1.1,vx:-0.4+Math.random()*0.8,r:Math.random()*6.28,vr:-0.03+Math.random()*0.06,c:colors[(Math.random()*colors.length)|0]}; }
   for(var i=0;i<45;i++){ var p=confetti(); p.y=Math.random()*H; parts.push(p); }
-  function burst(){ var x=W*(0.2+Math.random()*0.6), y=H*(0.12+Math.random()*0.25), c=colors[(Math.random()*colors.length)|0];
-    for(var i=0;i<26;i++){ var a=(i/26)*6.283, sp=1.2+Math.random()*2.2; sparks.push({x:x,y:y,vx:Math.cos(a)*sp,vy:Math.sin(a)*sp,life:1,c:c}); } }
+  var corner=0;
+  function burst(){ /* corners confetti: cycle all 4 corners, shoot inward */
+    var pts=[[6,6],[W-6,6],[6,H-6],[W-6,H-6]], pt=pts[corner%4]; corner++;
+    var x=pt[0], y=pt[1], dx=(x<W/2?1:-1), dy=(y<H/2?1:-1);
+    for(var i=0;i<30;i++){ var a=Math.random()*1.35, sp=2+Math.random()*3.4;
+      sparks.push({x:x,y:y,vx:dx*Math.cos(a)*sp,vy:dy*Math.sin(a)*sp,life:1,c:colors[(Math.random()*colors.length)|0]}); }
+    for(var j=0;j<8;j++){ var pc=confetti(); pc.x=x; pc.y=y; pc.vx=dx*(1+Math.random()*2.4); pc.vy=dy*(0.6+Math.random()*1.6); parts.push(pc); }
+    if(parts.length>85) parts.splice(0,parts.length-85);
+    /* plus a small firework in the sky */
+    var fx=W*(0.2+Math.random()*0.6), fy=H*(0.12+Math.random()*0.22), c=colors[(Math.random()*colors.length)|0];
+    for(var k=0;k<22;k++){ var aa=(k/22)*6.283, ss=1.1+Math.random()*2; sparks.push({x:fx,y:fy,vx:Math.cos(aa)*ss,vy:Math.sin(aa)*ss,life:1,c:c}); } }
   function frame(t){
     if(!running){ last=t; requestAnimationFrame(frame); return; }
     if(t-last<33){ requestAnimationFrame(frame); return; } /* ~30fps, smooth + light */
