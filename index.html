@@ -2596,7 +2596,7 @@ function cleanProductForSync(p){
   const out = {id:+p.id, cat:+p.cat, name:String(p.name||"").slice(0,120), variant:String(p.variant||"1 pc").slice(0,40),
     price:Math.max(1, Math.round(+p.price||1)), mrp:Math.max(0, Math.round(+p.mrp||0)),
     stock:Math.max(0, Math.round(+p.stock||0)), desc:String(p.desc||"").slice(0,500),
-    featured:!!p.featured, active:p.active !== false, outOfStock:!!p.outOfStock,
+    featured:!!p.featured, active:p.active !== false, outOfStock:!!p.outOfStock, sub:String(p.sub||"").slice(0,40),
     expiry:/^\d{4}-\d{2}-\d{2}$/.test(p.expiry||"") ? p.expiry : ""};
   if (out.mrp < out.price) out.mrp = out.price;
   if (p._explicitVariants || Array.isArray(p.variants)) out.variants = Array.isArray(p.variants) ? p.variants : [];
@@ -2640,23 +2640,31 @@ function syncProductDeleted(id){
     return ok;
   });
 }
+function verifyCategorySubs(rowId, subs){
+  return sbFetch("products?id=eq." + rowId + "&select=id,data")
+    .then(r=>r.ok ? r.json() : null)
+    .then(rows=>{ const d = rows && rows[0] && rows[0].data;
+      const got = (d && d.category && Array.isArray(d.category.subs)) ? d.category.subs : [];
+      return JSON.stringify(got) === JSON.stringify(subs || []); }).catch(()=>false);
+}
 function syncCategoryLive(catId){
   const c = catById[catId]; if (!c) return Promise.resolve(false);
   const category = {id:+c.id, name:String(c.name||"").slice(0,60), color:c.color || "#dcfce7",
-    hidden:!!c.hidden, img:c.img || ""};
+    hidden:!!c.hidden, img:c.img || "",
+    subs:[...new Set((Array.isArray(c.subs)?c.subs:[]).map(x=>String(x||"").trim().slice(0,40)).filter(Boolean))].slice(0,40)};
   toast("Making category live for all customers\u2026");
   return compressImageDataUri(category.img).then(img=>{
     category.img = img || "";
     const rowId = 600000000000 + (+catId);
     const data = {kind:"category", deleted:false, category, updatedAt:new Date().toISOString()};
-    const attempt = ()=>sbUpsert("products", {id:rowId, data}).then(ok=> ok ? verifySyncedImage(rowId, "category", category.img) : false);
+    const attempt = ()=>sbUpsert("products", {id:rowId, data}).then(ok=> ok ? Promise.all([verifySyncedImage(rowId, "category", category.img), verifyCategorySubs(rowId, category.subs)]).then(r=>r[0] && r[1]) : false);
     return attempt().then(ok=> ok ? true : attempt()).then(ok=>{
       if (ok){
         remoteCategoryRows = remoteCategoryRows.filter(r=>+r.category.id !== +catId);
         remoteCategoryRows.push({id:rowId, deleted:false, category, updatedAt:data.updatedAt});
         store.set("remoteCategories", remoteCategoryRows); rebuildCatalog();
-        toast(category.img ? "Category photo live for all customers \u2713" : "Category live for all customers \u2713");
-      } else toast("Category photo not live yet \u2014 internet issue, tap Make Live again");
+        toast(category.subs.length ? "Sub categories live for all customers \u2713" : (category.img ? "Category photo live for all customers \u2713" : "Category live for all customers \u2713"));
+      } else toast("Not live yet \u2014 internet issue, save again");
       return ok;
     });
   });
@@ -3916,8 +3924,8 @@ function catsHTML(){
 }
 /* admin: full edit/add (products, categories, settings, orders) — saved on this device */
 let adminUnlocked = false;
-let adminTab = "dashboard", adminQuery = "", adminCatFilter = "all", adminShowCount = 50, adminPayQuery = "", adminCustQuery = "", editingId = null, pendingImg = undefined;
-const ADMIN_TABS = [["dashboard","Dashboard"],["products","✏️ Edit Product"],["add","Add Product"],["categories","Categories"],["orders","Orders"],["customers","Customers"],["payments","UPI Payments"],["settings","Settings"]];
+let adminTab = "dashboard", adminSubCatId = null, adminQuery = "", adminCatFilter = "all", adminShowCount = 50, adminPayQuery = "", adminCustQuery = "", editingId = null, pendingImg = undefined;
+const ADMIN_TABS = [["dashboard","Home"],["products","Products"],["categories","Categories"],["subcats","Sub Categories"],["orders","Orders"],["more","More"]]; /* admin-simple-top-add */
 function waCustomerLink(o){
   const phone = String(o.phone||"").replace(/\D/g,"");
   const num = phone.length===10 ? "91"+phone : phone;
@@ -3934,20 +3942,14 @@ function adminDashboardHTML(){
   const today = new Date().toDateString();
   const todays = orders.filter(o=>new Date(o.placedAt).toDateString()===today);
   const hidden = ALL_PRODUCTS.filter(p=>p.active===false).length;
-  const low = PRODUCTS.filter(p=>p.stock<=5).length;
-  let h = '<div class="infocard" style="grid-template-columns:1fr 1fr">'
+  let h = '<div class="adminbtns admintopbtns"><button class="chip on" data-admintab="add">' + ic("plus") + 'Add Product</button>'
+    + '<button class="chip" data-admintab="products">✏️ Edit Product</button>'
+    + '<button class="chip" data-admintab="subcats">Sub Categories</button></div>';
+  h += '<div class="infocard" style="grid-template-columns:1fr 1fr">'
     + '<div class="it">' + ic("package") + "<div><b>" + todays.length + " orders today</b>" + inr(todays.reduce((a,o)=>a+o.total,0)) + " prepaid</div></div>"
     + '<div class="it">' + ic("basket") + "<div><b>" + PRODUCTS.length + " products live</b>" + ALL_PRODUCTS.length + " total · " + hidden + " hidden</div></div>"
     + '<div class="it">' + ic("grid") + "<div><b>" + CATS.length + " categories</b>" + ALL_CATS.length + " total</div></div>"
-    + '<div class="it">' + ic("alert") + "<div><b>" + low + " low stock</b>5 or less left</div></div></div>";
-  h += '<div class="panel"><h3>' + ic("sparkles") + "Quick actions</h3>"
-    + '<div class="adminbtns"><button class="chip on" data-admintab="add">' + ic("plus") + "Add product</button>"
-    + '<button class="chip" data-admintab="products" style="min-height:56px;padding:14px 22px;font-size:17px;font-weight:900">✏️ Edit Product</button>'
-    + '<button class="chip" data-admintab="orders">Orders (' + orders.length + ")</button>"
-    + '<button class="chip" data-admintab="customers">Customers</button>'
-    + '<button class="chip" data-admintab="settings">Settings</button>'
-    + '<button class="chip on" type="button" data-export-pdf>📄 Download PDF (Customers + Orders)</button></div>'
-    + '<p class="note" style="margin-bottom:0">Shop ' + hoursLabel() + " · Delivery " + esc(S.deliveryText) + " · Free delivery " + inr(S.freeAbove) + "+ · Fee " + inr(S.deliveryFee) + " below · Minimum " + inr(S.minOrder) + "</p></div>";
+    + '<div class="it">' + ic("alert") + "<div><b>" + orders.length + " orders</b>Shop " + hoursLabel() + "</div></div></div>";
   return h;
 }
 function adminFilteredProducts(){
@@ -3960,28 +3962,20 @@ function adminProdRows(){
   const shown = items.slice(0, adminShowCount);
   return '<p class="note" style="font-weight:900">Showing ' + shown.length + " of " + items.length + " products (total " + ALL_PRODUCTS.length + ")</p>" + shown.map(p=>{
     const hid = p.active===false;
+    const sub = p.sub || "";
     return '<div class="adminprod' + (hid?" hiddenprod":"") + '"><div class="cthumb">' + imgHTML(p) + '</div>'
       + '<div class="cinfo"><b>' + esc(p.name) + (hid?' <span class="hidetag">HIDDEN</span>':"") + "</b>"
-      + "<span>" + esc(catById[p.cat]?catById[p.cat].name:"") + " · " + esc(p.variant) + "</span>"
-      + "<span>" + inr(p.price) + (p.mrp>p.price?' <s>'+inr(p.mrp)+"</s>":"") + " · Stock " + p.stock + (p.featured?" · Best seller":"") + "</span>"
-      + (()=>{ const e = expiryInfo(p); const bits = [];
-          if (p.outOfStock || p.stock<=0) bits.push('<b style="color:#b91c1c">OUT OF STOCK</b>');
-          if (e) bits.push(e.expired ? '<b style="color:#b91c1c">EXPIRED ' + e.label + "</b>" : "Expiry: " + e.label + (e.soon ? ' <b style="color:#b45309">(soon)</b>' : ""));
-          return bits.length ? "<span>" + bits.join(" · ") + "</span>" : "";
-        })()
-      + (variantsOf(p) ? "<span>Sizes: " + variantsOf(p).map(v=>esc(v.label)+" "+inr(v.price)).join(" · ") + "</span>" : "") + "</div>"
-      + '<div class="adminprodacts"><button class="chip on admineditbig" style="min-height:56px;padding:14px 22px;font-size:17px;font-weight:900;border-radius:14px;width:100%" data-adminedit="' + p.id + '">✏️ Edit Product</button>'
-      + '<button class="chip" style="background:#ecfdf5;color:#065f46;border-color:#6ee7b7" data-adminlive="' + p.id + '">' + ic("check") + "Make Live</button>"
-      + '<button class="chip" data-adminstock="' + p.id + '">' + (p.outOfStock ? "Mark In Stock" : "Out of Stock") + "</button>"
-      + '<button class="chip" data-adminhide="' + p.id + '">' + (hid?"Show":"Hide") + "</button>"
+      + "<span>" + esc(catById[p.cat]?catById[p.cat].name:"") + (sub ? " › " + esc(sub) : "") + " · " + esc(p.variant) + "</span>"
+      + "<span>" + inr(p.price) + (p.mrp>p.price?' <s>'+inr(p.mrp)+"</s>":"") + " · Stock " + p.stock + (p.outOfStock || p.stock<=0 ? ' · <b style="color:#b91c1c">OUT OF STOCK</b>' : "") + "</span></div>"
+      + '<div class="adminprodacts"><button class="chip on admineditbig" data-adminedit="' + p.id + '">✏️ Edit Product</button>'
       + '<button class="chip danger" data-admindelete="' + p.id + '">Delete</button></div></div>';
   }).join("") + (items.length>shown.length ? '<button class="bigbtn gold" id="adminLoadMore" style="margin-top:12px">Load more products (' + (items.length-shown.length) + " remaining)</button>" : '<p class="note" style="text-align:center;font-weight:900">All ' + items.length + " products shown ✓</p>");
 }
 function adminProductsHTML(){
   return '<div class="panel"><h3>' + ic("basket") + "Products (" + ALL_PRODUCTS.length + ")</h3>"
+    + '<button class="bigbtn gold" data-admintab="add" style="margin-bottom:12px">' + ic("plus") + "Add new product</button>"
     + '<div class="field"><label>Search all ' + ALL_PRODUCTS.length + ' products</label><input id="adminSearch" placeholder="Search name or category" value="' + esc(adminQuery) + '" autocomplete="off"></div>'
     + '<div class="field"><label>Category filter</label><select id="adminCatFilter"><option value="all"' + (adminCatFilter==="all"?" selected":"") + '>All categories (' + ALL_PRODUCTS.length + ')</option>' + ALL_CATS.map(c=>'<option value="' + c.id + '"' + (String(adminCatFilter)===String(c.id)?" selected":"") + '>' + esc(c.name) + " (" + ALL_PRODUCTS.filter(p=>p.cat===c.id).length + ")</option>").join("") + "</select></div>"
-    + '<button class="bigbtn gold" data-admintab="add" style="margin-bottom:12px">' + ic("plus") + "Add new product</button>"
     + '<div id="adminProdList">' + adminProdRows() + "</div></div>";
 }
 function productFormHTML(p){
@@ -3993,8 +3987,9 @@ function productFormHTML(p){
     + '<div class="frow"><div class="field"><label>Category *</label><select name="cat">'
     + ALL_CATS.map(c=>'<option value="' + c.id + '"' + (p.cat===c.id?" selected":"") + ">" + esc(c.name) + (c.hidden?" (hidden)":"") + "</option>").join("")
     + '</select></div><div class="field"><label>Unit / pack size</label><input name="variant" value="' + esc(p.variant) + '" placeholder="e.g. 500 g, 1 pc"></div></div>'
-    + '<div class="field"><label>Sub Category</label><input name="sub" list="subcatList" maxlength="40" value="' + esc(p.sub||"") + '" placeholder="e.g. Soap, Shampoo, Toy Car"><datalist id="subcatList">'
-    + [...new Set([...SUBCAT_ORDER,...ALL_CATS.flatMap(c=>c.subs||[]),...ALL_PRODUCTS.map(x=>x.sub).filter(Boolean)])].map(k=>'<option value="' + esc(k) + '">').join("") + '</datalist></div>'
+    + '<div class="field"><label>Sub Category — tap one, or type new</label><input name="sub" id="prodSubInput" list="subcatList" maxlength="40" value="' + esc(p.sub||"") + '" placeholder="e.g. Soap, Shampoo, Toy Car"><datalist id="subcatList">'
+    + [...new Set([...SUBCAT_ORDER,...ALL_CATS.flatMap(c=>c.subs||[]),...ALL_PRODUCTS.map(x=>x.sub).filter(Boolean)])].map(k=>'<option value="' + esc(k) + '">').join("") + '</datalist>'
+    + '<div class="subchips" id="prodSubChips">' + subChipsHTML(p.cat, p.sub||"") + '</div></div>'
     + '<div class="frow"><div class="field"><label>Selling price ₹ *</label><input name="price" type="number" min="1" step="1" required value="' + p.price + '"></div>'
     + '<div class="field"><label>MRP ₹</label><input name="mrp" type="number" min="0" step="1" value="' + p.mrp + '"></div>'
      + '<div class="field"><label>Discount % OFF</label><input name="offPct" type="number" min="0" max="99" step="0.5" placeholder="e.g. 20"></div></div>'
@@ -4014,40 +4009,80 @@ function productFormHTML(p){
     + '<select id="adminPhotoPick"><option value="">Pick existing photo…</option>'
     + ALL_PRODUCTS.filter(x=>x.img && (!p.id || x.id!==p.id)).map(x=>'<option value="' + x.id + '">' + esc(x.name) + "</option>").join("")
     + '</select> <button type="button" class="chip danger" id="adminPhotoRemove">Remove photo</button></div>'
-    + '<button class="bigbtn" type="submit">' + ic("check") + (isNew?"Add product — Make Live for All Customers":"Save — Make Live for All Customers") + "</button>"    + '<button class="bigbtn ghost" type="button" data-admintab="products" style="margin-top:10px">Back to products</button>'
+    + '<button class="bigbtn" type="submit">' + ic("check") + (isNew?"Add product — Make Live for All Customers":"Save — Make Live for All Customers") + "</button>"
     + "</div></form>";
   return h;
 }
+function subsForCat(c){
+  if (!c) return [];
+  const out = [], seen = new Set();
+  const push = v => { const t = String(v||"").trim(); if (t && !seen.has(t.toLowerCase())){ seen.add(t.toLowerCase()); out.push(t); } };
+  (Array.isArray(c.subs)?c.subs:[]).forEach(push);
+  ALL_PRODUCTS.filter(p=>p.cat===c.id).forEach(p=>push(p.sub));
+  if (c.id===6 || c.id===9) ALL_PRODUCTS.filter(p=>p.cat===c.id).forEach(p=>push(subcatOf(p)));
+  return out;
+}
+function subChipsHTML(catId, current){
+  const subs = subsForCat(catById[catId]);
+  if (!subs.length) return '<span class="note">No sub categories in this category yet — type a new one above, it will be added on Save.</span>';
+  return subs.map(k=>'<button type="button" class="chip' + (k===current?" on":"") + '" data-prodsub="' + esc(k) + '">' + esc(k) + '</button>').join("");
+}
+function saveCatSubs(id, subs, skipRender){
+  const clean = []; const _seen = new Set(); (subs||[]).forEach(x=>{ const t=String(x||"").trim().slice(0,40); if(t && !_seen.has(t.toLowerCase())){ _seen.add(t.toLowerCase()); clean.push(t); } }); clean.splice(40);
+  const d = adminData();
+  const idx = d.catAdded.findIndex(c=>c.id===id);
+  if (idx>=0) d.catAdded[idx] = {...d.catAdded[idx], subs:clean};
+  else d.catEdits[id] = {...(d.catEdits[id]||{}), subs:clean};
+  if (!adminSave(d, null)) return Promise.resolve(false);
+  if (!skipRender) render();
+  return syncCategoryLive(id).then(ok=>{ if (!skipRender && adminUnlocked && view.name==="admin") render(); return ok; });
+}
 function adminCategoriesHTML(){
-  let h = '<div class="panel"><h3>' + ic("grid") + "Categories</h3>"
+  let h = '<form id="catAddForm"><div class="panel"><h3>' + ic("plus") + "Add category</h3>"
+    + '<div class="field"><label>Category name *</label><input name="name" maxlength="60" required placeholder="e.g. Fresh & Frozen"></div>'
+    + '<div class="field"><label>Sub Categories (comma separated)</label><input name="subs" maxlength="200" placeholder="e.g. Soap, Shampoo, Face Wash"></div>'
+    + '<div class="field"><label>Category photo</label><div class="adminphoto" id="catPhotoPreview">' + (pendingCatImg ? '<img src="' + pendingCatImg + '" alt="Category photo">' : "<span>No photo - icon tile will show</span>") + '</div><input type="file" id="catPhotoFile" accept="image/*"></div>'
+    + '<button class="bigbtn" type="submit">' + ic("plus") + "Add Category — Make Live</button></div></form>";
+  h += '<div class="panel"><h3>' + ic("grid") + "Categories</h3>"
     + ALL_CATS.map(c=>{
         const count = ALL_PRODUCTS.filter(p=>p.cat===c.id).length;
+        const subs = subsForCat(c);
         return '<div class="admincat"><div class="cthumb">' + (c.img ? '<img loading="lazy" decoding="async" src="' + c.img + '" alt="' + esc(c.name) + '">' : ic(CAT_ICON[c.id]||"grid")) + '</div>'
-          + '<div class="cinfo"><b>' + esc(c.name) + (c.hidden?' <span class="hidetag">HIDDEN</span>':"") + "</b><span>" + count + " product(s)</span></div>"
-          + '<input data-catname="' + c.id + '" value="' + esc(c.name) + '" aria-label="Category name">'
-          + '<button class="chip on" data-catrename="' + c.id + '">Rename</button>'
-          + '<input data-catsubs="' + c.id + '" value="' + esc((c.subs||[]).join(", ")) + '" placeholder="Sub categories: Soap, Shampoo" aria-label="Sub categories">'
-          + '<button class="chip on" data-catsubsave="' + c.id + '">Save Sub Category</button>'
+          + '<div class="cinfo"><b>' + esc(c.name) + (c.hidden?' <span class="hidetag">HIDDEN</span>':"") + "</b><span>" + count + " product(s)</span>"
+          + (subs.length ? '<div class="subchips">' + subs.map(k=>'<span class="chip">' + esc(k) + '</span>').join("") + '</div>' : '<span>No sub categories yet</span>') + "</div>"
+          + '<div class="adminprodacts"><button class="chip on" data-gosubcats="' + c.id + '">Sub Categories</button>'
           + '<label class="chip" style="cursor:pointer">Photo<input type="file" accept="image/*" data-catimg="' + c.id + '" style="display:none"></label>'
-          + (c.img ? '<button class="chip danger" data-catimgremove="' + c.id + '">Remove Photo</button>' : "")
-          + '<button class="chip" style="background:#ecfdf5;color:#065f46;border-color:#6ee7b7" data-catlive="' + c.id + '">Make Live</button>'
-          + '<button class="chip" data-cathide="' + c.id + '">' + (c.hidden?"Show":"Hide") + "</button></div>";
+          + '<button class="chip" data-cathide="' + c.id + '">' + (c.hidden?"Show":"Hide") + "</button></div></div>";
       }).join("")
     + '</div>';
-  h += '<form id="catAddForm"><div class="panel"><h3>' + ic("plus") + "Add category</h3>"
-    + '<div class="field"><label>Category name *</label><input name="name" maxlength="60" required placeholder="e.g. Fresh & Frozen"></div>'
-    + '<div class="field"><label>Sub Categories</label><input name="subs" maxlength="200" placeholder="e.g. Soap, Shampoo, Face Wash"></div>'
-    + '<div class="field"><label>Category photo</label><div class="adminphoto" id="catPhotoPreview">' + (pendingCatImg ? '<img src="' + pendingCatImg + '" alt="Category photo">' : "<span>No photo - icon tile will show</span>") + '</div><input type="file" id="catPhotoFile" accept="image/*"></div>'
-    + '<div class="field"><label>Tile colour</label><select name="color">'
-    + [["#fef3c7","Yellow"],["#dcfce7","Green"],["#dbeafe","Blue"],["#fce7f3","Pink"],["#ede9fe","Purple"],["#ffedd5","Orange"],["#ccfbf1","Teal"],["#fee2e2","Red"]]
-      .map(([v,l])=>'<option value="' + v + '">' + l + "</option>").join("")
-    + '</select></div><button class="bigbtn" type="submit">' + ic("plus") + "Add Category — Make Live</button></div></form>";
+  return h;
+}
+function adminSubcatsHTML(){
+  if (!adminSubCatId || !catById[adminSubCatId]) adminSubCatId = ALL_CATS[0] ? ALL_CATS[0].id : null;
+  const c = catById[adminSubCatId];
+  const subs = subsForCat(c);
+  const saved = new Set(((c && Array.isArray(c.subs))?c.subs:[]).map(x=>String(x).toLowerCase()));
+  let h = '<div class="panel"><h3>Sub Categories</h3>'
+    + '<div class="field"><label>Category</label><select id="subCatSelect">'
+    + ALL_CATS.map(x=>'<option value="' + x.id + '"' + (x.id===adminSubCatId?" selected":"") + '>' + esc(x.name) + " (" + subsForCat(x).length + " sub)</option>").join("")
+    + '</select></div>'
+    + '<div class="field"><label>New sub category name</label><input id="subCatNew" maxlength="40" placeholder="e.g. Soap" autocomplete="off"></div>'
+    + '<button class="bigbtn" type="button" id="subCatAddBtn">' + ic("plus") + "Add Sub Category — Make Live</button></div>";
+  h += '<div class="panel"><h3>' + esc(c?c.name:"") + " — sub categories (" + subs.length + ")</h3>";
+  if (!subs.length) h += '<p class="note">No sub categories yet. Add one above.</p>';
+  else h += subs.map(k=>{
+      const n = ALL_PRODUCTS.filter(p=>p.cat===c.id && (p.sub===k || subcatOf(p)===k)).length;
+      return '<div class="admincat"><div class="cinfo"><b>' + esc(k) + "</b><span>" + n + " product(s)</span></div>"
+        + (saved.has(k.toLowerCase()) ? '<button class="chip danger" data-subremove="' + esc(k) + '">Remove</button>' : '<span class="note">from products</span>')
+        + "</div>";
+    }).join("");
+  h += "</div>";
   return h;
 }
 function adminOrdersHTML(){
   const orders = mergedOrders();
   let h = '<div class="panel"><h3>' + ic("package") + "Orders (" + orders.length + ")</h3>";
-  h += '<div class="adminbtns" style="margin:10px 0"><button class="chip on" type="button" data-export-pdf>📄 Download PDF (Customers + Orders)</button></div>';
+
   if (!orders.length) h += '<div class="empty">' + ic("package") + "<b>No orders yet</b>Customer orders from the database will appear here. Customers also send orders on WhatsApp.</div>";
   h += orders.map((o)=>'<div class="adminorder"><b>' + o.code + "</b> · " + inr(o.total) + " · " + esc(o.paymentStatus||"Payment to verify")
     + "<br>" + esc(o.name) + " · " + esc(o.phone) + "<br>" + esc(o.address) + ", " + esc(o.area) + " — " + esc(o.pincode)
@@ -4087,7 +4122,7 @@ function custRowsHTML(){
 function adminCustomersHTML(){
   const list = mergedCustomers();
   return '<div class="panel"><h3>' + ic("user") + "Customers — logged-in users (" + list.length + ")</h3>"
-    + '<div class="adminbtns" style="margin:10px 0"><button class="chip on" type="button" data-export-pdf>📄 Download PDF (Customers + Orders)</button></div>'
+
     + '<div class="field"><label>Search by name / phone / area</label>'
     + '<input id="custSearch" placeholder="e.g. Darshan or 98xxxxxxxx" value="' + esc(adminCustQuery) + '"></div>'
     + '<div id="custList">' + custRowsHTML() + "</div></div>";
@@ -4355,6 +4390,8 @@ function adminHTML(){
   else if (adminTab==="products") h += adminProductsHTML();
   else if (adminTab==="add") h += productFormHTML(editingId && editingId!=="new" ? byId[editingId] : null);
   else if (adminTab==="categories") h += adminCategoriesHTML();
+  else if (adminTab==="subcats") h += adminSubcatsHTML();
+  else if (adminTab==="more") h += '<div class="panel"><button class="bigbtn" type="button" data-export-pdf>📄 Download PDF (Customers + Orders)</button></div>' + adminCustomersHTML() + adminPaymentsHTML() + adminSettingsHTML();
   else if (adminTab==="orders") h += adminOrdersHTML();
   else if (adminTab==="customers") h += adminCustomersHTML();
   else if (adminTab==="payments") h += adminPaymentsHTML();
@@ -4717,7 +4754,7 @@ function bindAdmin(){
   if (lock) lock.addEventListener("click", ()=>{ stopAdminOrderPoll(); adminUnlocked = false; render(); });
   document.querySelectorAll("[data-admintab]").forEach(b=>b.addEventListener("click", ()=>{
     adminTab = b.dataset.admintab;
-    if (adminTab==="orders" || adminTab==="dashboard" || adminTab==="payments" || adminTab==="customers") Promise.all([loadRemoteOrders(),loadRemoteCustomers()]).then(()=>{ if (adminUnlocked && view.name==="admin") render(); });
+    if (adminTab==="orders" || adminTab==="dashboard" || adminTab==="payments" || adminTab==="customers" || adminTab==="more") Promise.all([loadRemoteOrders(),loadRemoteCustomers()]).then(()=>{ if (adminUnlocked && view.name==="admin") render(); });
     if (adminTab==="add" && editingId!=="new" && !byId[editingId]) editingId = "new";
     if (adminTab==="add" && b.textContent.trim().startsWith("Add")){ editingId = "new"; pendingImg = undefined; }
     render();
@@ -4734,6 +4771,16 @@ function bindAdmin(){
   /* product form */
   const pf = $("#productForm");
   if (pf){
+    const bindSubChips = ()=>document.querySelectorAll("[data-prodsub]").forEach(b=>b.addEventListener("click", ()=>{
+      const inp = $("#prodSubInput"); if (inp) inp.value = b.dataset.prodsub;
+      document.querySelectorAll("[data-prodsub]").forEach(x=>x.classList.toggle("on", x===b));
+    }));
+    bindSubChips();
+    const catSel = pf.querySelector('[name="cat"]');
+    if (catSel) catSel.addEventListener("change", ()=>{
+      const box = $("#prodSubChips"); const inp = $("#prodSubInput");
+      if (box){ box.innerHTML = subChipsHTML(+catSel.value, inp ? inp.value : ""); bindSubChips(); }
+    });
     const preview = img => { const pv = $("#adminPhotoPreview"); if (pv) pv.innerHTML = img ? '<img loading="lazy" decoding="async" src="' + img + '" alt="Product photo">' : "<span>No photo — category tile will show</span>"; };
     const file = $("#adminPhotoFile");
     const fmtSize = b => b>=1048576 ? (b/1048576).toFixed(2)+" MB" : Math.max(1,Math.round(b/1024))+" KB";
@@ -4828,6 +4875,8 @@ function bindAdmin(){
         if (!fields.active) dropFromCartWish(editingId);
       }
       editingId = null; pendingImg = undefined; adminTab = "products"; render();
+      if (fields.sub){ const cc = catById[fields.cat]; const cur = subsForCat(cc);
+        if (cc && !cur.some(k=>k.toLowerCase()===fields.sub.toLowerCase())) saveCatSubs(fields.cat, [...cur, fields.sub], true); }
       syncProductLive(savedId).then(()=>{ if (adminUnlocked && view.name==="admin") render(); });
     });
   }
@@ -4898,6 +4947,27 @@ document.querySelectorAll("[data-catimg]").forEach(inp=>inp.addEventListener("ch
     pendingCatImg = undefined;
     if (adminSave(d, null)){ render(); syncCategoryLive(newCatId).then(()=>{ if (adminUnlocked && view.name==="admin") render(); }); }
   });
+  /* sub categories: add controls TOP only */
+  document.querySelectorAll("[data-gosubcats]").forEach(b=>b.addEventListener("click", ()=>{ adminSubCatId = +b.dataset.gosubcats; adminTab = "subcats"; render(); }));
+  const subSel = $("#subCatSelect");
+  if (subSel) subSel.addEventListener("change", ()=>{ adminSubCatId = +subSel.value; render(); });
+  const subAdd = $("#subCatAddBtn");
+  const doSubAdd = ()=>{
+    const inp = $("#subCatNew"); const name = inp ? inp.value.trim() : "";
+    if (!name){ toast("Type sub category name"); return; }
+    const c = catById[adminSubCatId]; if (!c) return;
+    const cur = subsForCat(c);
+    if (cur.some(k=>k.toLowerCase()===name.toLowerCase())){ toast("Already added: " + name); return; }
+    saveCatSubs(c.id, [...cur, name]);
+  };
+  if (subAdd) subAdd.addEventListener("click", doSubAdd);
+  const subNew = $("#subCatNew");
+  if (subNew) subNew.addEventListener("keydown", e=>{ if (e.key==="Enter"){ e.preventDefault(); doSubAdd(); } });
+  document.querySelectorAll("[data-subremove]").forEach(b=>b.addEventListener("click", ()=>{
+    const c = catById[adminSubCatId]; if (!c) return;
+    if (!confirm("Remove sub category \"" + b.dataset.subremove + "\"?")) return;
+    saveCatSubs(c.id, subsForCat(c).filter(k=>k!==b.dataset.subremove));
+  }));
   /* orders */
   document.querySelectorAll("[data-status]").forEach(sel=>sel.addEventListener("change", ()=>{
     const order = mergedOrders().find(o=>o.code===sel.dataset.status);
@@ -5946,5 +6016,5 @@ mo.observe(document.documentElement,{childList:true,subtree:true});
 document.addEventListener('DOMContentLoaded',mount);mount();setInterval(function(){mount();tick();},1000);})();
 </script>
 <!-- new-year-countdown-2027 -->
-</body>
+<style>/* admin-simple-top-add */ .admintopbtns{margin:4px 0 14px}.admintopbtns .chip{flex:1;justify-content:center;min-height:56px;font-size:16px;font-weight:900}.subchips{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}.subchips .chip{min-height:38px;padding:7px 13px;font-size:13.5px;font-weight:800}.admineditbig{min-height:52px;padding:12px 20px;font-size:16px;font-weight:900;border-radius:14px}</style></body>
 </html>
