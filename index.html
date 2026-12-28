@@ -6064,5 +6064,47 @@ document.addEventListener('DOMContentLoaded',mount);mount();setInterval(function
 .sechead h2,.listhead h1,.listhead h2,.pdname,.deals .sechead h2,.sechead .kicker,.kicker{background:none!important;-webkit-text-fill-color:#111!important;color:#111!important;filter:none!important}
 .card,.pcard,.cbox,.catic,.catitem .catic,.sidecat,.sidecatimg{background:#fff!important;box-shadow:none!important}
 </style>
+<script>/* new-year-effect-5sec START: plays only first 5 seconds on website open, then stops and removes itself. Say remove = delete this whole block. */
+(function(){try{
+if(/admin/i.test(location.pathname+location.hash))return;
+if(window.matchMedia&&matchMedia("(prefers-reduced-motion: reduce)").matches)return;
+var D=5000,t0=performance.now(),cv=document.createElement("canvas");
+cv.id="nyFx5";cv.setAttribute("aria-hidden","true");
+cv.style.cssText="position:fixed;inset:0;width:100%;height:100%;pointer-events:none;z-index:99990";
+document.body.appendChild(cv);
+var ctx=cv.getContext("2d"),W,H,DPR=Math.min(devicePixelRatio||1,1.5);
+function rs(){W=innerWidth;H=innerHeight;cv.width=W*DPR;cv.height=H*DPR;ctx.setTransform(DPR,0,0,DPR,0,0)}rs();
+var COL=["#ffd54a","#ff5a8a","#35d0a5","#4aa8ff","#b478ff","#ff8a3d","#ffffff"],P=[],R=[];
+function rnd(a,b){return a+Math.random()*(b-a)}
+function burst(x,y,n,sp){for(var i=0;i<n;i++){var a=Math.random()*6.283,v=rnd(sp*.25,sp);P.push({x:x,y:y,vx:Math.cos(a)*v,vy:Math.sin(a)*v-40,l:1,d:rnd(.5,.95),c:COL[(Math.random()*COL.length)|0],r:rnd(1.6,3.4),cf:Math.random()<.35,rot:rnd(0,6.28),vr:rnd(-6,6)})}}
+function cannon(cx,cy,ang){for(var i=0;i<42;i++){var a=ang+rnd(-.45,.45),v=rnd(260,560);P.push({x:cx,y:cy,vx:Math.cos(a)*v,vy:Math.sin(a)*v,l:1,d:rnd(.55,1),c:COL[(Math.random()*COL.length)|0],r:rnd(2,4),cf:Math.random()<.6,rot:rnd(0,6.28),vr:rnd(-8,8)})}}
+function rocket(){R.push({x:rnd(W*.15,W*.85),y:H+10,vy:rnd(-720,-560),ty:rnd(H*.14,H*.38),c:COL[(Math.random()*COL.length)|0]})}
+cannon(0,H,-1.05);cannon(W,H,-2.09);cannon(0,0,.85);cannon(W,0,2.29);
+burst(W*.5,H*.3,70,330);rocket();
+var sched=[{t:700,f:rocket},{t:1300,f:function(){cannon(0,H,-1.05);cannon(W,H,-2.09)}},{t:2000,f:rocket},{t:2600,f:function(){burst(W*.25,H*.25,55,300);burst(W*.75,H*.25,55,300)}},{t:3300,f:rocket},{t:3900,f:function(){cannon(0,0,.85);cannon(W,0,2.29);burst(W*.5,H*.28,60,320)}}],si=0,last=t0,raf=0,done=false;
+function stop(){if(done)return;done=true;cancelAnimationFrame(raf);if(cv.parentNode)cv.parentNode.removeChild(cv)}
+setTimeout(stop,D+60);
+function frame(now){if(done)return;var el=now-t0;if(el>=D){stop();return}
+var dt=Math.min((now-last)/1000,.05);last=now;
+while(si<sched.length&&el>=sched[si].t){sched[si].f();si++}
+ctx.clearRect(0,0,W,H);
+var fade=el>D-700?Math.max(0,(D-el)/700):1;ctx.globalAlpha=fade;
+for(var i=R.length-1;i>=0;i--){var r=R[i];r.y+=r.vy*dt;P.push({x:r.x+rnd(-2,2),y:r.y,vx:rnd(-15,15),vy:rnd(30,80),l:.5,d:1.6,c:"#ffd54a",r:1.6,cf:false,rot:0,vr:0});
+ctx.fillStyle=r.c;ctx.beginPath();ctx.arc(r.x,r.y,3,0,6.283);ctx.fill();
+if(r.y<=r.ty){burst(r.x,r.y,64,320);R.splice(i,1)}}
+for(var j=P.length-1;j>=0;j--){var q=P[j];q.l-=dt*q.d;if(q.l<=0){P.splice(j,1);continue}
+q.vy+=330*dt;q.vx*=(1-.55*dt);q.x+=q.vx*dt;q.y+=q.vy*dt;q.rot+=q.vr*dt;
+ctx.save();ctx.globalAlpha=fade*Math.min(1,q.l*1.6);ctx.fillStyle=q.c;ctx.translate(q.x,q.y);ctx.rotate(q.rot);
+if(q.cf)ctx.fillRect(-q.r*1.5,-q.r*.7,q.r*3,q.r*1.4);else{ctx.beginPath();ctx.arc(0,0,q.r,0,6.283);ctx.fill()}ctx.restore()}
+var ta=el<350?el/350:(el>4200?Math.max(0,(5000-el)/800):1);
+ctx.save();ctx.globalAlpha=ta*.95;ctx.textAlign="center";
+ctx.shadowColor="rgba(255,180,0,.85)";ctx.shadowBlur=22;ctx.fillStyle="#f5b301";
+ctx.font="900 "+Math.min(76,W*.16)+"px system-ui,Arial";ctx.fillText("2027",W/2,H*.20);
+ctx.font="800 "+Math.min(30,W*.065)+"px system-ui,Arial";ctx.fillStyle="#0b7a75";ctx.shadowBlur=10;
+ctx.fillText("🎉 HAPPY NEW YEAR 🎉",W/2,H*.20+Math.min(44,W*.1));ctx.restore();
+raf=requestAnimationFrame(frame)}
+raf=requestAnimationFrame(frame);
+}catch(e){var c=document.getElementById("nyFx5");if(c)c.remove()}})();
+/* new-year-effect-5sec END */</script>
 </body>
 </html>
