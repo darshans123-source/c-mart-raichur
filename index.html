@@ -6041,7 +6041,21 @@ document.addEventListener('DOMContentLoaded',mount);mount();setInterval(function
 .adminmain .chip{min-height:46px}
 @media(max-width:640px){.admintabs .chip{flex:1 1 30%;justify-content:center;padding:12px 8px;font-size:14px}.admintopbtns .chip{flex:1 1 100%}.adminprod{flex-wrap:wrap}.adminprodacts{flex-direction:row;width:100%}.adminprodacts .chip{flex:1}}
 @media(min-width:1024px){.admintabs{border:1.5px solid #e2ecda;border-radius:20px;box-shadow:0 10px 26px rgba(4,61,15,.09)}.admintabs .chip{width:100%;justify-content:flex-start}}
-</style><!-- new-year-animation-2027 START (remove all: delete this whole block) -->
+</style><style>/* clean-white-no-coloured-wrappers: category + product cards plain white, animation kept */
+.card,.pcard,.rail .card,.grid .card,.listmain .card{background:#fff!important;border:1px solid #e5e7eb!important;box-shadow:0 1px 4px rgba(0,0,0,.05)!important}
+.cbox,.rail .card:nth-child(n) .cbox,.grid .card:nth-child(n) .cbox,.listmain .cbox{background:#fff!important;border:1px solid #eeeeee!important;box-shadow:none!important}
+.cbox .pimg,.card .pimg,.pcard .pimg{background:#fff!important}
+.catitem,.catitem.catpremium{background:none!important}
+.catic,.catitem .catic,.catstrip .catitem:nth-child(n) .catic,.catgrid .catitem:nth-child(n) .catic,.catitem.catpremium .catic,.catitem.catpremium:hover .catic,.catitem.catpremium:focus-visible .catic{background:#fff!important;border:1px solid #e5e7eb!important;box-shadow:none!important}
+.sidecatimg{background:#fff!important;border:1px solid #e5e7eb!important;box-shadow:none!important}
+.listside{background:#fff!important}
+.sidecat{background:#fff!important;color:#1c1c1c!important;box-shadow:none!important}
+.sidecat.on{background:#fff!important;color:#065f46!important;box-shadow:inset 3px 0 0 #0b7a75!important}
+.sidecat.on>span:last-child{color:#065f46!important}
+.deals,.trust .tc:nth-child(n){background:#fff!important;border:1px solid #e5e7eb!important;box-shadow:none!important}
+.searchbar .sugcard .sugthumb{background:#fff!important;border:1px solid #eeeeee!important}
+</style>
+<!-- new-year-animation-2027 START (remove all: delete this whole block) -->
 <style id="nyAnimStyle">
 #nyAnim{position:fixed;inset:0;width:100%;height:100%;pointer-events:none;z-index:60}
 @media (prefers-reduced-motion:reduce){#nyAnim{display:none}}
