@@ -2449,7 +2449,7 @@ normalizeCartKeys();
 let wish = store.get("wish", []);           // [productId]
 const isAdminRoute = () => { try { return location.pathname.replace(/\/+$/,"")==="/admin" || location.hash==="#admin"; } catch(e){ return false; } };
 let view = {name: isAdminRoute() ? "admin" : "home"};
-let listState = {sort:"popular", offersOnly:false, inStockOnly:false, catId:null, sub:null};
+let listState = {sort:"popular", offersOnly:false, inStockOnly:false, catId:null, sub:null, gender:null};
 let pdQty = 1, pdVarLabel = null, bannerIdx = 0, bannerTimer = null;
 const cartCount = () => Object.values(cart).reduce((a,b)=>a+b,0);
 const cartSubtotal = () => cartLines().reduce((a,l)=>a + l.price*l.qty, 0);
@@ -3306,7 +3306,40 @@ function submitSearch(){
 /* SEO SearchAction: cmartonline.in/?q=shampoo opens search results */
 try{const _q=new URLSearchParams(location.search).get("q");if(_q){window.addEventListener("load",()=>setTimeout(()=>{const i=$("#searchInput");if(i){i.value=_q;submitSearch();}},600));}}catch(e){}
 /* cosmetic subcategories: soap/body-wash/face-wash/shampoo filters + compressed-webp-images */
-function subcatOf(p){ if(p.sub) return p.sub; if(p.cat!==6&&p.cat!==9) return ""; const t=((p.name||"")+" "+(p.desc||"")+" "+(p.variant||"")).toLowerCase();
+/* main-category-subcategories: tap a main category -> sub category tiles on top -> tap one -> its products below. Admin-set p.sub always wins. */
+const SUB_RULES={
+1:[["Cleaning & Detergent",/detergent|washing powder|cleaner|scrub|dish|phenyl|toilet|floor|surface|ants/],["Dry Fruits & Nuts",/dry fruit|almond|cashew|raisin|nut\b|dates/],["Oils & Ghee",/\boil\b|ghee|mustard oil|sesame/],["Jam & Spreads",/jam|spread|honey|peanut butter/],["Snacks & Chocolate",/chocolate|cookie|biscuit|snack|chips/],["Cereals & Breakfast",/oats|cereal|flake|muesli|corn ?flakes/],["Cooking Essentials",/jaggery|salt|masala|atta|rice|dal|sugar|gulab jamun|powder/]],
+21:[["Gift Sets",/gift|set of|combo|pack of 2/],["Perfumes",/perfume|parfum|edp|eau de|fragrance|oud|attar/]],
+22:[["Bags & Backpacks",/backpack|rucksack|duffel|handbag|messenger|tote|clutch|\bbag\b/],["Shirts & T-Shirts",/t ?shirt|\bshirt\b/],["Jeans & Pants",/jean|track pant|trouser|\bpant\b|legging/],["Innerwear",/brief|boxer|trunk|vest|\bbra\b|panty|inner/],["Jewellery",/earring|jewellery|jewelry|necklace|anklet|bangle|bracelet|maang|jhumka/],["Belts",/\bbelt\b/],["Dresses & Ethnic",/dress|saree|kurti|kurta|lehenga|frock|gown|skirt|ethnic/],["Shorts",/\bshort/],["Rain & Umbrella",/umbrella|raincoat/]],
+23:[["Remote Control Toys",/remote control|\brc\b/],["Cars & Vehicles",/\bcar\b|bus|truck|vehicle|hot wheels|centy/],["Guns & Action Toys",/gun|nerf|alpha strike|blaster/],["Puzzles & Games",/puzzle|game of life|card game|board game/],["Dolls & Dollhouse",/doll|barbie|barlie/],["Ride-On Toys",/ride ?on|rideon/],["Building & DIY",/block|mechanix|diy|construction|play-?doh|dough/]],
+24:[["Notebooks & Diaries",/notebook|diary/],["Pens",/\bpen\b|ball pen/],["Torches & Lights",/torch|flashlight|lighting|\bled\b/],["Laptop Tables",/laptop table/],["Art & Colour",/pastel|crayon|sketch|colour|color/],["Calculator & Gadgets",/calculator|surge|fitness band|smart/]],
+26:[["Skeleton Watches",/skeleton/],["Chronograph Watches",/chronograph/],["Digital Watches",/digital/],["Women Watches",/women|woman|ladies/],["Men Watches",/\bmen\b|\bman\b/]],
+27:[["Heels & Wedges",/heel|wedge/],["Sandals",/sandal/],["Slippers & Flip Flops",/slipper|flip ?flop|clog/],["Shoes",/shoe|sneaker|casual|running|sports/]],
+28:[["Frames",/\bframe\b/],["Sunglasses",/sunglass|wayfarer|shield/]],
+29:[["Badminton",/badminton|racquet|racket|shuttle/],["Balls",/volleyball|football|basketball|\bball\b/],["Yoga & Mats",/yoga|\bmat\b/],["Fitness & Gym",/gym|fitness|exerciser|resistance|grip|foam roller|\bbar\b/],["Supports & Gloves",/support|glove|knee|ankle|wrist/],["Skating & Swimming",/skate|swimming/],["Sports Kits & Bags",/\bkit\b|sport bag|\bbat\b/]],
+30:[["Protein Bars & Cookies",/protein bar|cookie/],["Nutrition Drinks",/bournvita|milk drink|nutrition drink|health drink/],["Energy Drinks",/energy|sport drink/],["Protein Supplements",/protein|whey|creatine/]],
+31:[["Cat Food",/cat food/],["Dog Food",/dog food/],["Pet Treats",/treat/]],
+32:[["Pillows",/pillow/],["Blankets",/blanket/],["Bedsheets & Bedding",/bedsheet|bedding|bed cover/],["Towels",/towel|washcloth/],["Mattress & Covers",/mattress|slipcover|cover/],["Sofa & Furniture",/sofa/]],
+8:[["Bottles",/bottle/],["Lunch Boxes",/lunch ?box|unch box|tiffin/],["Cookware",/pot|pan|kadai|cooker|tawa|kadhai/],["Casseroles",/casserole/],["Containers & Storage",/container|storage|basket|cabinet|drawer|dustbin/],["Choppers & Kitchen Tools",/chopper|grater|peeler|knife|dispenser|kitchen roll|idli/],["Mugs & Glasses",/\bmug\b|glass|tumbler|cup/],["Bowls & Plates",/bowl|plate|tray|dish/],["Home Tools",/screwdriver|grinder|sprayer|adhesive|paint/],["Electrical",/electrical|\bwire\b|iron box|steamer/]],
+10:[["Insect Killers",/insect killer|mosquito/],["Lights & Lamps",/lamp|\bled\b|torch|light/],["Audio",/speaker|earbud|audio/],["Fans",/\bfan\b/],["Vacuum & Cleaning",/vacuum|vaccum/],["Massagers & Steamers",/massager|steamer/]],
+7:[["Wall Clocks",/wall clock|\bclock\b/],["Lamps & Lights",/lamp|ceiling light|\bled\b/],["Air Fresheners",/air freshener|room freshener|room freshner|camphor/],["Cleaning",/phenyl|toilet cleaner|tissue/],["Home Decor",/showpiece|figurine|decor|soil|manure/]],
+33:[["Auto Care",/lubricant|auto|car care/]]
+};
+function subcatOf(p){ if(p.sub) return p.sub; const t=((p.name||"")+" "+(p.desc||"")+" "+(p.variant||"")).toLowerCase();
+ if(p.cat===9){
+  if(/diaper|pant style/.test(t))return "Diapers";
+  if(/wipes/.test(t))return "Baby Wipes";
+  if(/cerelac|lactogen|baby food|food masher|masher/.test(t))return "Baby Food";
+  if(/bottle|nipple|sipper|feeding/.test(t))return "Bottles & Feeding";
+  if(/breast pump/.test(t))return "Breast Pumps";
+  if(/mosquito net/.test(t))return "Mosquito Nets";
+  if(/soap|body wash|shampoo/.test(t))return "Baby Soap & Wash";
+  if(/cream|lotion|moistur/.test(t))return "Baby Cream & Lotion";
+  if(/brief|clothing|dress|romper/.test(t))return "Baby Clothing";
+  if(/gift|combo|kit/.test(t))return "Combos & Gifts";
+  return "Other Baby Care"; }
+ if(p.cat!==6){ const rules=SUB_RULES[p.cat]||[]; for(const [label,rx] of rules){ if(rx.test(t)) return label; }
+  const c=catById[p.cat]; return c ? "Other "+c.name : "Other Products"; }
  if(/toothpaste|tooth paste|dental/.test(t))return "Toothpaste";
  if(/sunscreen|spf|sun ?screen/.test(t))return "Sunscreen";
  if(/deodorant|deo\b|perfume|cologne|attar|body spray/.test(t))return "Deodorant / Perfume";
@@ -3339,8 +3372,8 @@ function listItems(){
   else if (view.kind === "wishlist") items = items.filter(p=>wish.includes(p.id));
   else if (view.kind === "deals") items = items.filter(p=>offPct(p)>0);
   else if (view.kind === "bestsellers") items = items.filter(p=>p.featured);
-  if (view.kind==="cat" && view.catId!==22 && view.catId!==27 && listState.sub) items = items.filter(p=>subcatOf(p)===listState.sub);
-  if (view.kind==="cat" && (view.catId===22||view.catId===27) && listState.sub) items = items.filter(p=>{const g=genderOf(p);return g===listState.sub||(g==="Unisex"&&listState.sub!=="Kids");});
+  if (view.kind==="cat" && listState.sub) items = items.filter(p=>subcatOf(p)===listState.sub);
+  if (view.kind==="cat" && (view.catId===22||view.catId===27) && listState.gender) items = items.filter(p=>{const g=genderOf(p);return g===listState.gender||(g==="Unisex"&&listState.gender!=="Kids");});
   if (listState.offersOnly) items = items.filter(p=>offPct(p)>0);
   if (listState.inStockOnly) items = items.filter(p=>p.stock>0);
   const s = listState.sort;
@@ -3368,16 +3401,22 @@ function listHTML(){
     + "</div>";
   if (view.kind==="cat" && (view.catId===22||view.catId===27)){
     const pool=PRODUCTS.filter(p=>p.cat===view.catId); const counts={}; pool.forEach(p=>{const g=genderOf(p); if(g==="Unisex"){counts.Gents=(counts.Gents||0)+1;counts.Ladies=(counts.Ladies||0)+1;}else counts[g]=(counts[g]||0)+1;});
-    h += '<div class="filterrow subcatrow" aria-label="Gents Ladies Kids"><button class="fchip' + (!listState.sub?" on":"") + '" data-subcat="">All (' + pool.length + ')</button>'
-      + GENDER_ORDER.filter(k=>counts[k]).map(k=>'<button class="fchip' + (listState.sub===k?" on":"") + '" data-subcat="' + k + '">' + k + ' (' + counts[k] + ')</button>').join("") + "</div>";
+    h += '<div class="filterrow subcatrow" aria-label="Gents Ladies Kids"><button class="fchip' + (!listState.gender?" on":"") + '" data-gender="">All (' + pool.length + ')</button>'
+      + GENDER_ORDER.filter(k=>counts[k]).map(k=>'<button class="fchip' + (listState.gender===k?" on":"") + '" data-gender="' + k + '">' + k + ' (' + counts[k] + ')</button>').join("") + "</div>";
   }
-  if (view.kind==="cat" && view.catId!==22 && view.catId!==27){
-    const pool=PRODUCTS.filter(p=>p.cat===view.catId); const counts={}; pool.forEach(p=>{const k=subcatOf(p);if(k)counts[k]=(counts[k]||0)+1;});
+  if (view.kind==="cat"){
+    const pool=PRODUCTS.filter(p=>p.cat===view.catId); const counts={}; const reps={};
+    pool.forEach(p=>{const k=subcatOf(p); if(!k) return; counts[k]=(counts[k]||0)+1; if(!reps[k] && p.img) reps[k]=p;});
     const catSubs=(catById[view.catId]&&catById[view.catId].subs)||[];
-    const keys=[...SUBCAT_ORDER.filter(k=>counts[k]),...Object.keys(counts).filter(k=>!SUBCAT_ORDER.includes(k)).sort(),...catSubs.filter(k=>!counts[k])];
-    if (keys.length) h += '<div class="filterrow subcatrow" aria-label="Sub categories"><button class="fchip' + (!listState.sub?" on":"") + '" data-subcat="">All (' + pool.length + ')</button>'
-      + keys.map(k=>'<button class="fchip' + (listState.sub===k?" on":"") + '" data-subcat="' + esc(k) + '">' + esc(k) + (counts[k]?' (' + counts[k] + ')':'') + '</button>').join("") + "</div>";
-  } /* admin-subcategory */
+    const keys=[...SUBCAT_ORDER.filter(k=>counts[k]),...Object.keys(counts).filter(k=>!SUBCAT_ORDER.includes(k)).sort((a,b)=>counts[b]-counts[a]||a.localeCompare(b)),...catSubs.filter(k=>!counts[k])];
+    if (keys.length){
+      const catRep=PRODUCTS.find(p=>p.id===CAT_PHOTO[view.catId])||pool.find(p=>p.img);
+      const tile=(val,label,count,rep)=>'<button class="subtile' + ((listState.sub||"")===val?" on":"") + '" data-subcat="' + esc(val) + '" aria-pressed="' + ((listState.sub||"")===val) + '"><span class="subtileimg">' + (rep&&rep.img?'<img loading="lazy" decoding="async" src="' + rep.img + '" alt="' + esc(label) + '">':ic("grid")) + '</span><span class="subtilename">' + esc(label) + '</span><small>' + count + (count===1?" item":" items") + "</small></button>";
+      h += '<section class="subcatsec" aria-label="Sub categories"><div class="subcathead"><h3>Sub Categories</h3><span>' + (listState.sub?esc(listState.sub):"All Products") + "</span></div>"
+        + '<div class="subgrid">' + tile("","All Products",pool.length,catRep)
+        + keys.map(k=>tile(k,k,counts[k]||0,reps[k])).join("") + "</div></section>";
+    }
+  } /* main-category-subcategories */
   if (!items.length){
     const isBooks = view.kind==="cat" && PRODUCTS.filter(p=>p.cat===view.catId).length===0; const emptyCat = isBooks && catById[view.catId] ? catById[view.catId].name : "";
     h += '<div class="empty">' + ic(isBooks?(CAT_ICON[view.catId]||"basket"):view.kind==="wishlist"?"heart":"search")
@@ -4019,7 +4058,7 @@ function subsForCat(c){
   const push = v => { const t = String(v||"").trim(); if (t && !seen.has(t.toLowerCase())){ seen.add(t.toLowerCase()); out.push(t); } };
   (Array.isArray(c.subs)?c.subs:[]).forEach(push);
   ALL_PRODUCTS.filter(p=>p.cat===c.id).forEach(p=>push(p.sub));
-  if (c.id===6 || c.id===9) ALL_PRODUCTS.filter(p=>p.cat===c.id).forEach(p=>push(subcatOf(p)));
+  ALL_PRODUCTS.filter(p=>p.cat===c.id).forEach(p=>push(subcatOf(p)));
   return out;
 }
 function subChipsHTML(catId, current){
@@ -5091,7 +5130,7 @@ function addToCart(idOrKey, qty, label){
   toast(p.name + (v ? " (" + v.label + ")" : "") + " added to cart");
 }
 document.addEventListener("click", e=>{
-  const t = e.target.closest("[data-add],[data-dec],[data-wish],[data-open],[data-cat],[data-act],[data-nav],[data-sort],[data-filter],[data-subcat],[data-banner],[data-pdadd],[data-pdbuy],[data-pdinc],[data-pddec],[data-track],[data-reorder],[data-copy-upi],[data-varsel],[data-pdvar]");
+  const t = e.target.closest("[data-add],[data-dec],[data-wish],[data-open],[data-cat],[data-act],[data-nav],[data-sort],[data-filter],[data-subcat],[data-gender],[data-banner],[data-pdadd],[data-pdbuy],[data-pdinc],[data-pddec],[data-track],[data-reorder],[data-copy-upi],[data-varsel],[data-pdvar]");
   if (!t) return;
   const d = t.dataset;
   if (d.varsel){ selVar[d.varsel] = d.varlabel; store.set("selVar", selVar); render(); return; }
@@ -5103,12 +5142,13 @@ document.addEventListener("click", e=>{
     else { wish.push(id); toast("Saved to wishlist"); }
     saveWish(); render(); return; }
   if (d.open){ pdQty = 1; pdVarLabel = selVar[+d.open] || null; go({name:"product", id:+d.open}); return; }
-  if (d.cat){ const c = catById[+d.cat]; listState.sub=null; go({name:"list", kind:"cat", catId:+d.cat, title:c?c.name:"Category"}); return; }
-  if (d.subcat!==undefined){ listState.sub = d.subcat || null; render(); return; } if (d.sort){ listState.sort = d.sort; render(); return; }
+  if (d.cat){ const c = catById[+d.cat]; listState.sub=null; listState.gender=null; go({name:"list", kind:"cat", catId:+d.cat, title:c?c.name:"Category"}); return; }
+  if (d.gender!==undefined){ listState.gender = d.gender || null; render(); return; }
+  if (d.subcat!==undefined){ listState.sub = d.subcat || null; render(); const g=document.querySelector(".grid,.empty"); if(g) g.scrollIntoView({block:"start"}); return; } if (d.sort){ listState.sort = d.sort; render(); return; }
   if (d.filter){ if (d.filter==="offers") listState.offersOnly = !listState.offersOnly; else listState.inStockOnly = !listState.inStockOnly; render(); return; }
   if (d.banner){ const a = d.banner;
     if (a==="deals") go({name:"list", kind:"deals", title:"Deals of the day"});
-    else if (a.startsWith("cat:")){ const id=+a.slice(4); go({name:"list", kind:"cat", catId:id, title:catById[id].name}); }
+    else if (a.startsWith("cat:")){ const id=+a.slice(4); listState.sub=null; listState.gender=null; go({name:"list", kind:"cat", catId:id, title:catById[id].name}); }
     return; }
   if (d.pdinc){ const p = byId[view.id]; if (pdQty < p.stock) pdQty++; const v=$("#pdQtyVal"); if(v) v.textContent=pdQty; return; }
   if (d.pddec){ if (pdQty>1) pdQty--; const v=$("#pdQtyVal"); if(v) v.textContent=pdQty; return; }
@@ -6106,5 +6146,21 @@ raf=requestAnimationFrame(frame)}
 raf=requestAnimationFrame(frame);
 }catch(e){var c=document.getElementById("nyFx5");if(c)c.remove()}})();
 /* new-year-effect-5sec END */</script>
+<style>/* main-category-subcategories: white sub-category tiles on top of category page, tap filters products below */
+.subcatsec{margin:2px 0 14px}
+.subcathead{display:flex;align-items:baseline;justify-content:space-between;gap:10px;margin:0 2px 8px}
+.subcathead h3{margin:0;font-size:16px;color:#111}
+.subcathead span{font-size:12.5px;font-weight:700;color:#0c831f;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.subgrid{display:flex;gap:10px;overflow-x:auto;padding:2px 2px 8px;scrollbar-width:none;-webkit-overflow-scrolling:touch}
+.subgrid::-webkit-scrollbar{display:none}
+.subtile{flex:0 0 92px;width:92px;background:#fff;border:1.5px solid #e3e8e3;border-radius:14px;padding:8px 6px 9px;display:flex;flex-direction:column;align-items:center;gap:5px;cursor:pointer;color:#111}
+.subtile.on{border-color:#0c831f;box-shadow:0 0 0 1px #0c831f inset}
+.subtileimg{width:62px;height:62px;border-radius:12px;background:#fff;display:flex;align-items:center;justify-content:center;overflow:hidden}
+.subtileimg img{width:100%;height:100%;object-fit:contain}
+.subtileimg svg{width:26px;height:26px;color:#0c831f}
+.subtilename{font-size:12px;font-weight:700;line-height:1.25;text-align:center;overflow-wrap:break-word}
+.subtile small{font-size:11px;color:#5b6b5b;font-weight:600}
+@media(min-width:1024px){.subgrid{flex-wrap:wrap;overflow:visible}.subtile{flex-basis:104px;width:104px}}
+</style>
 </body>
 </html>
