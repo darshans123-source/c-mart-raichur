@@ -2373,6 +2373,8 @@ const hourLabel = h => { h = ((h % 24) + 24) % 24; const hr = Math.floor(h), mn 
 const hoursLabel = () => hourLabel(S.openHour) + "–" + hourLabel(S.closeHour);
 const $ = s => document.querySelector(s);
 const esc = s => String(s).replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+/* first-letter-capital-display: every product/category/sub-category word first letter capital, rest small (display only, data unchanged) */
+const capText = s => String(s==null?"":s).toLowerCase().replace(/(^|[^a-z0-9'])([a-z])/g, (m,a,b)=>a+b.toUpperCase());
 /* security-fix: salted SHA-256 Admin PIN hash (never store plain PIN) */
 async function hashPin(pin, salt){
   salt = salt || Array.from(crypto.getRandomValues(new Uint8Array(16))).map(b=>b.toString(16).padStart(2,"0")).join("");
@@ -2928,7 +2930,7 @@ function openLogin(reason){
   const body = $("#loginSheetBody");
   if (c){
     body.innerHTML = '<h3>My profile</h3><p class="sub">Logged in with your mobile number — checkout and order tracking are faster.</p>'
-      + '<div class="loginprof"><div class="ava">' + esc((c.name||"C").charAt(0).toUpperCase()) + '</div><div><b>' + esc(c.name) + '</b><small>+91 ' + esc(c.phone) + (c.address ? '<br>' + esc(c.address) + (c.area ? ', ' + esc(c.area) : '') : '') + '</small></div></div>'
+      + '<div class="loginprof"><div class="ava">' + esc((c.name||"C").charAt(0).toUpperCase()) + '</div><div><b>' + esc(capText(c.name)) + '</b><small>+91 ' + esc(c.phone) + (c.address ? '<br>' + esc(c.address) + (c.area ? ', ' + esc(c.area) : '') : '') + '</small></div></div>'
       + gpsBoxHTML()
       + '<button class="bigbtn" id="loginOrders" type="button">' + ic("package") + 'My orders</button>'
       + '<button class="bigbtn ghost" id="loginLogout" type="button" style="margin-top:10px">Logout</button>';
@@ -3025,7 +3027,7 @@ function tileHTML(p, big){
   return '<div class="tile" style="background:linear-gradient(150deg,' + bg + ',#ffffff)">' + ic(CAT_ICON[p.cat]||"basket") + (big ? "" : '<span class="init">' + esc(p.name.charAt(0)) + "</span>") + "</div>";
 }
 function imgHTML(p, big){
-  return p.img ? '<img ' + (big ? 'loading="eager" fetchpriority="high"' : 'loading="lazy"') + ' decoding="async" src="' + p.img + '" alt="' + esc(p.name) + '">' : tileHTML(p, big);
+  return p.img ? '<img ' + (big ? 'loading="eager" fetchpriority="high"' : 'loading="lazy"') + ' decoding="async" src="' + p.img + '" alt="' + esc(capText(p.name)) + '">' : tileHTML(p, big);
 }
 function expiryInfo(p){
   if (!p || !p.expiry) return null;
@@ -3054,14 +3056,14 @@ function cardHTML(p){
     + '<div class="cbox">'
     + (off>0 ? '<span class="offbadge">' + off + '% OFF</span>' : "")
     + '<button class="heart' + (wished?" on":"") + '" data-wish="' + p.id + '" aria-label="Wishlist">' + ic("heart") + "</button>"
-    + '<button class="pimg" data-open="' + p.id + '" aria-label="' + esc(p.name) + '">' + imgHTML(p) + "</button>"
+    + '<button class="pimg" data-open="' + p.id + '" aria-label="' + esc(capText(p.name)) + '">' + imgHTML(p) + "</button>"
     + '<div class="cunit">' + addControl(p, v) + "</div>"
     + "</div>"
     + '<div class="cprice"><span class="price">' + (v ? '<small class="fromprice">From ' + inr(Math.min(...variantsOf(p).map(x=>x.price))) + " · </small>" : "") + inr(price) + "</span>"
     + (mrp > price ? '<span class="mrp">' + inr(mrp) + "</span>" : "")
     + "</div>"
     + (mrp > price ? '<div class="coffer">' + inr(mrp-price) + " OFF</div>" : '<div class="coffer">&nbsp;</div>')
-    + '<button class="pname" data-open="' + p.id + '">' + esc(p.name) + "</button>"
+    + '<button class="pname" data-open="' + p.id + '">' + esc(capText(p.name)) + "</button>"
     + sizeChipsHTML(p, v)
     + '<div class="stocknote">' + (()=>{ const e = expiryInfo(p);
         if (e && e.expired) return '<span class="oosbadge">Expired</span>';
@@ -3084,9 +3086,9 @@ function catTileHTML(c){
   const count = PRODUCTS.filter(p=>p.cat===c.id).length;
   const rep = PRODUCTS.find(p=>p.id===CAT_PHOTO[c.id]) || PRODUCTS.find(p=>p.cat===c.id && p.img);
   const catImg = c.img || (rep && rep.img);
-  const inner = catImg ? '<img class="catfullimg" loading="lazy" decoding="async" src="' + catImg + '" alt="' + esc(c.name) + '">' : ic(CAT_ICON[c.id]||"basket");
-  const label = '<span class="catlabel"><span class="catname2">' + esc(c.name) + '</span><small class="catcount2">' + (count===0 ? "Coming soon" : count + " items") + "</small></span>";
-  return '<button class="catitem catpremium" data-cat="' + c.id + '" aria-label="' + esc(c.name) + '"><span class="catic">' + inner + '</span>' + label + "</button>";
+  const inner = catImg ? '<img class="catfullimg" loading="lazy" decoding="async" src="' + catImg + '" alt="' + esc(capText(c.name)) + '">' : ic(CAT_ICON[c.id]||"basket");
+  const label = '<span class="catlabel"><span class="catname2">' + esc(capText(c.name)) + '</span><small class="catcount2">' + (count===0 ? "Coming soon" : count + " items") + "</small></span>";
+  return '<button class="catitem catpremium" data-cat="' + c.id + '" aria-label="' + esc(capText(c.name)) + '"><span class="catic">' + inner + '</span>' + label + "</button>";
 }
 const BANNERS = [
  {cls:"b1 ny2027", img:1108, tag:"🎉 NEW YEAR 2027 OFFERS", h:"Up to 89% OFF", p:"Personal care, grocery, home & more — prices include all taxes.", cta:"Shop New Year deals", act:"deals"},
@@ -3116,7 +3118,7 @@ function homeHTML(){
   CATS.forEach(c=>{
     const items = PRODUCTS.filter(p=>p.cat===c.id);
     if (!items.length) return;
-    h += '<div class="sec"><div class="sechead"><div><span class="kicker">Explore</span><h2>' + esc(c.name) + '</h2></div><button class="seeall" data-cat="' + c.id + '">See all ' + ic("right") + "</button></div>"
+    h += '<div class="sec"><div class="sechead"><div><span class="kicker">Explore</span><h2>' + esc(capText(c.name)) + '</h2></div><button class="seeall" data-cat="' + c.id + '">See all ' + ic("right") + "</button></div>"
       + railHTML(items.slice(0,10)) + seeAllHTML(items,'data-cat="' + c.id + '"') + "</div>";
   });
 
@@ -3226,7 +3228,7 @@ function searchProducts(q, limit){
 }
 function highlightName(name, q){
   const toks = normSearch(q).split(" ").filter(t=>t.length>=2);
-  let out = esc(name);
+  let out = esc(capText(name));
   for (const t of toks){
     const i = out.toLowerCase().indexOf(t);
     if (i>=0){ out = out.slice(0,i)+"<mark>"+out.slice(i,i+t.length)+"</mark>"+out.slice(i+t.length); break; }
@@ -3269,9 +3271,9 @@ function renderSuggest(){
             const v = selectedVariant(p), price = v ? v.price : p.price, mrp = v ? v.mrp : p.mrp;
             const off = offPct(p, v), cat = catById[p.cat] ? catById[p.cat].name : "";
             return '<article class="sugcard" role="option" data-sug="' + p.id + '" data-sugidx="' + i + '">'
-              + '<span class="sugthumb">' + (p.img ? '<img loading="lazy" decoding="async" src="' + p.img + '" alt="' + esc(p.name) + '">' : ic(CAT_ICON[p.cat]||"basket")) + (off>0 ? '<span class="sugoffbadge">' + off + '% OFF</span>' : "") + "</span>"
+              + '<span class="sugthumb">' + (p.img ? '<img loading="lazy" decoding="async" src="' + p.img + '" alt="' + esc(capText(p.name)) + '">' : ic(CAT_ICON[p.cat]||"basket")) + (off>0 ? '<span class="sugoffbadge">' + off + '% OFF</span>' : "") + "</span>"
               + '<span class="sugname">' + highlightName(p.name, q) + "</span>"
-              + '<span class="sugsub">' + esc(v ? variantsOf(p).map(x=>x.label).join(" · ") : (p.variant||"")) + (cat ? " · " + esc(cat) : "") + "</span>"
+              + '<span class="sugsub">' + esc(v ? variantsOf(p).map(x=>x.label).join(" · ") : (p.variant||"")) + (cat ? " · " + esc(capText(cat)) : "") + "</span>"
               + '<span class="sugrow"><span class="sugprice"><b>' + (v ? "From " + inr(Math.min(...variantsOf(p).map(x=>x.price))) : inr(price)) + "</b>"
               + (mrp>price ? "<s>" + inr(mrp) + "</s>" : "")
               + "</span>" + addControl(p, v) + "</span></article>";
@@ -3387,10 +3389,10 @@ function listHTML(){
   const items = listItems();
   const title = view.title;
   let h = '<div class="wrap"><div class="listhead"><button class="backbtn" data-act="home" aria-label="Back">' + ic("left") + "</button>"
-    + "<div><h2>" + esc(title) + '</h2><div class="cnt">' + items.length + (items.length===1?" product":" products") + " · Delivery 11 am–7 pm</div></div></div>";
+    + "<div><h2>" + esc(view.kind==="cat"?capText(title):title) + '</h2><div class="cnt">' + items.length + (items.length===1?" product":" products") + " · Delivery 11 am–7 pm</div></div></div>";
   h += '<div class="listlayout"><aside class="listside"><div class="sidehead">Categories</div><div class="sidecats">'
-    + CATS.map(c=>{const rep=PRODUCTS.find(p=>p.id===CAT_PHOTO[c.id]);const ci=c.img||(rep&&rep.img);const inner=ci?'<img src="'+ci+'" alt="' + esc(c.name) + '" loading="lazy" decoding="async">':ic(CAT_ICON[c.id]||"basket");
-      return '<button class="sidecat' + (view.kind==="cat"&&view.catId===c.id?" on":"") + '" data-cat="' + c.id + '"><span class="sidecatimg" style="background:linear-gradient(150deg,' + c.color + ',#ffffff)">' + inner + "</span><span>" + esc(c.name) + "</span></button>";}).join("")
+    + CATS.map(c=>{const rep=PRODUCTS.find(p=>p.id===CAT_PHOTO[c.id]);const ci=c.img||(rep&&rep.img);const inner=ci?'<img src="'+ci+'" alt="' + esc(capText(c.name)) + '" loading="lazy" decoding="async">':ic(CAT_ICON[c.id]||"basket");
+      return '<button class="sidecat' + (view.kind==="cat"&&view.catId===c.id?" on":"") + '" data-cat="' + c.id + '"><span class="sidecatimg" style="background:linear-gradient(150deg,' + c.color + ',#ffffff)">' + inner + "</span><span>" + esc(capText(c.name)) + "</span></button>";}).join("")
     + "</div></aside><div class=\"listmain\">";
   const sorts = [["popular","Sort"],["price-asc","Price: Low"],["price-desc","Price: High"],["discount","Discount"]];
   h += '<div class="filterrow">'
@@ -3411,8 +3413,8 @@ function listHTML(){
     const keys=[...SUBCAT_ORDER.filter(k=>counts[k]),...Object.keys(counts).filter(k=>!SUBCAT_ORDER.includes(k)).sort((a,b)=>counts[b]-counts[a]||a.localeCompare(b)),...catSubs.filter(k=>!counts[k])];
     if (keys.length){
       const catRep=PRODUCTS.find(p=>p.id===CAT_PHOTO[view.catId])||pool.find(p=>p.img);
-      const tile=(val,label,count,rep)=>'<button class="subtile' + ((listState.sub||"")===val?" on":"") + '" data-subcat="' + esc(val) + '" aria-pressed="' + ((listState.sub||"")===val) + '"><span class="subtileimg">' + (rep&&rep.img?'<img loading="lazy" decoding="async" src="' + rep.img + '" alt="' + esc(label) + '">':ic("grid")) + '</span><span class="subtilename">' + esc(label) + '</span><small>' + count + (count===1?" item":" items") + "</small></button>";
-      h += '<section class="subcatsec" aria-label="Sub categories"><div class="subcathead"><h3>Sub Categories</h3><span>' + (listState.sub?esc(listState.sub):"All Products") + "</span></div>"
+      const tile=(val,label,count,rep)=>'<button class="subtile' + ((listState.sub||"")===val?" on":"") + '" data-subcat="' + esc(val) + '" aria-pressed="' + ((listState.sub||"")===val) + '"><span class="subtileimg">' + (rep&&rep.img?'<img loading="lazy" decoding="async" src="' + rep.img + '" alt="' + esc(capText(label)) + '">':ic("grid")) + '</span><span class="subtilename">' + esc(capText(label)) + '</span><small>' + count + (count===1?" item":" items") + "</small></button>";
+      h += '<section class="subcatsec" aria-label="Sub categories"><div class="subcathead"><h3>Sub Categories</h3><span>' + (listState.sub?esc(capText(listState.sub)):"All Products") + "</span></div>"
         + '<div class="subgrid">' + tile("","All Products",pool.length,catRep)
         + keys.map(k=>tile(k,k,counts[k]||0,reps[k])).join("") + "</div></section>";
     }
@@ -3439,11 +3441,11 @@ function productHTML(p){
   const off = offPct(p, v), wished = wish.includes(p.id), c = catById[p.cat];
   const similar = PRODUCTS.filter(x=>x.cat===p.cat && x.id!==p.id).slice(0,10);
   let h = '<div class="wrap"><div class="pdtop"><button class="backbtn" data-act="back" aria-label="Back">' + ic("left") + '</button>'
-    + '<div class="t">' + esc(c?c.name:"") + "</div>"
+    + '<div class="t">' + esc(capText(c?c.name:"")) + "</div>"
     + '<button class="backbtn heart2' + (wished?" on":"") + '" data-wish="' + p.id + '" aria-label="Wishlist" style="' + (wished?"color:#d32f2f":"") + '">' + ic("heart") + "</button>"
     + '<button class="backbtn" data-act="cart" aria-label="Cart">' + ic("cart") + "</button></div>";
   h += '<div class="pdlayout"><div class="pdleft"><div class="pdimg">' + (off?'<span class="offbadge" style="font-size:12px;padding:5px 9px">'+off+"% OFF</span>":"") + imgHTML(p, true) + "</div></div><div class=\"pdright\">";
-  h += '<h1 class="pdname">' + esc(p.name) + '</h1><span class="varchip">' + esc(v ? v.label : p.variant) + "</span>";
+  h += '<h1 class="pdname">' + esc(capText(p.name)) + '</h1><span class="varchip">' + esc(capText(v ? v.label : p.variant)) + "</span>";
   if (vs) h += '<div class="pdvars"><div class="pdvarlab">Select pack size</div><div class="pdvarchips">'
     + vs.map(x=>'<button type="button" class="pdvarchip' + (x.label===v.label ? " on" : "") + '" data-pdvar="' + esc(x.label) + '"><b>' + esc(x.label) + "</b><span>" + inr(x.price) + (x.mrp>x.price ? " <s>" + inr(x.mrp) + "</s>" : "") + "</span></button>").join("")
     + "</div></div>";
@@ -3465,9 +3467,9 @@ function productHTML(p){
     + '<div class="pinmsg" id="pinMsg"></div>'
     + '<p class="note" style="margin:9px 0 0">Delivery across Raichur city limits, ' + esc(S.deliveryText) + '.</p></div>';
   h += '<div class="panel"><h3>' + ic("info") + "Product details</h3>"
-    + '<div class="kv"><span>Brand / Item</span><b>' + esc(p.name) + "</b></div>"
-    + '<div class="kv"><span>Pack size</span><b>' + esc(v ? v.label : p.variant) + "</b></div>"
-    + '<div class="kv"><span>Category</span><b>' + esc(c?c.name:"") + "</b></div>"
+    + '<div class="kv"><span>Brand / Item</span><b>' + esc(capText(p.name)) + "</b></div>"
+    + '<div class="kv"><span>Pack size</span><b>' + esc(capText(v ? v.label : p.variant)) + "</b></div>"
+    + '<div class="kv"><span>Category</span><b>' + esc(capText(c?c.name:"")) + "</b></div>"
     + (expI ? '<div class="kv"><span>Expiry date</span><b>' + expI.label + "</b></div>" : "")
     + '<div class="kv"><span>Sold by</span><b>C Mart, Raichur</b></div>'
     + '<p class="note" style="margin:10px 0 0">' + esc(p.desc) + "</p></div>";
@@ -3515,7 +3517,7 @@ function cartHTML(){
   const sub = cartSubtotal(), st = storeState();
   h += '<div class="twocol"><div class="colmain"><div class="panel">' + lines.map(l=>{
     const p = l.p, q = l.qty;
-    return '<div class="citem"><div class="cthumb">' + imgHTML(p) + '</div><div class="cinfo"><b>' + esc(p.name) + "</b><span>" + esc(l.label) + " · " + inr(l.price) + '</span></div>'
+    return '<div class="citem"><div class="cthumb">' + imgHTML(p) + '</div><div class="cinfo"><b>' + esc(capText(p.name)) + "</b><span>" + esc(l.label) + " · " + inr(l.price) + '</span></div>'
       + '<div style="text-align:right"><div class="stepper"><button data-dec="' + esc(l.key) + '">' + ic("minus") + "</button><b>" + q + '</b><button data-add="' + esc(l.key) + '">' + ic("plus") + "</button></div>"
       + '<div style="font-weight:800;margin-top:5px;font-size:13.5px">' + inr(l.price*q) + "</div></div></div>";
   }).join("") + "</div></div><div class=\"colside\">";
@@ -3823,7 +3825,7 @@ function checkoutHTML(){
     + '<div class="field" style="margin-bottom:0"><label>Order note</label><input name="note" maxlength="200" placeholder="Anything we should know? (optional)"></div>'
     + "</div>";
   h += '<div class="panel"><h3>' + ic("basket") + "Your items (" + cartCount() + ")</h3>"
-    + cartLines().map(l=>'<div class="billrow"><span>' + esc(l.p.name) + " (" + esc(l.label) + ") × " + l.qty + "</span><b>" + inr(l.price*l.qty) + "</b></div>").join("") + "</div>";
+    + cartLines().map(l=>'<div class="billrow"><span>' + esc(capText(l.p.name)) + " (" + esc(l.label) + ") × " + l.qty + "</span><b>" + inr(l.price*l.qty) + "</b></div>").join("") + "</div>";
   h += '<div class="panel"><h3>' + ic("rupee") + "Bill details</h3>" + billHTML(sub) + "</div>";
   h += '<div class="panel" style="text-align:center">'
     + '<div style="font-size:15px;font-weight:800;color:#33544c">Total to pay</div>'
@@ -3920,7 +3922,7 @@ function confirmHTML(order, waOpened){
     + '<span class="code">Order code: ' + order.code + "</span></div>";
   h += '<div class="panel"><h3>' + ic("package") + "Order status</h3>" + timelineHTML(order.status) + "</div>";
   h += '<div class="panel"><h3>' + ic("basket") + "Your items</h3>"
-    + order.items.map(it=>'<div class="billrow"><span>' + esc(it.name) + " (" + esc(it.variant) + ") × " + it.qty + "</span><b>" + inr(it.price*it.qty) + "</b></div>").join("")
+    + order.items.map(it=>'<div class="billrow"><span>' + esc(capText(it.name)) + " (" + esc(it.variant) + ") × " + it.qty + "</span><b>" + inr(it.price*it.qty) + "</b></div>").join("")
     + '<div class="billrow"><span>Delivery</span><b>' + (order.fee===0?"FREE":inr(order.fee)) + "</b></div>"
     + '<div class="billrow total"><span>Total to pay</span><span>' + inr(order.total) + "</span></div>"
     + '<p class="note">Payment will be confirmed by the shop on WhatsApp · Keep your order code <b>' + order.code + "</b> safe.</p></div>";
@@ -3942,7 +3944,7 @@ function ordersHTML(found){
   if (found === null) h += '<div class="notice red">' + ic("alert") + "<div>No order found for that mobile number + code on this phone. Check both and try again.</div></div>";
   if (found){
     h += '<div class="panel"><h3>' + ic("check") + "Order " + found.code + " · " + inr(found.total) + "</h3>" + timelineHTML(found.status)
-      + found.items.map(it=>'<div class="billrow"><span>' + esc(it.name) + " × " + it.qty + "</span><b>" + inr(it.price*it.qty) + "</b></div>").join("")
+      + found.items.map(it=>'<div class="billrow"><span>' + esc(capText(it.name)) + " × " + it.qty + "</span><b>" + inr(it.price*it.qty) + "</b></div>").join("")
       + '<button class="reorderbtn" data-reorder="' + found.code + '" style="margin-top:10px">↻ Reorder these items</button></div>';
   }
   const sess = customerSession();
@@ -4007,8 +4009,8 @@ function adminSubTilesHTML(){
   const keys = [...SUBCAT_ORDER.filter(k=>counts[k]), ...Object.keys(counts).filter(k=>!SUBCAT_ORDER.includes(k)).sort((a,b)=>counts[b]-counts[a]||a.localeCompare(b)), ...catSubs.filter(k=>!counts[k])];
   if (!keys.length) return "";
   const catRep = pool.find(p=>p.img);
-  const tile = (val,label,count,rep)=>'<button type="button" class="subtile' + ((adminSubFilter||"")===val?" on":"") + '" data-adminsubcat="' + esc(val) + '" aria-pressed="' + ((adminSubFilter||"")===val) + '"><span class="subtileimg">' + (rep&&rep.img?'<img loading="lazy" decoding="async" src="' + rep.img + '" alt="' + esc(label) + '">':ic("grid")) + '</span><span class="subtilename">' + esc(label) + '</span><small>' + count + (count===1?" item":" items") + "</small></button>";
-  return '<section class="subcatsec" aria-label="Sub categories"><div class="subcathead"><h3>Sub Categories</h3><span>' + (adminSubFilter?esc(adminSubFilter):"All Products") + "</span></div>"
+  const tile = (val,label,count,rep)=>'<button type="button" class="subtile' + ((adminSubFilter||"")===val?" on":"") + '" data-adminsubcat="' + esc(val) + '" aria-pressed="' + ((adminSubFilter||"")===val) + '"><span class="subtileimg">' + (rep&&rep.img?'<img loading="lazy" decoding="async" src="' + rep.img + '" alt="' + esc(capText(label)) + '">':ic("grid")) + '</span><span class="subtilename">' + esc(capText(label)) + '</span><small>' + count + (count===1?" item":" items") + "</small></button>";
+  return '<section class="subcatsec" aria-label="Sub categories"><div class="subcathead"><h3>Sub Categories</h3><span>' + (adminSubFilter?esc(capText(adminSubFilter)):"All Products") + "</span></div>"
     + '<div class="subgrid">' + tile("","All Products",pool.length,catRep)
     + keys.map(k=>tile(k,k,counts[k]||0,reps[k])).join("") + "</div></section>";
 }
@@ -4020,8 +4022,8 @@ function adminProdRows(){
     const hid = p.active===false;
     const sub = subcatOf(p);
     return '<div class="adminprod' + (hid?" hiddenprod":"") + '"><div class="cthumb">' + imgHTML(p) + '</div>'
-      + '<div class="cinfo"><b>' + esc(p.name) + (hid?' <span class="hidetag">HIDDEN</span>':"") + "</b>"
-      + "<span>" + esc(catById[p.cat]?catById[p.cat].name:"") + (sub ? " › " + esc(sub) : "") + (p.variant ? " · " + esc(p.variant) : "") + "</span>"
+      + '<div class="cinfo"><b>' + esc(capText(p.name)) + (hid?' <span class="hidetag">HIDDEN</span>':"") + "</b>"
+      + "<span>" + esc(capText(catById[p.cat]?catById[p.cat].name:"")) + (sub ? " › " + esc(capText(sub)) : "") + (p.variant ? " · " + esc(capText(p.variant)) : "") + "</span>"
       + "<span>" + inr(p.price) + (p.mrp>p.price?' <s>'+inr(p.mrp)+"</s>":"") + " · Stock " + p.stock + (p.outOfStock || p.stock<=0 ? ' · <b style="color:#b91c1c">OUT OF STOCK</b>' : "") + "</span></div>"
       + '<div class="adminprodacts"><button class="chip on admineditbig" data-adminedit="' + p.id + '">✏️ Edit Product</button>'
       + '<button class="chip" data-adminhide="' + p.id + '">' + (hid?"👁️ Show":"🙈 Hide") + '</button>'
@@ -4032,7 +4034,7 @@ function adminProductsHTML(){
   return '<div class="panel"><h3>' + ic("basket") + "Products (" + ALL_PRODUCTS.length + ")</h3>"
     + '<button class="bigbtn gold" data-admintab="add" style="margin-bottom:12px">' + ic("plus") + "Add new product</button>"
     + '<div class="field"><label>Search all ' + ALL_PRODUCTS.length + ' products</label><input id="adminSearch" placeholder="Search name, category or sub category" value="' + esc(adminQuery) + '" autocomplete="off"></div>'
-    + '<div class="field"><label>Category filter</label><select id="adminCatFilter"><option value="all"' + (adminCatFilter==="all"?" selected":"") + '>All categories (' + ALL_PRODUCTS.length + ')</option>' + ALL_CATS.map(c=>'<option value="' + c.id + '"' + (String(adminCatFilter)===String(c.id)?" selected":"") + '>' + esc(c.name) + " (" + ALL_PRODUCTS.filter(p=>p.cat===c.id).length + ")</option>").join("") + "</select></div>"
+    + '<div class="field"><label>Category filter</label><select id="adminCatFilter"><option value="all"' + (adminCatFilter==="all"?" selected":"") + '>All categories (' + ALL_PRODUCTS.length + ')</option>' + ALL_CATS.map(c=>'<option value="' + c.id + '"' + (String(adminCatFilter)===String(c.id)?" selected":"") + '>' + esc(capText(c.name)) + " (" + ALL_PRODUCTS.filter(p=>p.cat===c.id).length + ")</option>").join("") + "</select></div>"
     + '<div id="adminSubTiles">' + adminSubTilesHTML() + '</div>'
     + '<div id="adminProdList">' + adminProdRows() + "</div></div>";
 }
@@ -4041,9 +4043,9 @@ function productFormHTML(p){
   p = p || {name:"",cat:(CATS[0]?CATS[0].id:1),price:"",mrp:"",variant:"1 pc",stock:20,desc:"",featured:false,active:true,img:""};
   const curImg = pendingImg!==undefined ? pendingImg : (p.img||"");
   let h = '<form id="productForm"><div class="panel"><h3>' + ic(isNew?"plus":"tag") + (isNew?"Add product":"Edit product") + "</h3>"
-    + '<div class="field"><label>Product name *</label><input name="name" maxlength="60" required value="' + esc(p.name) + '" placeholder="e.g. Dettol Soap"></div>'
+    + '<div class="field"><label>Product name *</label><input name="name" maxlength="60" required value="' + esc(capText(p.name)) + '" placeholder="e.g. Dettol Soap"></div>'
     + '<div class="frow"><div class="field"><label>Category *</label><select name="cat">'
-    + ALL_CATS.map(c=>'<option value="' + c.id + '"' + (p.cat===c.id?" selected":"") + ">" + esc(c.name) + (c.hidden?" (hidden)":"") + "</option>").join("")
+    + ALL_CATS.map(c=>'<option value="' + c.id + '"' + (p.cat===c.id?" selected":"") + ">" + esc(capText(c.name)) + (c.hidden?" (hidden)":"") + "</option>").join("")
     + '</select></div><div class="field"><label>Unit / pack size</label><input name="variant" value="' + esc(p.variant) + '" placeholder="e.g. 500 g, 1 pc"></div></div>'
     + '<div class="field"><label>Sub Category — tap one, or type new</label><input name="sub" id="prodSubInput" list="subcatList" maxlength="40" value="' + esc(p.sub||"") + '" placeholder="e.g. Soap, Shampoo, Toy Car"><datalist id="subcatList">'
     + [...new Set([...SUBCAT_ORDER,...ALL_CATS.flatMap(c=>c.subs||[]),...ALL_PRODUCTS.map(x=>x.sub).filter(Boolean)])].map(k=>'<option value="' + esc(k) + '">').join("") + '</datalist>'
@@ -4065,7 +4067,7 @@ function productFormHTML(p){
     + '<div class="adminphoto" id="adminPhotoPreview">' + (curImg?'<img loading="lazy" decoding="async" src="' + curImg + '" alt="Product photo">':"<span>No photo — category tile will show</span>") + "</div>"
     + '<input type="file" id="adminPhotoFile" accept="image/*">'
     + '<select id="adminPhotoPick"><option value="">Pick existing photo…</option>'
-    + ALL_PRODUCTS.filter(x=>x.img && (!p.id || x.id!==p.id)).map(x=>'<option value="' + x.id + '">' + esc(x.name) + "</option>").join("")
+    + ALL_PRODUCTS.filter(x=>x.img && (!p.id || x.id!==p.id)).map(x=>'<option value="' + x.id + '">' + esc(capText(x.name)) + "</option>").join("")
     + '</select> <button type="button" class="chip danger" id="adminPhotoRemove">Remove photo</button></div>'
     + '<button class="bigbtn" type="submit">' + ic("check") + (isNew?"Add product — Make Live for All Customers":"Save — Make Live for All Customers") + "</button>"
     + "</div></form>";
@@ -4083,7 +4085,7 @@ function subsForCat(c){
 function subChipsHTML(catId, current){
   const subs = subsForCat(catById[catId]);
   if (!subs.length) return '<span class="note">No sub categories in this category yet — type a new one above, it will be added on Save.</span>';
-  return subs.map(k=>'<button type="button" class="chip' + (k===current?" on":"") + '" data-prodsub="' + esc(k) + '">' + esc(k) + '</button>').join("");
+  return subs.map(k=>'<button type="button" class="chip' + (k===current?" on":"") + '" data-prodsub="' + esc(k) + '">' + esc(capText(k)) + '</button>').join("");
 }
 function saveCatSubs(id, subs, skipRender){
   const clean = []; const _seen = new Set(); (subs||[]).forEach(x=>{ const t=String(x||"").trim().slice(0,40); if(t && !_seen.has(t.toLowerCase())){ _seen.add(t.toLowerCase()); clean.push(t); } }); clean.splice(40);
@@ -4105,9 +4107,9 @@ function adminCategoriesHTML(){
     + ALL_CATS.map(c=>{
         const count = ALL_PRODUCTS.filter(p=>p.cat===c.id).length;
         const subs = subsForCat(c);
-        return '<div class="admincat"><div class="cthumb">' + (c.img ? '<img loading="lazy" decoding="async" src="' + c.img + '" alt="' + esc(c.name) + '">' : ic(CAT_ICON[c.id]||"grid")) + '</div>'
-          + '<div class="cinfo"><b>' + esc(c.name) + (c.hidden?' <span class="hidetag">HIDDEN</span>':"") + "</b><span>" + count + " product(s)</span>"
-          + (subs.length ? '<div class="subchips">' + subs.map(k=>'<span class="chip">' + esc(k) + '</span>').join("") + '</div>' : '<span>No sub categories yet</span>') + "</div>"
+        return '<div class="admincat"><div class="cthumb">' + (c.img ? '<img loading="lazy" decoding="async" src="' + c.img + '" alt="' + esc(capText(c.name)) + '">' : ic(CAT_ICON[c.id]||"grid")) + '</div>'
+          + '<div class="cinfo"><b>' + esc(capText(c.name)) + (c.hidden?' <span class="hidetag">HIDDEN</span>':"") + "</b><span>" + count + " product(s)</span>"
+          + (subs.length ? '<div class="subchips">' + subs.map(k=>'<span class="chip">' + esc(capText(k)) + '</span>').join("") + '</div>' : '<span>No sub categories yet</span>') + "</div>"
           + '<div class="adminprodacts"><button class="chip on" data-gosubcats="' + c.id + '">Sub Categories</button>'
           + '<label class="chip" style="cursor:pointer">Photo<input type="file" accept="image/*" data-catimg="' + c.id + '" style="display:none"></label>'
           + '<button class="chip" data-cathide="' + c.id + '">' + (c.hidden?"Show":"Hide") + "</button></div></div>";
@@ -4122,15 +4124,15 @@ function adminSubcatsHTML(){
   const saved = new Set(((c && Array.isArray(c.subs))?c.subs:[]).map(x=>String(x).toLowerCase()));
   let h = '<div class="panel"><h3>Sub Categories</h3>'
     + '<div class="field"><label>Category</label><select id="subCatSelect">'
-    + ALL_CATS.map(x=>'<option value="' + x.id + '"' + (x.id===adminSubCatId?" selected":"") + '>' + esc(x.name) + " (" + subsForCat(x).length + " sub)</option>").join("")
+    + ALL_CATS.map(x=>'<option value="' + x.id + '"' + (x.id===adminSubCatId?" selected":"") + '>' + esc(capText(x.name)) + " (" + subsForCat(x).length + " sub)</option>").join("")
     + '</select></div>'
     + '<div class="field"><label>New sub category name</label><input id="subCatNew" maxlength="40" placeholder="e.g. Soap" autocomplete="off"></div>'
     + '<button class="bigbtn" type="button" id="subCatAddBtn">' + ic("plus") + "Add Sub Category — Make Live</button></div>";
-  h += '<div class="panel"><h3>' + esc(c?c.name:"") + " — sub categories (" + subs.length + ")</h3>";
+  h += '<div class="panel"><h3>' + esc(capText(c?c.name:"")) + " — sub categories (" + subs.length + ")</h3>";
   if (!subs.length) h += '<p class="note">No sub categories yet. Add one above.</p>';
   else h += subs.map(k=>{
       const n = ALL_PRODUCTS.filter(p=>p.cat===c.id && (p.sub===k || subcatOf(p)===k)).length;
-      return '<div class="admincat"><div class="cinfo"><b>' + esc(k) + "</b><span>" + n + " product(s)</span></div>"
+      return '<div class="admincat"><div class="cinfo"><b>' + esc(capText(k)) + "</b><span>" + n + " product(s)</span></div>"
         + (saved.has(k.toLowerCase()) ? '<button class="chip danger" data-subremove="' + esc(k) + '">Remove</button>' : '<span class="note">from products</span>')
         + "</div>";
     }).join("");
@@ -4144,7 +4146,7 @@ function adminOrdersHTML(){
   if (!orders.length) h += '<div class="empty">' + ic("package") + "<b>No orders yet</b>Customer orders from the database will appear here. Customers also send orders on WhatsApp.</div>";
   h += orders.map((o)=>'<div class="adminorder"><b>' + o.code + "</b> · " + inr(o.total) + " · " + esc(o.paymentStatus||"Payment to verify")
     + "<br>" + esc(o.name) + " · " + esc(o.phone) + "<br>" + esc(o.address) + ", " + esc(o.area) + " — " + esc(o.pincode)
-    + "<br>" + o.items.map(it=>esc(it.name)+" ×"+it.qty).join(", ")
+    + "<br>" + o.items.map(it=>esc(capText(it.name))+" ×"+it.qty).join(", ")
     + '<br><label class="note">Status </label><select data-status="' + esc(o.code) + '">' + STATUSES.map((s,j)=>'<option value="' + j + '"' + (o.status===j?" selected":"") + ">" + s + "</option>").join("") + "</select>"
     + ' <a class="chip on" style="text-decoration:none" href="' + waCustomerLink(o) + '" target="_blank" rel="noopener">' + ic("msg") + "WhatsApp customer</a></div>").join("");
   return h + "</div>";
@@ -4345,7 +4347,7 @@ function showNextAdminAlert(){
   if (adminAlertOrder || !adminNewQueue.length || !adminUnlocked) return;
   const o = adminNewQueue.shift();
   adminAlertOrder = o;
-  const items = (o.items||[]).map(it=>esc(it.name) + " x" + it.qty).join(", ");
+  const items = (o.items||[]).map(it=>esc(capText(it.name)) + " x" + it.qty).join(", ");
   const addr = [o.address, o.landmark, o.area, o.pincode].filter(Boolean).join(", ");
   const pop = document.createElement("div");
   pop.id = "adminOrderPopup";
@@ -4557,7 +4559,7 @@ function chatAdd(html, cls){
 }
 function chatProductRow(p){
   const v = selectedVariant(p), price = v ? v.price : p.price, mrp = v ? v.mrp : p.mrp;
-  return '<div class="chatprod"><div class="cthumb">' + imgHTML(p) + '</div><div class="cinfo"><b>' + esc(p.name) + "</b><span>" + esc(v ? v.label : p.variant) + " · " + inr(price)
+  return '<div class="chatprod"><div class="cthumb">' + imgHTML(p) + '</div><div class="cinfo"><b>' + esc(capText(p.name)) + "</b><span>" + esc(capText(v ? v.label : p.variant)) + " · " + inr(price)
     + (mrp>price ? ' <s>' + inr(mrp) + "</s>" : "") + '</span></div>'
     + addControl(p, v) + "</div>";
 }
