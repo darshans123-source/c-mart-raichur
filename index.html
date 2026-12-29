@@ -6040,24 +6040,30 @@ document.addEventListener('DOMContentLoaded',function(){scan(document);});})();
 </script>
 <!-- perf-smooth-fast -->
 
-<style>/* new-year-2027-banner: Christmas banner changed to New Year 2027 offers */
-.bslide.ny2027{background:linear-gradient(120deg,#041e3a 0%,#063b42 45%,#0b7a75 78%,#b8860b 130%)!important;color:#fff}
-.bslide.ny2027 .tag{background:linear-gradient(90deg,#f5c542,#ffe08a);color:#3a2a00;border:none;font-weight:900;letter-spacing:.04em}
-.bslide.ny2027 h2,.bslide.ny2027 h3{color:#fff}
-.bslide.ny2027 .cta{background:#f5c542;color:#231a00;font-weight:900}
+<style>/* new-year-offer-ultra-premium: clean luxury banner, no over effect */
+.banner{border:1px solid rgba(212,175,55,.55)!important;box-shadow:0 24px 48px -22px rgba(2,24,20,.65),inset 0 1px 0 rgba(255,255,255,.18)!important}
+.bslide.ny2027{background:radial-gradient(420px 220px at 92% -10%,rgba(212,175,55,.28),transparent 62%),radial-gradient(360px 200px at -5% 110%,rgba(20,184,166,.22),transparent 60%),linear-gradient(118deg,#021814 0%,#04332c 48%,#065f52 100%)!important;color:#fff}
+.bslide.ny2027::before{content:"";position:absolute;inset:10px;border:1px solid rgba(212,175,55,.35);border-radius:14px;pointer-events:none}
+.bslide.ny2027 .tag{background:linear-gradient(180deg,#f6d97b,#d4af37);color:#2a1e02;border:none;font-weight:900;letter-spacing:.14em;box-shadow:0 8px 18px -8px rgba(212,175,55,.9)}
+.bslide.ny2027 h2,.bslide.ny2027 h3{color:#fff;letter-spacing:-.02em}
+.bslide.ny2027 h2::after{background:linear-gradient(90deg,#d4af37,#f6d97b)!important}
+.bslide.ny2027 p{color:rgba(255,255,255,.88)}
+.bslide.ny2027 .cta{background:linear-gradient(180deg,#f6d97b,#d4af37);color:#231a00;font-weight:900;box-shadow:0 12px 24px -12px rgba(212,175,55,.95)}
+.bslide.ny2027 .bimg{border:2px solid rgba(212,175,55,.75)!important;box-shadow:0 22px 38px -16px rgba(0,0,0,.7)!important}
+@media(max-width:420px){.bslide.ny2027::before{inset:7px;border-radius:11px}}
 </style>
 <!-- new-year-2027-banner -->
 
-<style>/* new-year-countdown-2027: Flipkart-style coming soon countdown */
-.nycd{margin:10px 0 4px;background:linear-gradient(90deg,#2874f0,#1a56c4 55%,#0b3d91);color:#fff;border-radius:14px;padding:12px 14px;display:flex;align-items:center;gap:12px;flex-wrap:wrap;box-shadow:0 8px 20px -10px rgba(11,61,145,.7)}
-.nycd .nycd-t{font-weight:900;font-size:15px;letter-spacing:.02em}
-.nycd .nycd-t small{display:block;font-weight:700;font-size:11px;color:#ffe500;letter-spacing:.12em}
-.nycd .nycd-boxes{display:flex;gap:6px;margin-left:auto;align-items:center}
-.nycd .nycd-b{background:#fff;color:#0b3d91;border-radius:8px;min-width:46px;text-align:center;padding:4px 2px}
-.nycd .nycd-b b{display:block;font-size:18px;line-height:1;font-variant-numeric:tabular-nums}
-.nycd .nycd-b span{font-size:9px;font-weight:800;letter-spacing:.08em;text-transform:uppercase;color:#2874f0}
-.nycd .nycd-sep{font-weight:900;color:#ffe500}
-@media(max-width:430px){.nycd .nycd-b{min-width:40px}.nycd .nycd-b b{font-size:16px}.nycd .nycd-t{font-size:13.5px}}
+<style>/* new-year-countdown-2027 ultra-premium clean */
+.nycd{margin:10px 0 4px;background:radial-gradient(340px 140px at 100% 0%,rgba(212,175,55,.22),transparent 62%),linear-gradient(100deg,#021814,#04332c 58%,#065f52);color:#fff;border:1px solid rgba(212,175,55,.5);border-radius:16px;padding:13px 16px;display:flex;align-items:center;gap:14px;flex-wrap:wrap;box-shadow:0 18px 36px -20px rgba(2,24,20,.7)}
+.nycd .nycd-t{font-weight:900;font-size:16px;letter-spacing:.01em;line-height:1.25}
+.nycd .nycd-t small{display:block;font-weight:800;font-size:10.5px;color:#e9c766;letter-spacing:.22em;margin-bottom:2px}
+.nycd .nycd-boxes{display:flex;gap:7px;margin-left:auto;align-items:center}
+.nycd .nycd-b{background:rgba(255,255,255,.07);border:1px solid rgba(212,175,55,.45);color:#fff;border-radius:11px;min-width:50px;text-align:center;padding:6px 3px}
+.nycd .nycd-b b{display:block;font-size:19px;line-height:1;font-variant-numeric:tabular-nums;color:#f6d97b}
+.nycd .nycd-b span{font-size:9px;font-weight:800;letter-spacing:.1em;text-transform:uppercase;color:rgba(255,255,255,.75)}
+.nycd .nycd-sep{font-weight:900;color:#d4af37}
+@media(max-width:430px){.nycd{padding:11px 12px;gap:10px}.nycd .nycd-b{min-width:43px}.nycd .nycd-b b{font-size:16px}.nycd .nycd-t{font-size:14px}}
 </style>
 <script>/* new-year-countdown-2027 core loading-fix */
 (function(){var TARGET=new Date('2027-01-01T00:00:00+05:30').getTime();
