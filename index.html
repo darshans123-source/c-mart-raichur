@@ -6316,5 +6316,7 @@ nav.bottom,#bottomNav{background:rgba(255,255,255,.82)!important;backdrop-filter
 input,select,textarea{background:rgba(255,255,255,.94)!important;border:1px solid rgba(4,40,46,.16)!important}
 @media (prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
 </style>
+<style id="rotating-search-placeholder">#searchInput::placeholder{transition:opacity .35s ease}#searchInput.ph-fade::placeholder{opacity:0}</style>
+<script>(function(){var i=document.getElementById('searchInput');if(!i)return;var words=['Search shampoo','Search soap','Search atta','Search oil','Search diapers'],n=0,t=null;function tick(){if(document.activeElement===i||i.value)return;i.classList.add('ph-fade');setTimeout(function(){if(document.activeElement!==i&&!i.value){n=(n+1)%words.length;i.placeholder=words[n]+'…'}i.classList.remove('ph-fade')},360)}function start(){if(!t)t=setInterval(tick,2600)}function stop(){if(t){clearInterval(t);t=null}i.classList.remove('ph-fade')}i.placeholder=words[0]+'…';start();i.addEventListener('focus',stop);i.addEventListener('input',stop);i.addEventListener('blur',function(){if(!i.value)start()})})();</script>
 </body>
 </html>
