@@ -3103,6 +3103,7 @@ function homeHTML(){
   if (!st.open) h += '<div class="closedbanner">' + ic("clock") + (st.deliveryTomorrow
     ? "<div><b>Shop closed now — order accepted, delivery tomorrow (" + st.tomorrow + ").</b> Pay now, delivery tomorrow " + esc(S.deliveryText) + ". Shop opens " + st.opensLabel + ".</div></div>"
     : "<div><b>Shop opens " + st.opensLabel + " — order accepted, delivery today (" + st.today + ").</b> Pay now, delivery today " + esc(S.deliveryText) + ".</div></div>");
+  h += '<div class="ny-pill" role="note"><span class="ny-spark">✦</span><span><b>Happy New Year 2027</b><small>Swalpa cholo, swalpa save — free delivery ₹999+</small></span><span class="ny-spark">✦</span></div>';
   h += '<div class="banner" id="banner"><div class="btrack" id="btrack">'
     + BANNERS.map(b=>{const bp=PRODUCTS.find(p=>p.id===b.img);const bh=b.cls.indexOf("b2")>-1?"Free Delivery":b.h;const bpTxt=b.cls.indexOf("b2")>-1?"Above "+inr(S.freeAbove)+" · Below "+inr(S.freeAbove)+", delivery fee is "+inr(S.deliveryFee)+". Delivery "+S.deliveryText+" in Raichur city limits.":b.p;return '<button class="bslide ' + b.cls + '" data-banner="' + b.act + '"><span class="deco"></span><span class="deco2"></span>' + (bp&&bp.img?'<img class="bimg" src="'+bp.img+'" alt="C Mart Raichur online shopping offer — grocery and daily needs home delivery" loading="lazy" decoding="async">':"") + '<span class="tag">' + b.tag + "</span><h2>" + bh + "</h2><p>" + bpTxt + '</p><span class="cta">' + b.cta + " " + ic("right") + "</span></button>";}).join("")
     + '</div>' + '<div class="dots" id="bdots">' + BANNERS.map((_,i)=>'<button data-dot="' + i + '" aria-label="Banner ' + (i+1) + '"></button>').join("") + "</div></div>";
@@ -6247,5 +6248,33 @@ setInterval(upd,700);upd();})();
 }
 @media(prefers-reduced-motion:reduce){button:active,a:active{transform:none}}
 </style>
-<!-- /cmart-redesign-teal --></body>
+<!-- /cmart-redesign-teal --><style>/* small-new-year-app-ui: subtle gold greeting, app spacing, no continuous effect */
+.ny-pill{display:flex;align-items:center;justify-content:center;gap:10px;margin:12px 0 0;padding:10px 14px;border-radius:999px;background:linear-gradient(120deg,#04282e,#063a3a 55%,#0a4a3a);border:1px solid rgba(245,179,1,.55);color:#fff;text-align:center;box-shadow:0 10px 24px -16px rgba(4,40,46,.7)}
+.ny-pill b{display:block;font-size:14.5px;letter-spacing:.02em;color:#ffd75e;line-height:1.15}
+.ny-pill small{display:block;font-size:11.5px;color:rgba(255,255,255,.88);margin-top:2px;line-height:1.25}
+.ny-spark{color:#f5b301;font-size:13px;flex:0 0 auto}
+.wrap{padding-left:14px!important;padding-right:14px!important}
+.sec,.deals{margin-top:22px!important}
+.sechead{margin-bottom:12px!important;align-items:flex-end!important}
+.sechead h2{font-size:20px!important;letter-spacing:-.02em!important}
+.card,.pcard{border-radius:18px!important;padding:10px!important}
+.card img,.pcard img{border-radius:14px!important}
+.addbtn{min-height:42px!important;padding:10px 18px!important;border-radius:12px!important;font-weight:900!important;letter-spacing:.04em!important}
+.qtybtn,.stepper button{min-width:42px!important;min-height:42px!important;border-radius:12px!important}
+.chip,.fchip{min-height:40px!important;padding:9px 14px!important;border-radius:999px!important}
+.seeall{min-height:40px!important;padding:9px 13px!important;border-radius:999px!important}
+.catstrip{gap:12px!important}
+.rail{gap:12px!important;padding-bottom:6px!important}
+.grid{gap:12px!important}
+@media(max-width:640px){
+ .ny-pill{margin-top:10px;padding:9px 12px;border-radius:16px;justify-content:flex-start;text-align:left}
+ .ny-pill b{font-size:14px}.ny-pill small{font-size:11px}
+ .banner{margin-top:10px!important}
+ .sec,.deals{margin-top:20px!important}
+ .sechead h2{font-size:19px!important}
+ .card,.pcard{padding:9px!important}
+}
+@media(prefers-reduced-motion:reduce){.ny-pill{box-shadow:none}}
+</style>
+</body>
 </html>
