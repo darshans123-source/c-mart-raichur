@@ -2155,9 +2155,9 @@ footer{padding-bottom:calc(104px + env(safe-area-inset-bottom))}
  </div>
 </header>
 <div class="searchstick"><div class="wrap">
-  <form class="searchbar" id="searchForm">
+  <form class="searchbar" id="searchForm" autocomplete="off">
    <span data-ic="search"></span>
-   <input id="searchInput" maxlength="80" placeholder="Search shampoo, soap…" autocomplete="off" role="combobox" aria-expanded="false" aria-controls="searchSuggest" aria-autocomplete="list">
+   <input id="searchInput" type="search" name="cmart-product-search" maxlength="80" placeholder="Search shampoo, soap…" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" data-lpignore="true" data-1p-ignore="true" data-form-type="other" role="combobox" aria-expanded="false" aria-controls="searchSuggest" aria-autocomplete="list">
    <button type="submit">Search</button>
    <div class="suggest" id="searchSuggest" role="listbox" hidden></div>
   </form>
@@ -6341,6 +6341,19 @@ input,select,textarea{background:rgba(255,255,255,.94)!important;border:1px soli
 .dots button.on{width:22px!important;background:#f5b301!important}
 @media(max-width:480px){.bslide{min-height:188px!important;padding:18px 16px 32px!important;grid-template-columns:minmax(0,1.25fr) 104px!important}.bslide .bimg{height:124px!important}.bslide p{font-size:13px!important}}
 @media(prefers-reduced-motion:reduce){.btrack{transition:none!important}}
+</style>
+<style id="search-glass-premium">
+.suggest{background:rgba(255,255,255,.86)!important;backdrop-filter:blur(20px) saturate(1.6)!important;-webkit-backdrop-filter:blur(20px) saturate(1.6)!important;border:1px solid rgba(255,255,255,.9)!important;border-radius:20px!important;box-shadow:0 24px 52px -20px rgba(4,40,46,.45),inset 0 1px 0 #fff!important;padding:10px!important}
+.sughead{color:#075e4f!important;font-weight:900!important;letter-spacing:.08em!important;padding:8px 8px 6px!important}
+.sugchips{display:flex!important;flex-wrap:wrap!important;gap:8px!important;padding:2px 6px 10px!important}
+.sugchip{min-height:38px!important;padding:8px 14px!important;border-radius:999px!important;background:rgba(255,255,255,.78)!important;border:1px solid rgba(4,40,46,.14)!important;color:#04282e!important;font-weight:800!important;box-shadow:0 6px 16px -12px rgba(4,40,46,.5)!important}
+.sugchip:active,.sugchip:hover{background:#f5b301!important;border-color:#f5b301!important;color:#231a00!important}
+.sugitem{border-radius:14px!important}
+.sugitem:hover,.sugitem.active{background:rgba(245,179,1,.16)!important}
+.chips{gap:8px!important}
+.chip{background:rgba(255,255,255,.82)!important;border:1px solid rgba(4,40,46,.14)!important;color:#04282e!important;box-shadow:0 6px 16px -12px rgba(4,40,46,.45)!important}
+.chip.on{background:linear-gradient(135deg,#075e4f,#04282e)!important;color:#fff!important;border-color:#04282e!important}
+#searchInput::-webkit-search-cancel-button{-webkit-appearance:none}
 </style>
 </body>
 </html>
