@@ -6285,5 +6285,12 @@ setInterval(upd,700);upd();})();
  #cmStickyCart{left:12px!important;right:12px!important;width:auto!important;max-width:none!important;transform:none!important;bottom:calc(80px + env(safe-area-inset-bottom))!important;z-index:290!important}
 }
 </style>
+<style>/* qty-stepper-fix: - qty + all visible, no clipping */
+.stepper{width:112px!important;min-width:112px!important;height:42px!important;min-height:42px!important;display:flex!important;align-items:center!important;justify-content:space-between!important;overflow:visible!important;flex:none!important}
+.stepper button{width:38px!important;min-width:38px!important;max-width:38px!important;height:42px!important;min-height:42px!important;padding:0!important;display:flex!important;align-items:center!important;justify-content:center!important;color:#fff!important;flex:none!important}
+.stepper button svg{width:18px!important;height:18px!important;display:block!important;stroke:#fff!important;flex:none!important}
+.stepper b{min-width:30px!important;text-align:center!important;color:#fff!important;font-size:15px!important;flex:none!important}
+@media(max-width:380px){.stepper{width:104px!important;min-width:104px!important}.stepper button{width:35px!important;min-width:35px!important;max-width:35px!important}.stepper b{min-width:28px!important}}
+</style>
 </body>
 </html>
