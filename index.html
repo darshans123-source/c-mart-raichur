@@ -6423,5 +6423,28 @@ body{background:linear-gradient(135deg,rgba(255,182,213,.55) 0%,rgba(255,240,246
 body::before{content:"";position:fixed;inset:0;z-index:-1;pointer-events:none;background:radial-gradient(circle at 12% 8%,rgba(236,72,153,.28),transparent 34%),radial-gradient(circle at 88% 18%,rgba(34,197,94,.30),transparent 36%),radial-gradient(circle at 50% 92%,rgba(244,114,182,.20),transparent 42%)}
 .sec,.deals,section,.panel{background:linear-gradient(150deg,rgba(255,255,255,.72),rgba(255,228,239,.48) 48%,rgba(220,252,231,.55))!important;border:1px solid rgba(255,255,255,.75)!important;box-shadow:0 18px 42px -28px rgba(190,24,93,.35),inset 0 1px 0 rgba(255,255,255,.85)!important}
 </style>
+<style>/* heading-premium-black-gold-shine-strong */
+.sechead h2,.sec .sechead h2,section.deals .sechead h2,.listhead h1,.listhead h2{
+  position:relative!important;display:inline-block!important;width:fit-content!important;max-width:100%!important;
+  color:#000!important;font-weight:900!important;letter-spacing:.2px!important;padding-bottom:7px!important;
+  background:linear-gradient(100deg,#000 0%,#000 24%,#2b1d00 33%,#8a5a00 40%,#d4a017 45%,#ffd700 48.5%,#ffffff 50%,#fff3a6 51.5%,#ffd700 54%,#b8860b 59%,#2b1d00 66%,#000 76%,#000 100%)!important;
+  background-size:220% 100%!important;
+  -webkit-background-clip:text!important;background-clip:text!important;
+  -webkit-text-fill-color:transparent!important;
+  filter:drop-shadow(0 1px 0 rgba(255,255,255,.9)) drop-shadow(0 3px 7px rgba(212,160,23,.38))!important;
+  animation:cmHeadingGoldSweepStrong 2.4s ease-in-out infinite!important;
+}
+.sechead h2::after,.listhead h1::after,.listhead h2::after{
+  content:""!important;position:absolute!important;left:1px!important;bottom:0!important;
+  width:58px!important;height:4px!important;border-radius:999px!important;
+  background:linear-gradient(90deg,#8a5a00,#ffd700 35%,#ffffff 50%,#ffd700 65%,#8a5a00)!important;
+  background-size:220% 100%!important;
+  box-shadow:0 2px 10px rgba(212,160,23,.65)!important;
+  animation:cmHeadingGoldLine 2.4s ease-in-out infinite!important;
+}
+@keyframes cmHeadingGoldSweepStrong{0%{background-position:125% 0}55%{background-position:-25% 0}100%{background-position:-125% 0}}
+@keyframes cmHeadingGoldLine{0%{background-position:125% 0;opacity:.75}55%{background-position:-25% 0;opacity:1}100%{background-position:-125% 0;opacity:.75}}
+@media(prefers-reduced-motion:reduce){.sechead h2,.listhead h1,.listhead h2,.sechead h2::after{animation:none!important;background-position:50% 0!important}}
+</style>
 </body>
 </html>
