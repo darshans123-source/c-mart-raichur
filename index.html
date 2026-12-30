@@ -3758,7 +3758,7 @@ function checkoutHTML(){
   const total = sub+fee;
   const saved = store.get("customer", {});
   let h = '<div class="wrap"><div class="listhead"><button class="backbtn" data-act="cart" aria-label="Back">' + ic("left") + "</button><div><h2>Checkout</h2>"
-    + '<div class="cnt">PhonePe secure payment · Delivery ' + (st.deliveryTomorrow ? "tomorrow (" + st.tomorrow + "), " + esc(S.deliveryText) : "today (" + st.today + "), " + esc(S.deliveryText)) + '</div></div></div>';
+    + '<div class="cnt">Prepaid only · No Cash on Delivery · Delivery ' + (st.deliveryTomorrow ? "tomorrow (" + st.tomorrow + "), " + esc(S.deliveryText) : "today (" + st.today + "), " + esc(S.deliveryText)) + '</div></div></div>';
   if (!st.open) h += tomorrowNoteHTML(st);
   h += '<form id="checkoutForm" class="checkoutform"><div class="panel"><h3>' + ic("pin") + "Delivery details</h3>" + gpsBoxHTML()
     + '<div class="field"><label>Your name *</label><input name="name" maxlength="60" required value="' + esc(saved.name||"") + '" placeholder="Full name"></div>'
@@ -3775,8 +3775,10 @@ function checkoutHTML(){
   h += '<div class="panel" style="text-align:center">'
     + '<div style="font-size:15px;font-weight:800;color:#33544c">Total to pay</div>'
     + '<div style="font-size:34px;font-weight:900;color:#053b34">' + inr(total) + '</div>'
-    + '<p class="note" style="margin:4px 0 14px">Tap the button — you will go to <b>PhonePe secure checkout</b> to pay. Your order is confirmed only after PhonePe payment succeeds.</p>'
-    + '<button class="bigbtn paydone" id="phonepePayBtn" type="submit" style="min-height:60px;font-size:17px;background:linear-gradient(135deg,#5f259f,#7c3aed);color:#fff">' + ic("wallet") + "Pay with PhonePe · " + inr(total) + "</button>"
+    + '<p class="note" style="margin:4px 0 14px"><b>Prepaid only — No Cash on Delivery.</b> Pay by UPI, then tap WhatsApp to confirm your order with the shop.</p>'
+    + '<a class="bigbtn paydone" id="upiPayBtn" href="upi://pay?pa=336275658093353@cnrb&pn=C%20Mart&am=' + total + '&cu=INR" style="display:flex;align-items:center;justify-content:center;gap:8px;min-height:60px;font-size:17px;background:linear-gradient(135deg,#0a7a1e,#043d0f);color:#fff;text-decoration:none">' + ic("wallet") + "Pay by UPI · " + inr(total) + "</a>"
+    + '<button class="bigbtn paydone" id="waOrderBtn" type="button" style="min-height:60px;font-size:17px;margin-top:10px;background:#25d366;color:#063b1e">' + ic("msg") + "Order on WhatsApp · " + inr(total) + "</button>"
+    + '<button class="bigbtn ghost" id="phonepePayBtn" type="submit" style="min-height:48px;font-size:14px;margin-top:10px;color:#5f259f;border-color:#cbb8ea">Pay with PhonePe · ' + inr(total) + "</button>"
     + "</div>";
   if (!st.open) h += '<p class="note" style="text-align:center;margin-top:10px">' + (st.deliveryTomorrow ? "Shop closed now — order accepted, delivery tomorrow (" + st.tomorrow + "), " : "Shop opens " + st.opensLabel + " — order accepted, delivery today (" + st.today + "), ") + esc(S.deliveryText) + '.</p>';
   h += "</form></div>";
@@ -3800,7 +3802,7 @@ function placeOrder(form, mode){
   const fee = deliveryFee(sub);
   const code = pendingCode || newOrderCode(); pendingCode=null; pendingSig="";
   const order = {code, phone:cust.phone, name:cust.name, address:cust.address, area:cust.area,
-    landmark:cust.landmark, pincode:cust.pincode, note:cust.note, paymentStatus:"Payment pending", paymentState:"PENDING", paymentMode:"phonepe", paymentMethod:"PhonePe",
+    landmark:cust.landmark, pincode:cust.pincode, note:cust.note, paymentStatus: mode==="whatsapp" ? "UPI / WhatsApp — payment to verify" : "Payment pending", paymentState:"PENDING", paymentMode:mode||"phonepe", paymentMethod: mode==="whatsapp" ? "UPI + WhatsApp" : "PhonePe",
     items: lines.map(l=>({id:l.id, name:l.p.name, variant:l.label, price:l.price, qty:l.qty})),
     subtotal:sub, fee, total:sub+fee, status:0, placedAt:new Date().toISOString(), location: savedLocation(),
     deliveryTomorrow: st.deliveryTomorrow, deliveryDay: st.deliveryDay, deliveryDate: st.deliveryDate, shopClosedAtOrder: !st.open};
@@ -3828,7 +3830,7 @@ function orderMessage(order){
     "Item total: " + inr(order.subtotal),
     "Delivery: " + (order.fee===0 ? (order.items.every(it=>it.id===9999) ? "FREE (test)" : "FREE") : inr(order.fee)),
     "*TOTAL: " + inr(order.total) + "*",
-    "💳 Payment: PhonePe — " + (order.paymentStatus || "Payment pending"),
+    "💳 Payment: " + (order.paymentMethod || "PhonePe") + " — " + (order.paymentStatus || "Payment pending") + " (Prepaid only, No COD)",
     ...(orderDeliveryLine(order) ? ["🚚 " + orderDeliveryLine(order)] : []), "",
     "👤 Name: " + order.name, "📱 Mobile: " + order.phone,
     "📍 Address: " + order.address + ", " + order.area + (order.landmark?", near "+order.landmark:"") + " — " + order.pincode);
@@ -3840,13 +3842,14 @@ function orderMessage(order){
 function confirmHTML(order){
   const paid = order.paymentState === "COMPLETED" || /Paid via PhonePe/.test(order.paymentStatus||"");
   const failed = order.paymentState === "FAILED" || /failed/i.test(order.paymentStatus||"");
+  const wa = order.paymentMode === "whatsapp";
   let h = '<div class="wrap"><div class="ordercard"><span class="deco"></span><div class="tick">' + ic(paid ? "check" : "clock") + "</div>"
-    + "<h2>" + (paid ? "Payment successful, " : failed ? "Payment failed, " : "Payment pending, ") + esc(order.name.split(" ")[0]) + "!</h2>"
+    + "<h2>" + (paid ? "Payment successful, " : failed ? "Payment failed, " : wa ? "Order placed, " : "Payment pending, ") + esc(order.name.split(" ")[0]) + "!</h2>"
     + "<p>" + (paid
         ? "Paid <b>" + inr(order.total) + " via PhonePe</b>. Your order is confirmed. "
         : failed
         ? "PhonePe payment did not complete, so this order is <b>not confirmed</b>. Your cart is saved — please try again. "
-        : "We are confirming your PhonePe payment. Please wait a few seconds and check Orders. ")
+        : wa ? "Your order details opened on WhatsApp to the shop. Pay by UPI if not paid yet — prepaid only, no Cash on Delivery. Shop will confirm your order. " : "We are confirming your PhonePe payment. Please wait a few seconds and check Orders. ")
     + (paid ? ((orderDeliveryLine(order) ? "<b>" + esc(orderDeliveryLine(order)) + "</b>" : "Delivery today, " + esc(S.deliveryText)) + " within Raichur city limits.") : "")
     + "</p>"
     + '<span class="code">Order code: ' + order.code + "</span></div>";
@@ -4584,6 +4587,15 @@ function startPayTimer(){
 function bindCheckout(){
   renderGpsStatus();
   const form = $("#checkoutForm");
+  const waBtn = $("#waOrderBtn");
+  if (waBtn && form) waBtn.addEventListener("click", ()=>{
+    if (!requireLoginForCheckout()) return;
+    const order = placeOrder(form, "whatsapp");
+    if (!order) return;
+    window.open("https://wa.me/917676523515?text=" + encodeURIComponent(orderMessage(order)), "_blank");
+    go({name:"confirm", order}, true);
+    toast("Order sent on WhatsApp ✓ Shop will confirm");
+  });
   if (form) form.addEventListener("submit", async e=>{
     e.preventDefault();
     if (!requireLoginForCheckout()) return;
@@ -6069,6 +6081,23 @@ input:focus,select:focus,textarea:focus{outline:2px solid rgba(12,131,31,.35)!im
 .ao-status select{width:100%;min-height:46px;font-size:15px;font-weight:800;padding:10px}
 .ao-actions .chip{min-height:46px;display:inline-flex;align-items:center;justify-content:center;padding:10px 16px;font-weight:800}
 @media(min-width:1024px){.ao-meta{grid-template-columns:repeat(4,1fr)}}
+</style>
+<style>/* urgent-wa-upi-admin-desktop-fix */
+@media(min-width:1024px){
+ .topnav button,.topnav a{color:#10231a!important;background:#eef6ec!important;border:1px solid #cfe3c8!important}
+ .topnav button.on,.topnav a.on{background:#0c831f!important;color:#fff!important}
+ .topnav button svg{color:#0c831f!important}
+ .topnav button.on svg{color:#fff!important}
+ #adminProdList{grid-template-columns:repeat(auto-fill,minmax(430px,1fr))!important;gap:12px!important}
+ .adminprod{display:flex!important;flex-wrap:nowrap!important;align-items:center!important;min-width:0!important}
+ .adminprod .cthumb{flex:0 0 64px!important}
+ .adminprod .cinfo{flex:1 1 auto!important;min-width:180px!important;overflow-wrap:normal!important;word-break:normal!important}
+ .adminprod .cinfo b,.adminprod .cinfo div{overflow-wrap:normal!important;word-break:normal!important;white-space:normal!important}
+ .adminprodacts{flex:0 0 auto!important;flex-direction:column!important}
+ .adminlayout{grid-template-columns:224px minmax(0,1fr)!important}
+ .adminmain{min-width:0!important}
+}
+.adminprod .cinfo{min-width:140px}
 </style>
 </body>
 </html>
