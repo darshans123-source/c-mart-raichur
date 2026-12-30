@@ -27,11 +27,11 @@ Blinkit/Flipkart-style single-store ordering website for **C Mart, Raichur** (Sh
 - Product pages with offers, quantity, Add to Cart / Buy Now, similar products
 - Cart with bill details, free-delivery progress (₹99 fee below ₹999, FREE at ₹999+, minimum order ₹99)
 - **₹1 Test Product** (search "test", Grocery & Staples) for payment testing: test-only cart has FREE delivery and no minimum order (total ₹1 × qty); mixed carts use normal fee rules
-- **Prepaid UPI checkout only** — real UPI QR-stand card (white card, C MART logo/name, big amount, QR centre, Scan with any UPI app, Google Pay/PhonePe/Paytm/BHIM labels, order code + UPI ID) with total amount auto-filled, UPI ID copy; payment FIRST: Pay/QR payment, then Payment Done tap or return from UPI app sends order DIRECT to owner WhatsApp + ntfy notify (no verify step; customer taps Send in WhatsApp; status Payment to verify, shop checks bank in Admin UPI dashboard; no UTR); after-hours orders + payment are still accepted: before 10 am IST "Shop opens 10 am — order accepted, delivery today" (today date, delivery 11 am–7 pm), after 9:30 pm IST "Shop closed now — order accepted, delivery tomorrow" (tomorrow date, delivery 11 am–7 pm; WhatsApp message + order record carry deliveryDay/deliveryDate/deliveryTomorrow)
+- **PhonePe Payment Gateway only (Standard Checkout v2)** — checkout button **Pay with PhonePe** redirects to PhonePe; amount calculated on the server in paise; after redirect the result is confirmed via the Order Status API (amount checked) + SHA-verified webhook; COMPLETED fulfils once and alerts the shop (ntfy/CallMeBot), FAILED keeps the cart for retry, PENDING keeps checking. No other gateway, no UPI QR/link, no Cash on Delivery. See PhonePe section below.
 - Orders saved to the **free Supabase database** (orders table) + on the customer's phone (localStorage backup) with order code + My Orders lookup (phone + code); Admin Orders loads database orders merged with this device, status changes sync back
 - **Customer login through mobile number** (header Login / bottom Profile): name + 10-digit mobile, no OTP/password; session saved on device (`cmart_customer`), checkout auto-fills name/phone/address, My Orders shows that number's orders, logout in Profile; customer name + phone only sync to Supabase customers table (address/GPS stay in order record + device) via `window.CMART_DB.saveCustomer/saveOrder` (anon public key + RLS, graceful offline fallback to localStorage)
 - **GPS location with permission** ("Use my location" in header delivery area, checkout and login/profile): browser permission prompt, reverse-geocoded area/city/pincode auto-fill, saved on device + in the order record, Google Maps link included in the WhatsApp order; within ~15 km of Raichur shows delivery available, outside warns to call the store (manual address always works; location used only for delivery)
-- Fallback WhatsApp/UPI buttons on order confirmation if either app did not open automatically (shop WhatsApp 7676523515)
+- Order confirmation shows PhonePe payment result (successful / failed / pending) with order code
 - C MART Assistant (rule-based, answers only from the catalog): product prices in English / Roman Kannada / Hindi, offers, delivery, timings, budget grocery lists
 - STORE OPEN/CLOSED auto by shop hours (10 am–9:30 pm IST, editable in Admin Settings)
 - **Full Admin** — separate link **https://www.cmartonline.in/admin** (also footer → Admin login; 6–8 digit PIN set on first visit, PIN required every unlock):
@@ -44,7 +44,7 @@ Blinkit/Flipkart-style single-store ordering website for **C Mart, Raichur** (Sh
   - Admin edits save in that device's localStorage until a database (Supabase) is connected — export/import moves them between phones
 - Admin **Customers** (footer → Admin login → PIN → Customers): users who login with phone number appear automatically from Supabase `customers` merged with this device — name + phone (only fields stored per customer), address/GPS from latest order if present, last login/updated, order count/history per phone, search by name/phone/area, WhatsApp/Call buttons. Privacy note in Admin: shop delivery/service use only.
 - Admin **New Order Alert**: while Admin is open/unlocked, the site checks Supabase orders every 15 seconds; a new order shows a big **NEW ORDER!** popup (amount, items, name, phone, address, payment method) with View Order / WhatsApp Customer / Dismiss, a loud repeating warning sound (max ~30s, stops on dismiss), vibration on supported phones, and a red NEW badge count on the Orders tab. Browser sound needs one first tap: tap **Enable order sound (test)** once after opening Admin; Sound ON/OFF toggle in Admin. Seen order codes are remembered on that device so old orders do not alert again.
-- Admin **UPI Payment Dashboard** (Admin → UPI Payments): every order shows payment method customer chose (QR scan / Google Pay / PhonePe / Paytm / UPI app normal Pay, recorded as `paymentMethod` on the order + in WhatsApp message), amount, order code, status (Payment pending / Payment to verify / Verified / Payment rejected), totals (verified today, pending verify, verified total, count by method), search by code/phone/name, owner Verify/Reject tap syncs status to Supabase. Honest limit in UI: automatic bank detection needs a payment gateway — owner checks bank/UPI app, then verifies here.
+- Admin **Payments** (Admin → UPI Payments tab): orders show PhonePe payment status (Paid via PhonePe / Payment pending / Payment failed) synced from the server verification
 - Full SEO + GEO (2026-12-24): keyword title/description (C Mart, cmart, cmartonline.in, online shopping/grocery/supermarket/kirana/general store Raichur, all 19 categories, product types, Kannada script + transliteration), geo meta (IN-KA, Raichur 16.2076,77.3463 area-level), hreflang en-in/kn-in, OG/Twitter, canonical www.cmartonline.in, JSON-LD @graph (Store/LocalBusiness/GroceryStore with geo, hours 10:00–21:30, telephone, areaServed Raichur, departments; WebSite+SearchAction `?q=`; WebPage; BreadcrumbList; category ItemList; FAQPage), visible keyword content + FAQ section on home, `robots.txt` + `sitemap.xml`. Indexing/ranking is Google's decision — submit sitemap in Google Search Console for cmartonline.in as next step.
 
 ## Shop details
@@ -64,11 +64,11 @@ Designed by Darshan — AI Developer · Contact 63621 53234
 
 Ultra-smooth scrolling: momentum rails with proximity snap, GPU sticky glass header/bottom nav, lighter backdrop blur for less repaint jank, independent category sidebar scroll, reduced-motion respected.
 
-Payment flow (no verify step): Pay by QR/UPI app, then tap "Payment Done — Send on WhatsApp" or return from the UPI app — order + GPS Maps link + tomorrow note go direct to owner WhatsApp and /api/notify (ntfy) fires together; status "Payment to verify" for owner bank check in Admin UPI dashboard (no UTR).
+Payment flow: Pay with PhonePe → PhonePe Standard Checkout → return to site → server confirms via Order Status API + webhook → order confirmed only on COMPLETED with matching amount.
 
 ## Free automatic order message (CallMeBot + ntfy)
 
-On Payment Done / return from UPI app, the site posts the order to `/api/notify` and opens owner WhatsApp direct
+On PhonePe COMPLETED (verified server-side, exactly once), the shop gets the order alert automatically
 (Vercel serverless function). If a free channel is configured, the order reaches
 the shop automatically, and WhatsApp also opens direct with the order message.
 If nothing is configured, the normal WhatsApp open flow works unchanged.
@@ -98,3 +98,75 @@ confirmation shows "order sent to the shop automatically".
 - /api/notify: same-origin only, rate-limited, JSON payload validated, no CORS.
 - Security headers + CSP in vercel.json; /admin is noindex.
 - Database hardening pending: move orders/customers reads behind a server API with secret key in Vercel env, then tighten Supabase RLS so anon cannot read orders/customers.
+
+## PhonePe Payment Gateway (Standard Checkout v2) — ONLY gateway
+
+Adapted to this site's real stack: static `index.html` frontend + Vercel
+serverless Node functions as the backend (no React/Express rewrite needed;
+same security model — secrets and amount calculation stay on the server).
+Checked against the official PhonePe docs (developer.phonepe.com,
+Standard Checkout website integration): OAuth token, `POST /checkout/v2/pay`,
+`GET /checkout/v2/order/{merchantOrderId}/status`, SHA256 webhook auth.
+
+### Folder structure (payment files)
+```
+index.html                  checkout button + PhonePe return handling
+api/phonepe-create.js       POST: server amount (paise) -> create payment -> redirectUrl
+api/phonepe-status.js       GET: Order Status API verify (state + amount)
+api/phonepe-webhook.js      POST: SHA256(username:password) verify, idempotent fulfil
+api/_phonepe.js             OAuth token cache, catalog pricing, order state, shop alert
+api/_catalog.json           server price list generated from the built-in catalog
+.env.example                env names only, no secrets
+```
+
+### How it works
+1. Customer taps **Pay with PhonePe**. Browser sends only product
+   ids/variants/quantities + delivery details to `/api/phonepe-create`.
+2. Server prices the cart from `api/_catalog.json` merged with Admin
+   product overrides in Supabase (browser prices are never trusted),
+   applies delivery/minimum/test rules, converts total to **paise**,
+   saves the order as Payment pending, gets/caches the OAuth token
+   (reused until `expires_at`, refreshed on 401), creates the payment
+   with a unique `merchantOrderId` and redirects the customer to PhonePe.
+3. PhonePe redirects back to `/?payment=phonepe&order=<id>`. The site
+   polls `/api/phonepe-status`, which calls the Order Status API and
+   checks the returned amount equals the server amount.
+   COMPLETED = paid + order confirmed + cart cleared; FAILED = not
+   confirmed, cart kept for retry; PENDING = keep checking.
+4. Webhook `checkout.order.completed/failed` is verified with
+   `Authorization: SHA256(username:password)` (constant-time compare),
+   cross-checked with the Status API, and fulfilment is claimed
+   atomically in Supabase (`fulfilledAt` still null) so the same order
+   can never be fulfilled or alerted twice.
+5. Sandbox by default. Production = env change only (below).
+
+### Setup commands / steps
+No packages to install (Node built-ins + fetch only). In Vercel →
+project **c-mart-raichur** → Settings → Environment Variables, add
+(Production + Preview), then redeploy:
+```
+PHONEPE_CLIENT_ID=<from PhonePe Business Dashboard → Developer Settings>
+PHONEPE_CLIENT_SECRET=<same place, never in code/chat>
+PHONEPE_CLIENT_VERSION=<same place>
+PHONEPE_ENV=sandbox
+PHONEPE_WEBHOOK_USERNAME=<you choose; same in dashboard webhook>
+PHONEPE_WEBHOOK_PASSWORD=<you choose; same in dashboard webhook>
+```
+PhonePe Business Dashboard → Developer Settings → Webhook: add
+`https://www.cmartonline.in/api/phonepe-webhook`, auth type **SHA**,
+same username/password, events `checkout.order.completed` and
+`checkout.order.failed`.
+Go live: replace the three client values with production credentials,
+set `PHONEPE_ENV=production`, update the production webhook, redeploy.
+
+### Test steps (sandbox)
+1. Set sandbox env values above, redeploy, open https://www.cmartonline.in
+2. Search `test`, add the ₹1 Test Product, login, checkout,
+   tap **Pay with PhonePe** → PhonePe sandbox checkout opens (₹1.00).
+3. Pay with PhonePe's sandbox test instrument → return to site →
+   "Payment successful" + order code; Admin → Orders shows
+   **Paid via PhonePe**; shop alert (ntfy/CallMeBot) arrives once.
+4. Repeat and cancel/fail on PhonePe → "Payment failed", cart kept.
+5. Webhook retry/duplicate delivery → still one fulfilment, one alert.
+Without the env credentials the button honestly shows
+"PhonePe payment is not set up yet" and no other gateway is offered.

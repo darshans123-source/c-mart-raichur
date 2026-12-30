@@ -3461,7 +3461,7 @@ function productHTML(p){
   if (expI) h += '<div class="stocknote" style="font-size:13px;margin-top:2px;color:' + (expI.expired||expI.soon?"#b91c1c":"#33544c") + '"><b>Expiry date: ' + expI.label + "</b>" + (expI.expired ? " (expired)" : expI.soon ? " (expiring soon)" : "") + "</div>";
   h += '<div class="panel"><h3>' + ic("tag") + "Available offers</h3>"
     + '<div class="offerline">' + ic("truck") + "<div><b>FREE delivery</b> on orders of " + inr(S.freeAbove) + " and above (" + inr(S.deliveryFee) + " fee below " + inr(S.freeAbove) + ")</div></div>"
-    + '<div class="offerline">' + ic("msg") + "<div><b>Order on WhatsApp</b> — checkout goes direct to C Mart on WhatsApp, shop confirms payment there</div></div>"
+    + '<div class="offerline">' + ic("msg") + "<div><b>Pay with PhonePe</b> — secure PhonePe checkout, order confirmed after payment</div></div>"
     + (off ? '<div class="offerline">' + ic("percent") + "<div><b>" + off + "% off</b> on MRP " + inr(mrp) + " for this item</div></div>" : "")
     + "</div>";
   h += '<div class="panel"><h3>' + ic("pin") + "Delivery check</h3>"
@@ -3754,60 +3754,6 @@ const QREnc = (() => {
 })();
 let pendingCode=null, pendingSig="";
 function newOrderCode(){ return "CM"+Math.random().toString(36).slice(2,7).toUpperCase(); }
-function upiPayload(total, code){
-  const pa=(S.upiId||"336275658093353@cnrb").trim();
-  return "upi://pay?pa="+encodeURIComponent(pa).replace(/%40/g,"@")+"&pn=C%20Mart&am="+Number(total).toFixed(2)+"&cu=INR&tn="+encodeURIComponent(code||"C Mart order")+"&tr="+encodeURIComponent(code||"CMART");
-}
-function upiAppLink(app, total, code){
-  const q = upiPayload(total, code).split("?")[1];
-  const schemes = {gpay:"tez://upi/pay?", phonepe:"phonepe://pay?", paytm:"paytmmp://pay?"};
-  return (schemes[app] || "upi://pay?") + q;
-}
-function upiAppBtnsHTML(total, code, submit){
-  const apps = [
-    ["gpay","Google Pay",'<span class="ps-ico gpay"><span style="color:#4285f4">G</span></span>',"Pay with Google Pay UPI"],
-    ["phonepe","PhonePe",'<span class="ps-ico phonepe">Pe</span>',"Pay with PhonePe UPI"],
-    ["paytm","Paytm",'<span class="ps-ico paytm">paytm</span>',"Pay with Paytm UPI"],
-    ["upi","BHIM UPI / Any UPI app",'<span class="ps-ico bhim">UPI</span>',"Bank apps and all UPI apps"]
-  ];
-  return '<div class="ps-sec">Pay using UPI app</div><div class="ps-methods">'
-    + apps.map(a=>{
-        const inner = a[2] + '<span style="flex:1"><b>' + a[1] + '</b><span class="sub">' + a[3] + ' · ' + inr(total) + '</span></span><span class="chev">›</span>';
-        if (submit) return '<button class="ps-method" type="submit" name="payMode" value="' + a[0] + '">' + inner + "</button>";
-        const href = a[0]==="upi" ? upiPayload(total, code) : upiAppLink(a[0], total, code);
-        return '<a class="ps-method" data-paymethod="' + a[0] + '" href="' + href + '">' + inner + "</a>";
-      }).join("")
-    + "</div>";
-}
-function paySheetHeadHTML(total, code, delivLine){
-  let logo = "";
-  try { const li = document.querySelector(".logopill img"); if (li && li.src) logo = '<div class="ps-logo"><img loading="lazy" decoding="async" src="' + li.src + '" alt="C MART"></div>'; } catch(e){}
-  if (!logo) logo = '<div class="ps-logo" style="font-weight:900;color:#059669;font-size:22px">C</div>';
-  return '<div class="ps-head">' + logo
-    + '<div class="ps-merch"><b>C Mart <span class="ps-verified">✓ VERIFIED MERCHANT</span></b><span>Raichur · Prepaid UPI order</span></div>'
-    + '<div class="ps-secure"><span class="lock">🔒</span><br>100% Secure<br><span class="ps-timer" data-pay-timer>10:00</span></div></div>'
-    + '<div class="ps-amt"><small>Amount payable</small><b>' + inr(total) + '</b><br><span class="ps-code">Order ' + esc(code) + ' · UPI</span></div>'
-    + (delivLine ? '<div class="ps-deliv">🚚 <b>' + esc(delivLine) + '</b></div>' : "");
-}
-function payTrustHTML(){
-  return '<div class="ps-foot"><div style="font-weight:900;color:#065f46">🔒 100% secure UPI payment</div>'
-    + '<div class="ps-trust"><span>BHIM UPI</span><span>Google Pay</span><span>PhonePe</span><span>Paytm</span><span>No extra charge</span></div>'
-    + '<p class="note" style="padding:10px 0 0;margin:0">Payment goes direct to C Mart bank account. Shop verifies payment in bank before delivery. Cancellation after delivery: ₹99 deducted, balance refunded in 2 working days.</p></div>';
-}
-function dynamicQrHTML(total, code){
-  let qr = "";
-  try { const svg=QREnc.svg(upiPayload(total,code),280); if (svg) qr = '<div class="dynqr">'+svg+"</div>"; } catch(e){}
-  if (!qr) qr = '<img src="'+QR_IMG+'" alt="C Mart Canara Bank UPI QR code">';
-  let logo = "";
-  try { const li = document.querySelector(".logopill img"); if (li && li.src) logo = '<div class="rq-logo"><img loading="lazy" decoding="async" src="' + li.src + '" alt="C MART"></div>'; } catch(e){}
-  return '<div class="realqr">' + logo
-    + '<div class="rq-name">C MART</div><div class="rq-tag">Shop Smart · Save More</div>'
-    + '<div class="rq-amt">' + inr(total) + '</div>'
-    + '<div class="rq-scan">Scan with any UPI app to pay</div>'
-    + '<div class="rq-code">' + qr + "</div>"
-    + '<div class="rq-apps"><span class="gpay">Google Pay</span><span class="phonepe">PhonePe</span><span class="paytm">Paytm</span><span class="bhim">BHIM UPI</span></div>'
-    + '<div class="rq-meta">Order code <b>' + esc(code) + '</b><br>UPI ID <b>' + esc(S.upiId) + '</b><br>C Mart · Raichur · ' + esc(S.phone) + "</div></div>";
-}
 function checkoutHTML(){
   const sub = cartSubtotal(), fee = deliveryFee(sub), st = storeState();
   const sig = JSON.stringify(cart)+"|"+(sub+fee);
@@ -3815,7 +3761,7 @@ function checkoutHTML(){
   const total = sub+fee;
   const saved = store.get("customer", {});
   let h = '<div class="wrap"><div class="listhead"><button class="backbtn" data-act="cart" aria-label="Back">' + ic("left") + "</button><div><h2>Checkout</h2>"
-    + '<div class="cnt">WhatsApp order · Delivery ' + (st.deliveryTomorrow ? "tomorrow (" + st.tomorrow + "), " + esc(S.deliveryText) : "today (" + st.today + "), " + esc(S.deliveryText)) + '</div></div></div>';
+    + '<div class="cnt">PhonePe secure payment · Delivery ' + (st.deliveryTomorrow ? "tomorrow (" + st.tomorrow + "), " + esc(S.deliveryText) : "today (" + st.today + "), " + esc(S.deliveryText)) + '</div></div></div>';
   if (!st.open) h += tomorrowNoteHTML(st);
   h += '<form id="checkoutForm" class="checkoutform"><div class="panel"><h3>' + ic("pin") + "Delivery details</h3>" + gpsBoxHTML()
     + '<div class="field"><label>Your name *</label><input name="name" maxlength="60" required value="' + esc(saved.name||"") + '" placeholder="Full name"></div>'
@@ -3832,14 +3778,13 @@ function checkoutHTML(){
   h += '<div class="panel" style="text-align:center">'
     + '<div style="font-size:15px;font-weight:800;color:#33544c">Total to pay</div>'
     + '<div style="font-size:34px;font-weight:900;color:#053b34">' + inr(total) + '</div>'
-    + '<p class="note" style="margin:4px 0 14px">Tap the green button — your order goes <b>direct to C Mart on WhatsApp</b>. The shop will confirm your order and payment on WhatsApp.</p>'
-    + '<button class="bigbtn wa paydone" id="waOrderBtn" type="submit" style="min-height:60px;font-size:17px">' + ic("msg") + "Order on WhatsApp · " + inr(total) + "</button>"
+    + '<p class="note" style="margin:4px 0 14px">Tap the button — you will go to <b>PhonePe secure checkout</b> to pay. Your order is confirmed only after PhonePe payment succeeds.</p>'
+    + '<button class="bigbtn paydone" id="phonepePayBtn" type="submit" style="min-height:60px;font-size:17px;background:linear-gradient(135deg,#5f259f,#7c3aed);color:#fff">' + ic("wallet") + "Pay with PhonePe · " + inr(total) + "</button>"
     + "</div>";
   if (!st.open) h += '<p class="note" style="text-align:center;margin-top:10px">' + (st.deliveryTomorrow ? "Shop closed now — order accepted, delivery tomorrow (" + st.tomorrow + "), " : "Shop opens " + st.opensLabel + " — order accepted, delivery today (" + st.today + "), ") + esc(S.deliveryText) + '.</p>';
   h += "</form></div>";
   return h;
 }
-const PAY_METHODS = {qr:"QR scan", gpay:"Google Pay", phonepe:"PhonePe", paytm:"Paytm", upi:"UPI app (normal Pay)"};
 function placeOrder(form, mode){
   const st = storeState();
   const fd = new FormData(form);
@@ -3858,7 +3803,7 @@ function placeOrder(form, mode){
   const fee = deliveryFee(sub);
   const code = pendingCode || newOrderCode(); pendingCode=null; pendingSig="";
   const order = {code, phone:cust.phone, name:cust.name, address:cust.address, area:cust.area,
-    landmark:cust.landmark, pincode:cust.pincode, note:cust.note, paymentStatus:"Payment to confirm on WhatsApp", paymentMode:"whatsapp", paymentMethod:"WhatsApp — shop will confirm payment",
+    landmark:cust.landmark, pincode:cust.pincode, note:cust.note, paymentStatus:"Payment pending", paymentState:"PENDING", paymentMode:"phonepe", paymentMethod:"PhonePe",
     items: lines.map(l=>({id:l.id, name:l.p.name, variant:l.label, price:l.price, qty:l.qty})),
     subtotal:sub, fee, total:sub+fee, status:0, placedAt:new Date().toISOString(), location: savedLocation(),
     deliveryTomorrow: st.deliveryTomorrow, deliveryDay: st.deliveryDay, deliveryDate: st.deliveryDate, shopClosedAtOrder: !st.open};
@@ -3867,7 +3812,7 @@ function placeOrder(form, mode){
   const sess = customerSession();
   saveCustomer({name:cust.name, phone:cust.phone, address:cust.address, area:cust.area, landmark:cust.landmark, pincode:cust.pincode, location: savedLocation() || undefined, loggedIn: sess ? true : undefined});
   renderLoginUI();
-  cart = {}; saveCart();
+  if (mode !== "phonepe"){ cart = {}; saveCart(); }
   return order;
 }
 const STATUSES = ["Order placed","Confirmed","Packed","Out for delivery","Delivered","Cancelled"];
@@ -3875,7 +3820,7 @@ function timelineHTML(status){
   if (status >= 5) return '<div class="notice red">' + ic("alert") + "<div>This order was cancelled by the shop. Please call " + S.phone + " for help.</div></div>";
   return '<div class="timeline">' + STATUSES.slice(0,5).map((s,i)=>{
     const cls = i < status ? "done" : i === status ? "done now" : "";
-    const sub = ["Payment done, order sent on WhatsApp","Shop confirms your payment on WhatsApp","Your items are being packed","Delivery " + S.deliveryText,"Enjoy your order"][i];
+    const sub = ["Paid via PhonePe, order confirmed","Shop is preparing your order","Your items are being packed","Delivery " + S.deliveryText,"Enjoy your order"][i];
     return '<div class="tstep ' + cls + '"><div class="tdot">' + ic(i<=status?"check":"clock") + "</div><div><b>" + s + "</b><span>" + sub + "</span></div></div>";
   }).join("") + "</div>";
 }
@@ -3885,9 +3830,8 @@ function orderMessage(order){
   lines.push("--------------------------",
     "Item total: " + inr(order.subtotal),
     "Delivery: " + (order.fee===0 ? (order.items.every(it=>it.id===9999) ? "FREE (test)" : "FREE") : inr(order.fee)),
-    "*TOTAL TO PAY: " + inr(order.total) + "*",
-    "💬 Payment: Tap the link below to pay " + inr(order.total),
-    "💳 Pay here: " + upiPayload(order.total, order.code),
+    "*TOTAL: " + inr(order.total) + "*",
+    "💳 Payment: PhonePe — " + (order.paymentStatus || "Payment pending"),
     ...(orderDeliveryLine(order) ? ["🚚 " + orderDeliveryLine(order)] : []), "",
     "👤 Name: " + order.name, "📱 Mobile: " + order.phone,
     "📍 Address: " + order.address + ", " + order.area + (order.landmark?", near "+order.landmark:"") + " — " + order.pincode);
@@ -3896,42 +3840,28 @@ function orderMessage(order){
   lines.push("", "🙏 Thank you for ordering from C Mart, Raichur!", "Shop Smart, Save More ✨");
   return lines.join("\n");
 }
-function waLink(order){
-  return "https://wa.me/" + S.whatsapp + "?text=" + encodeURIComponent(orderMessage(order));
-}
-/* Free automatic order message (CallMeBot WhatsApp / ntfy push) via /api/notify.
-   Keys live only in Vercel env. Resolves true if a channel accepted the order. */
-function notifyShop(order){
-  const key = "cmart_notified_" + order.code;
-  try { if (localStorage.getItem(key)) return Promise.resolve(true); } catch(e){}
-  const send = fetch("/api/notify", {method:"POST", keepalive:true,
-    headers:{"Content-Type":"application/json"},
-    body: JSON.stringify({title:"New C Mart order " + order.code + " · " + inr(order.total), message: orderMessage(order)})})
-    .then(r=>r.json()).then(d=>{
-      const ok = !!(d && d.ok && d.channels && d.channels.length);
-      if (ok){ try { localStorage.setItem(key, (d.channels||[]).join(",")); } catch(e){} }
-      return ok;
-    }).catch(()=>false);
-  return Promise.race([send, new Promise(r=>setTimeout(()=>r(false), 3000))]);
-}
-function confirmHTML(order, waOpened){
-  const waiting = waOpened === "waiting";
-  const auto = waOpened === "auto";
-  let h = '<div class="wrap"><div class="ordercard"><span class="deco"></span><div class="tick">' + ic("check") + "</div>"
-    + "<h2>Order placed, " + esc(order.name.split(" ")[0]) + "!</h2>"
-    + "<p>Your order has gone <b>direct to C Mart on WhatsApp</b>. The shop will confirm your order and payment on WhatsApp. "
-    + (orderDeliveryLine(order) ? "<b>" + esc(orderDeliveryLine(order)) + "</b>" : "Delivery today, " + esc(S.deliveryText)) + " within Raichur city limits.</p>"
+function confirmHTML(order){
+  const paid = order.paymentState === "COMPLETED" || /Paid via PhonePe/.test(order.paymentStatus||"");
+  const failed = order.paymentState === "FAILED" || /failed/i.test(order.paymentStatus||"");
+  let h = '<div class="wrap"><div class="ordercard"><span class="deco"></span><div class="tick">' + ic(paid ? "check" : "clock") + "</div>"
+    + "<h2>" + (paid ? "Payment successful, " : failed ? "Payment failed, " : "Payment pending, ") + esc(order.name.split(" ")[0]) + "!</h2>"
+    + "<p>" + (paid
+        ? "Paid <b>" + inr(order.total) + " via PhonePe</b>. Your order is confirmed. "
+        : failed
+        ? "PhonePe payment did not complete, so this order is <b>not confirmed</b>. Your cart is saved — please try again. "
+        : "We are confirming your PhonePe payment. Please wait a few seconds and check Orders. ")
+    + (paid ? ((orderDeliveryLine(order) ? "<b>" + esc(orderDeliveryLine(order)) + "</b>" : "Delivery today, " + esc(S.deliveryText)) + " within Raichur city limits.") : "")
+    + "</p>"
     + '<span class="code">Order code: ' + order.code + "</span></div>";
-  h += '<div class="panel"><h3>' + ic("package") + "Order status</h3>" + timelineHTML(order.status) + "</div>";
+  if (paid) h += '<div class="panel"><h3>' + ic("package") + "Order status</h3>" + timelineHTML(order.status) + "</div>";
   h += '<div class="panel"><h3>' + ic("basket") + "Your items</h3>"
     + order.items.map(it=>'<div class="billrow"><span>' + esc(capText(it.name)) + " (" + esc(it.variant) + ") × " + it.qty + "</span><b>" + inr(it.price*it.qty) + "</b></div>").join("")
     + '<div class="billrow"><span>Delivery</span><b>' + (order.fee===0?"FREE":inr(order.fee)) + "</b></div>"
-    + '<div class="billrow total"><span>Total to pay</span><span>' + inr(order.total) + "</span></div>"
-    + '<p class="note">Payment will be confirmed by the shop on WhatsApp · Keep your order code <b>' + order.code + "</b> safe.</p></div>";
-  h += '<a class="bigbtn wa waSendBtn" href="' + waLink(order) + '" target="_blank" rel="noopener">' + ic("msg") + "Open WhatsApp order again</a>"
-    + '<p class="note" style="text-align:center;margin:10px 0">In WhatsApp, tap <b>Send</b> to finish sending your order to the shop.</p>'
-    + '<div class="notice amber">' + ic("info") + "<div>Order tracking works on this same phone/browser. Save your order code and mobile number to check status in Orders.</div></div>"
-    + '<button class="bigbtn ghost" data-act="home">Continue shopping</button></div>';
+    + '<div class="billrow total"><span>' + (paid ? "Total paid (PhonePe)" : "Total") + '</span><span>' + inr(order.total) + "</span></div>"
+    + '<p class="note">' + esc(order.paymentStatus || "Payment pending") + ' · Keep your order code <b>' + order.code + "</b> safe.</p></div>";
+  h += (failed ? '<button class="bigbtn" data-act="checkout" style="background:linear-gradient(135deg,#5f259f,#7c3aed);color:#fff">Try PhonePe payment again</button>' : "")
+    + '<button class="bigbtn ghost" data-act="orders" style="margin-top:10px">View my orders</button>'
+    + '<button class="bigbtn ghost" data-act="home" style="margin-top:10px">Continue shopping</button></div>';
   return h;
 }
 function ordersHTML(found){
@@ -4467,7 +4397,7 @@ function footerHTML(){
     + "</div><div class=\"fcol\"><h4>Shop details</h4><ul>"
     + "<li>" + ic("clock") + "<span>Open " + hoursLabel() + "</span></li>"
     + "<li>" + ic("truck") + "<span>Delivery " + esc(S.deliveryText) + " · Raichur city limits · FREE on " + inr(S.freeAbove) + "+, " + inr(S.deliveryFee) + " fee below</span></li>"
-    + "<li>" + ic("wallet") + "<span>Order on WhatsApp — payment confirm on WhatsApp. No Cash on Delivery</span></li>"
+    + "<li>" + ic("wallet") + "<span>Pay securely with PhonePe. No Cash on Delivery</span></li>"
     + "<li>" + ic("phone") + '<span>Call / WhatsApp: <a href="tel:+91' + S.phone + '">' + S.phone + "</a></span></li>"
     + "<li>" + ic("pin") + "<span>C Mart, Raichur, Karnataka</span></li>"
     + "</ul></div><div class=\"fcol\"><h4>Good to know</h4><ul>"
@@ -4506,9 +4436,9 @@ function assistantReply(raw){
       "C Mart " + hoursLabel() + " open irutte. Delivery " + S.deliveryText + ".",
       "C Mart " + hoursLabel() + " khula rehta hai. Delivery " + S.deliveryText + " hoti hai.")};
   if (/payment|upi|cod|cash|pay/.test(q))
-    return {text: say("Only prepaid UPI orders — scan the C Mart QR at checkout and pay — amount auto-fills. No Cash on Delivery.",
-      "Prepaid UPI matra — checkout la QR scan madi pay madi — amount direct barutte. Cash on Delivery illa.",
-      "Sirf prepaid UPI order — checkout par QR scan karke pay karo — amount auto-fill hoga. Cash on Delivery nahi hai.")};
+    return {text: say("Pay securely with PhonePe at checkout — amount auto-fills. No Cash on Delivery.",
+      "PhonePe payment matra — checkout la Pay with PhonePe tap madi, amount direct barutte. Cash on Delivery illa.",
+      "Sirf PhonePe payment — checkout par Pay with PhonePe tap karo, amount auto-fill hoga. Cash on Delivery nahi hai.")};
   if (/phone|number|contact|call|whatsapp/.test(q))
     return {text: say("You can call or WhatsApp the store on " + S.phone + ".",
       "Store ge call / WhatsApp madbahudu: " + S.phone + ".",
@@ -4596,17 +4526,7 @@ function render(){ setTimeout(()=>{try{startPayTimer()}catch(e){}},60);
       main.innerHTML = '<div class="wrap"><div class="panel" style="text-align:center;padding:28px 20px"><h3 style="justify-content:center">Login with phone number to continue</h3><p class="note" style="font-size:14px;margin:8px 0 16px">Payment page opens only after phone-number login. Browsing and adding to cart works without login.</p><button class="bigbtn" data-act="login">Login with phone number</button><button class="bigbtn ghost" data-act="cart" style="margin-top:10px">Back to cart</button></div></div>';
     } else { main.innerHTML = checkoutHTML(); bindCheckout(); }
   }
-  else if (view.name==="confirm"){ main.innerHTML = confirmHTML(view.order, view.waOpened);
-    document.querySelectorAll("[data-paymethod]").forEach(a=>a.addEventListener("click",()=>{ const m=a.dataset.paymethod; view.order.paymentMode=m; view.order.paymentMethod=PAY_METHODS[m]||m; const os=store.get("orders",[]); const oo=os.find(x=>x.code===view.order.code); if(oo){ oo.paymentMode=m; oo.paymentMethod=view.order.paymentMethod; store.set("orders",os); try{window.CMART_DB.saveOrder(oo);}catch(e){} } }));
-    document.querySelectorAll(".waSendBtn").forEach(wb=>wb.addEventListener("click", (ev)=>{
-    const markPaid = ()=>{ try{localStorage.removeItem("cmart_pending_wa");}catch(e){} if (pendingWa) pendingWa.sent=true; const os=store.get("orders",[]); const oo=os.find(x=>x.code===view.order.code); if (oo && oo.paymentStatus==="Payment pending"){ oo.paymentStatus="Payment to verify"; store.set("orders",os); view.order.paymentStatus="Payment to verify"; try{window.CMART_DB.saveOrder(oo);}catch(e){} } };
-    if (view.waOpened==="waiting"){
-      ev.preventDefault();
-      wb.textContent = "Sending order to shop…";
-      openWhatsAppForOrder(view.order);
-    } else { markPaid(); notifyShop(view.order); }
-  }));
-  }
+  else if (view.name==="confirm"){ main.innerHTML = confirmHTML(view.order); }
   else if (view.name==="orders"){ main.innerHTML = ordersHTML(view.found); bindOrders(); startOrdersLiveRefresh(); }
   else if (view.name==="cats"){ main.innerHTML = catsHTML(); }
   else if (view.name==="admin"){ main.innerHTML = adminHTML(); bindAdmin(); }
@@ -4625,117 +4545,6 @@ function bindProduct(){
     msg.textContent = r.msg; msg.className = "pinmsg " + (r.ok ? "ok" : "bad");
   });
 }
-/* Payment, then direct WhatsApp: Pay opens UPI; returning (or Payment Done tap) sends order direct to owner WhatsApp + ntfy notify. No verify step. */
-let pendingWa = null;
-function armWhatsAppAfterPayment(order){
-  pendingWa = {code: order.code, at: Date.now(), left: false, sent: false};
-  try { localStorage.setItem("cmart_pending_wa", JSON.stringify(pendingWa)); } catch(e){}
-}
-function pendingWaOrder(){
-  let pw = pendingWa;
-  if (!pw){ try { pw = JSON.parse(localStorage.getItem("cmart_pending_wa") || "null"); } catch(e){} }
-  if (!pw || pw.sent) return null;
-  const order = store.get("orders", []).find(o=>o.code===pw.code);
-  return order ? {pw, order} : null;
-}
-/* Payment success animation: gradient overlay, animated check + confetti.
-   Never blocks notify POST / WhatsApp open; tap or ~2.5s auto-dismiss. */
-let paySuccessAt = 0;
-function showPaySuccess(order){
-  try {
-    if (!order) return;
-    const now = Date.now();
-    if (now - paySuccessAt < 1500 && document.getElementById("paySuccess")) return;
-    paySuccessAt = now;
-    const old = document.getElementById("paySuccess"); if (old) old.remove();
-    const reduced = window.matchMedia && matchMedia("(prefers-reduced-motion: reduce)").matches;
-    const el = document.createElement("div");
-    el.id = "paySuccess"; el.setAttribute("role","status"); el.setAttribute("aria-label","Order sent on WhatsApp");
-    el.innerHTML = '<canvas></canvas><div class="ps-card"><span class="ps-ripple"></span><span class="ps-ripple r2"></span>'
-      + '<svg class="ps-check" viewBox="0 0 104 104" aria-hidden="true"><defs><linearGradient id="psGrad" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#5eead4"/><stop offset=".55" stop-color="#34d399"/><stop offset="1" stop-color="#e9bc45"/></linearGradient></defs>'
-      + '<circle cx="52" cy="52" r="48" fill="rgba(255,255,255,.10)"/><circle class="ps-ring" cx="52" cy="52" r="48"/><path class="ps-tick" d="M32 54 L46 68 L74 38"/></svg>'
-      + "<h2>Order Sent ✓</h2><p>Order sent to C Mart on WhatsApp.<br>The shop will confirm your order and payment." + (orderDeliveryLine(order) ? "<br><b>" + esc(orderDeliveryLine(order)) + "</b>" : "") + "</p>"
-      + '<div class="ps-items">' + order.items.reduce((n,it)=>n+it.qty,0) + ' item(s) · ' + esc(order.paymentMethod||'UPI') + '</div>'
-      + '<span class="ps-code">' + esc(order.code) + " · " + inr(order.total) + "</span>"
-      + '<div class="ps-tap">Tap to continue</div></div>';
-    document.body.appendChild(el);
-    requestAnimationFrame(()=>el.classList.add("on"));
-    let raf = 0, gone = false;
-    const dismiss = ()=>{
-      if (gone) return;
-      if (document.hidden){ setTimeout(dismiss, 900); return; }
-      gone = true; cancelAnimationFrame(raf);
-      el.classList.add("hide"); setTimeout(()=>el.remove(), 380);
-    };
-    el.addEventListener("click", dismiss);
-    setTimeout(dismiss, reduced ? 1400 : 2600);
-    if (reduced) return;
-    const cv = el.querySelector("canvas"), ctx = cv.getContext("2d");
-    if (!ctx) return;
-    const dpr = Math.min(2, window.devicePixelRatio || 1);
-    const W = cv.width = Math.floor(innerWidth * dpr), H = cv.height = Math.floor(innerHeight * dpr);
-    const cols = ["#5eead4","#34d399","#e9bc45","#f472b6","#38bdf8","#a78bfa","#fde047"];
-    const parts = Array.from({length:110}, ()=>({
-      x: W/2 + (Math.random()-.5)*W*.35, y: H*.42 + (Math.random()-.5)*H*.12,
-      vx: (Math.random()-.5)*11*dpr, vy: -(4+Math.random()*8)*dpr,
-      w: (5+Math.random()*7)*dpr, h: (3+Math.random()*5)*dpr,
-      r: Math.random()*Math.PI, vr: (Math.random()-.5)*.3,
-      c: cols[(Math.random()*cols.length)|0], life: 1, decay: .006+Math.random()*.008
-    }));
-    const tick = ()=>{
-      ctx.clearRect(0,0,W,H);
-      let alive = false;
-      for (const q of parts){
-        if (q.life <= 0) continue; alive = true;
-        q.x += q.vx; q.y += q.vy; q.vy += .22*dpr; q.vx *= .99; q.r += q.vr; q.life -= q.decay;
-        ctx.save(); ctx.translate(q.x,q.y); ctx.rotate(q.r);
-        ctx.globalAlpha = Math.max(0, Math.min(1, q.life));
-        ctx.fillStyle = q.c; ctx.fillRect(-q.w/2,-q.h/2,q.w,q.h); ctx.restore();
-      }
-      if (alive && !gone) raf = requestAnimationFrame(tick); else ctx.clearRect(0,0,W,H);
-    };
-    raf = requestAnimationFrame(tick);
-  } catch(e){}
-}
-function markOrderSent(order){
-  if (pendingWa) pendingWa.sent = true;
-  try { localStorage.removeItem("cmart_pending_wa"); } catch(e){}
-  const orders = store.get("orders", []);
-  const o = orders.find(x=>x.code===order.code);
-  if (o){ o.paymentStatus = "Payment to confirm on WhatsApp"; order.paymentStatus = o.paymentStatus; store.set("orders", orders); try{window.CMART_DB.saveOrder(o);}catch(e){} }
-}
-function openWhatsAppForOrder(order){
-  /* Direct: ntfy/CallMeBot notify + WhatsApp open together, no verify step.
-     WhatsApp opens synchronously so the tap/return gesture is not lost. */
-  showPaySuccess(order);
-  notifyShop(order);
-  markOrderSent(order);
-  let w = null;
-  try { w = window.open(waLink(order), "_blank"); } catch(e){}
-  toast(w ? "Order sent direct to WhatsApp" : "Tap the green WhatsApp button to send your order");
-  if (view && view.name === "confirm") go({name:"confirm", order, waOpened: w ? true : "waiting"}, true);
-  return !!w;
-}
-function onReturnFromPayment(){
-  return; /* direct WhatsApp checkout: no payment-app return flow */
-  const found = pendingWaOrder();
-  if (!found || !found.pw.at) return;
-  if (!found.pw.left && Date.now() - found.pw.at < 4000) return;
-  if (!(view && view.name==="confirm" && view.order && view.order.code===found.order.code))
-    go({name:"confirm", order:found.order, waOpened:"waiting"}, true);
-  openWhatsAppForOrder(found.order);
-}
-document.addEventListener("visibilitychange", ()=>{
-  if (document.visibilityState === "hidden"){
-    const found = pendingWaOrder();
-    if (found){ found.pw.left = true; pendingWa = found.pw;
-      try { localStorage.setItem("cmart_pending_wa", JSON.stringify(pendingWa)); } catch(e){} }
-  } else if (document.visibilityState === "visible"){
-    setTimeout(onReturnFromPayment, 350);
-  }
-});
-window.addEventListener("focus", ()=>setTimeout(onReturnFromPayment, 350));
-window.addEventListener("pageshow", ()=>setTimeout(onReturnFromPayment, 350));
 let payTimerInt=null;
 function startPayTimer(){
   const el=document.querySelector("[data-pay-timer]"); if(!el) return;
@@ -4745,14 +4554,80 @@ function startPayTimer(){
 function bindCheckout(){
   renderGpsStatus();
   const form = $("#checkoutForm");
-  if (form) form.addEventListener("submit", e=>{
+  if (form) form.addEventListener("submit", async e=>{
     e.preventDefault();
     if (!requireLoginForCheckout()) return;
-    const order = placeOrder(form, "whatsapp");
+    const btn = $("#phonepePayBtn");
+    const order = placeOrder(form, "phonepe");
     if (!order) return;
-    go({name:"confirm", order, waOpened:"waiting"}, true);
-    openWhatsAppForOrder(order);
+    if (btn){ btn.disabled = true; btn.textContent = "Opening PhonePe secure checkout…"; }
+    try {
+      const r = await fetch("/api/phonepe-create", {method:"POST",
+        headers:{"Content-Type":"application/json"},
+        body: JSON.stringify({
+          customer:{name:order.name, phone:order.phone, address:order.address,
+            area:order.area, landmark:order.landmark, pincode:order.pincode, note:order.note},
+          items: order.items.map(it=>({id:it.id, variant:it.variant, qty:it.qty})),
+          location: order.location, deliveryTomorrow: order.deliveryTomorrow,
+          deliveryDay: order.deliveryDay, deliveryDate: order.deliveryDate})});
+      const d = await r.json().catch(()=>({}));
+      if (!r.ok || !d.ok || !d.redirectUrl) throw new Error(d.error || "Could not start PhonePe payment");
+      /* adopt the server merchantOrderId as the order code everywhere */
+      const orders = store.get("orders", []);
+      const mine = orders.find(o=>o.code===order.code);
+      order.code = d.merchantOrderId; order.total = d.total;
+      order.amountPaise = d.amountPaise; order.phonepeOrderId = d.orderId || undefined;
+      if (mine) Object.assign(mine, order);
+      store.set("orders", orders);
+      location.href = d.redirectUrl;
+    } catch(err){
+      toast(err.message || "Could not start PhonePe payment. Please try again.");
+      if (btn){ btn.disabled = false; render(); }
+    }
   });
+}
+/* PhonePe return: ?payment=phonepe&order=<merchantOrderId> — confirm ONLY
+   via /api/phonepe-status (Order Status API + amount check), never by the
+   redirect alone. COMPLETED clears the cart; FAILED keeps it for retry. */
+async function handlePhonePeReturn(){
+  try {
+    const q = new URLSearchParams(location.search);
+    if (q.get("payment") !== "phonepe") return;
+    const code = (q.get("order") || "").trim();
+    history.replaceState(null, "", location.pathname);
+    if (!code) return;
+    toast("Confirming PhonePe payment…");
+    let state = "PENDING", data = {};
+    for (let i=0; i<6; i++){
+      try {
+        const r = await fetch("/api/phonepe-status?order=" + encodeURIComponent(code),
+          {headers:{"Accept":"application/json"}});
+        data = await r.json().catch(()=>({}));
+        state = data.state || "PENDING";
+      } catch(e){ state = "PENDING"; }
+      if (state !== "PENDING") break;
+      await new Promise(r=>setTimeout(r, 3000));
+    }
+    const orders = store.get("orders", []);
+    let order = orders.find(o=>o.code===code);
+    if (!order){
+      order = {code, name:(customerSession()||{}).name || "Customer",
+        phone:(customerSession()||{}).phone || "", items:[], fee:0,
+        total:data.total || 0, status:0, placedAt:new Date().toISOString()};
+      orders.unshift(order);
+    }
+    order.paymentState = state;
+    order.paymentStatus = state==="COMPLETED" ? "Paid via PhonePe"
+      : state==="FAILED" ? "Payment failed" : "Payment pending";
+    order.paymentMethod = "PhonePe";
+    if (data.total) order.total = data.total;
+    store.set("orders", orders);
+    if (state === "COMPLETED"){ cart = {}; saveCart(); }
+    go({name:"confirm", order}, true);
+    toast(state==="COMPLETED" ? "Payment successful ✓ Order confirmed"
+      : state==="FAILED" ? "Payment failed — cart saved, try again"
+      : "Payment pending — check Orders in a minute");
+  } catch(e){}
 }
 let ordersLiveTimer = null;
 function startOrdersLiveRefresh(){
@@ -5270,8 +5145,9 @@ window.addEventListener("hashchange",()=>{ if (location.hash==="#admin"){ docume
 window.addEventListener("popstate",()=>{ if (isAdminRoute()){ document.documentElement.classList.add("admin-route"); go({name:"admin"}); } else if (view.name==="admin"){ document.documentElement.classList.remove("admin-route"); go({name:"home"}); } });
 let lastOpenState = storeState().open;
 setInterval(()=>{ renderHeader(); const o = storeState().open; if (o !== lastOpenState){ lastOpenState = o; if (view.name==="home") render(); } }, 60000);
-window.CMART = {todayLabel, tomorrowLabel, tomorrowNoteHTML, orderDeliveryLine, searchProducts, renderSuggest, closeSuggest, upiPayload, dynamicQrHTML, waLink, orderMessage, notifyShop, QREnc, assistantReply, checkPincode, storeState, cartSubtotal, deliveryFee, placeOrder, addToCart, variantsOf, selectedVariant, cartLines, cartKeyFor, parseVariantsText, PRODUCTS, CATS, adminData, saveAdminData, rebuildCatalog, waCustomerLink, getProducts:()=>PRODUCTS, getAllProducts:()=>ALL_PRODUCTS, getCats:()=>CATS, getSettings:()=>S, customerSession, saveCustomer, openLogin, useMyLocation, openGpsSheet, requestLocation, haversineKm, mapsLink, savedLocation, gpsStatusHTML, mergedOrders, loadRemoteOrders, mergedCustomers, loadRemoteCustomers, adminCustomersHTML, pollAdminOrders, showNextAdminAlert, dismissAdminAlert, adminUnseenCount, startAdminOrderPoll};
+window.CMART = {todayLabel, tomorrowLabel, tomorrowNoteHTML, orderDeliveryLine, searchProducts, renderSuggest, closeSuggest, orderMessage, assistantReply, checkPincode, storeState, cartSubtotal, deliveryFee, placeOrder, addToCart, variantsOf, selectedVariant, cartLines, cartKeyFor, parseVariantsText, PRODUCTS, CATS, adminData, saveAdminData, rebuildCatalog, waCustomerLink, getProducts:()=>PRODUCTS, getAllProducts:()=>ALL_PRODUCTS, getCats:()=>CATS, getSettings:()=>S, customerSession, saveCustomer, openLogin, useMyLocation, openGpsSheet, requestLocation, haversineKm, mapsLink, savedLocation, gpsStatusHTML, mergedOrders, loadRemoteOrders, mergedCustomers, loadRemoteCustomers, adminCustomersHTML, pollAdminOrders, showNextAdminAlert, dismissAdminAlert, adminUnseenCount, startAdminOrderPoll};
 render();
+handlePhonePeReturn();
 loadRemoteProducts();
 flushPendingProductSync();
 </script>
@@ -5711,7 +5587,7 @@ document.addEventListener('DOMContentLoaded',function(){scan(document);});})();
 .adminprod .cinfo b{font-size:15px}
 .adminprodacts .chip.danger{min-height:48px;padding:11px 18px;font-size:15px;font-weight:900;background:#fee2e2;color:#b91c1c;border:1.5px solid #fca5a5}
 </style>
-<!-- admin-live-products + whatsapp-checkout: direct WhatsApp order, no UPI payment page -->
+<!-- phonepe-standard-checkout-v2: PhonePe only gateway, server amount + status verify -->
 <style>/* bell-splash-removed + admin-all-products: all products search/category/load-more; no bells/Santa/garland overlay on refresh, direct home */ .xmasfx{display:none!important} .bslide.xmas .tag{margin-top:0!important}</style>
 <!-- admin-selling-price-percentage: type selling -> % off live, type % -> selling auto -->
 <style>
