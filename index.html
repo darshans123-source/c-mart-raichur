@@ -4071,13 +4071,46 @@ function adminSubcatsHTML(){
 function adminOrdersHTML(){
   const orders = mergedOrders();
   let h = '<div class="panel"><h3>' + ic("package") + "Orders (" + orders.length + ")</h3>";
-
-  if (!orders.length) h += '<div class="empty">' + ic("package") + "<b>No orders yet</b>Customer orders from the database will appear here. Customers also send orders on WhatsApp.</div>";
-  h += orders.map((o)=>'<div class="adminorder"><b>' + o.code + "</b> · " + inr(o.total) + " · " + esc(o.paymentStatus||"Payment to verify")
-    + "<br>" + esc(o.name) + " · " + esc(o.phone) + "<br>" + esc(o.address) + ", " + esc(o.area) + " — " + esc(o.pincode)
-    + "<br>" + o.items.map(it=>esc(capText(it.name))+" ×"+it.qty).join(", ")
-    + '<br><label class="note">Status </label><select data-status="' + esc(o.code) + '">' + STATUSES.map((s,j)=>'<option value="' + j + '"' + (o.status===j?" selected":"") + ">" + s + "</option>").join("") + "</select>"
-    + ' <a class="chip on" style="text-decoration:none" href="' + waCustomerLink(o) + '" target="_blank" rel="noopener">' + ic("msg") + "WhatsApp customer</a></div>").join("");
+  if (!orders.length) h += '<div class="empty">' + ic("package") + "<b>No orders yet</b>Customer orders will appear here with customer name, order ID, date and time.</div>";
+  h += orders.map((o)=>{
+    const d = o.placedAt ? new Date(o.placedAt) : null;
+    const valid = d && !isNaN(d.getTime());
+    const today = new Date(); const yest = new Date(Date.now()-864e5);
+    const dayLabel = !valid ? "Date not recorded"
+      : d.toDateString()===today.toDateString() ? "Today, " + d.toLocaleDateString("en-IN",{day:"numeric",month:"short",year:"numeric"})
+      : d.toDateString()===yest.toDateString() ? "Yesterday, " + d.toLocaleDateString("en-IN",{day:"numeric",month:"short",year:"numeric"})
+      : d.toLocaleDateString("en-IN",{weekday:"short",day:"numeric",month:"short",year:"numeric"});
+    const timeLabel = valid ? d.toLocaleTimeString("en-IN",{hour:"numeric",minute:"2-digit"}) : "—";
+    const name = capText(o.name || "Customer");
+    const initial = esc((name.trim()[0] || "C").toUpperCase());
+    const addr = [o.address, o.landmark, o.area, o.pincode].filter(Boolean).join(", ");
+    const items = Array.isArray(o.items) ? o.items : [];
+    const itemRows = items.map(it=>'<div class="ao-item"><span>' + esc(capText(it.name||"Item"))
+      + (it.variant ? '<small>' + esc(capText(it.variant)) + "</small>" : "")
+      + '</span><b>×' + esc(it.qty||1) + (it.price!=null ? " · " + inr((+it.price||0)*(+it.qty||1)) : "") + "</b></div>").join("");
+    return '<div class="adminorder ao-card">'
+      + '<div class="ao-top"><div class="ao-who"><span class="ao-avatar">' + initial + '</span><span><b class="ao-name">' + esc(name) + '</b>'
+      + '<small class="ao-phone">' + esc(o.phone||"") + "</small></span></div>"
+      + '<div class="ao-total"><b>' + inr(o.total) + "</b>" + payBadge(o) + "</div></div>"
+      + '<div class="ao-meta">'
+      + '<div><small>Order ID</small><b class="ao-code">' + esc(o.code||"—") + "</b></div>"
+      + "<div><small>Date</small><b>" + esc(dayLabel) + "</b></div>"
+      + "<div><small>Time</small><b>" + esc(timeLabel) + "</b></div>"
+      + "<div><small>Status</small><b>" + esc(STATUSES[o.status] || "Order placed") + "</b></div>"
+      + "</div>"
+      + (addr ? '<div class="ao-addr">' + ic("pin") + "<span>" + esc(addr) + "</span></div>" : "")
+      + (o.note ? '<div class="ao-note">Note: ' + esc(o.note) + "</div>" : "")
+      + '<div class="ao-items"><small class="ao-items-h">Items (' + items.length + ")</small>" + itemRows + "</div>"
+      + ((o.subtotal!=null || o.fee!=null) ? '<div class="ao-bill">'
+          + (o.subtotal!=null ? "<span>Subtotal <b>" + inr(o.subtotal) + "</b></span>" : "")
+          + (o.fee!=null ? "<span>Delivery <b>" + (o.fee ? inr(o.fee) : "Free") + "</b></span>" : "")
+          + "<span>Total <b>" + inr(o.total) + "</b></span></div>" : "")
+      + '<div class="ao-actions"><label class="ao-status"><small>Update status</small>'
+      + '<select data-status="' + esc(o.code) + '">' + STATUSES.map((st,j)=>'<option value="' + j + '"' + (o.status===j?" selected":"") + ">" + st + "</option>").join("") + "</select></label>"
+      + '<a class="chip on" style="text-decoration:none" href="' + waCustomerLink(o) + '" target="_blank" rel="noopener">' + ic("msg") + "WhatsApp</a>"
+      + (o.phone ? '<a class="chip" style="text-decoration:none" href="tel:+91' + esc(String(o.phone).replace(/\D/g,"").slice(-10)) + '">Call</a>' : "")
+      + "</div></div>";
+  }).join("");
   return h + "</div>";
 }
 
@@ -5979,6 +6012,63 @@ document.addEventListener('DOMContentLoaded',function(){scan(document);});})();
 .subtilename{font-size:12px;font-weight:700;line-height:1.25;text-align:center;overflow-wrap:break-word}
 .subtile small{font-size:11px;color:#5b6b5b;font-weight:600}
 @media(min-width:1024px){.subgrid{flex-wrap:wrap;overflow:visible}.subtile{flex-basis:104px;width:104px}}
+</style>
+<style>/* clean-premium-easy: final clean UI, no over effect */
+body{background:#f5f7f5!important}
+header{background:#fff!important;box-shadow:0 1px 0 #e6ece6,0 6px 18px -14px rgba(4,61,15,.35)!important;backdrop-filter:none!important}
+.searchbar{background:#fff!important;border:1.5px solid #e0e8e0!important;box-shadow:0 2px 10px -6px rgba(4,61,15,.25)!important;border-radius:14px!important}
+.banner{border:0!important;border-radius:18px!important;box-shadow:0 10px 24px -14px rgba(4,61,15,.45)!important}
+.bslide.b2{background:linear-gradient(120deg,#065f46,#0c831f)!important}
+.bslide.b3{background:linear-gradient(120deg,#5b2333,#8b3a5b)!important}
+.bslide .tag{background:rgba(255,255,255,.18)!important;border:1px solid rgba(255,255,255,.45)!important;color:#fff!important;box-shadow:none!important}
+.bslide .cta{background:#fff!important;color:#065f46!important;box-shadow:none!important}
+.bslide .bimg{animation:none!important;border:0!important;box-shadow:0 8px 18px -10px rgba(0,0,0,.5)!important}
+.bslide .tag,.bslide h2,.bslide p,.bslide .cta{animation:none!important}
+.sechead h2,.listhead h1,.listhead h2{color:#111!important}
+.kicker,.sechead .kicker{color:#0c831f!important;background:none!important;-webkit-text-fill-color:#0c831f!important}
+.card,.pcard{background:#fff!important;border:1px solid #e6ece6!important;border-radius:16px!important;box-shadow:0 2px 10px -6px rgba(4,61,15,.18)!important}
+.card:hover,.pcard:hover{transform:none!important}
+.catitem .catic,.catic{background:#fff!important;border:1px solid #e6ece6!important;box-shadow:none!important}
+.deals,.panel,.infocard,.trust .tc{background:#fff!important;border:1px solid #e6ece6!important;border-radius:18px!important;box-shadow:0 2px 12px -8px rgba(4,61,15,.18)!important;backdrop-filter:none!important}
+.addbtn{background:#0c831f!important;border-radius:10px!important;box-shadow:none!important}
+.chip{border:1.5px solid #dbe5db!important;background:#fff!important;color:#17363c!important;box-shadow:none!important}
+.chip.on{background:#0c831f!important;border-color:#0c831f!important;color:#fff!important}
+nav.bottom{background:#fff!important;border-top:1px solid #e6ece6!important;box-shadow:0 -4px 16px -12px rgba(4,61,15,.4)!important;backdrop-filter:none!important}
+input,select,textarea{border:1.5px solid #dbe5db!important;border-radius:12px!important;background:#fff!important}
+input:focus,select:focus,textarea:focus{outline:2px solid rgba(12,131,31,.35)!important;border-color:#0c831f!important}
+.adminprod,.admincat,.adminorder{background:#fff!important;border:1.5px solid #e2ecda!important;border-radius:16px!important;box-shadow:0 2px 10px -7px rgba(4,61,15,.2)!important;backdrop-filter:none!important}
+.admintabs .chip.on{background:#0c831f!important;border-color:#0c831f!important;color:#fff!important}
+/* Admin Orders: customer, order ID, date, time clear */
+.ao-card{padding:16px!important;margin-bottom:14px!important}
+.ao-top{display:flex;justify-content:space-between;gap:12px;align-items:flex-start}
+.ao-who{display:flex;gap:11px;align-items:center;min-width:0}
+.ao-avatar{flex:0 0 46px;width:46px;height:46px;border-radius:50%;background:#e8f5e9;color:#065f46;display:flex;align-items:center;justify-content:center;font-size:20px;font-weight:900;border:1.5px solid #c8e6c9}
+.ao-name{display:block;font-size:18px;line-height:1.2;color:#111;overflow-wrap:anywhere}
+.ao-phone{display:block;font-size:13.5px;color:#5b6b5b;font-weight:700;margin-top:2px}
+.ao-total{text-align:right;display:flex;flex-direction:column;gap:6px;align-items:flex-end}
+.ao-total>b{font-size:21px;color:#111;line-height:1}
+.ao-meta{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:14px 0 10px}
+.ao-meta>div{background:#f5f7f5;border:1px solid #e6ece6;border-radius:12px;padding:9px 11px;min-width:0}
+.ao-meta small{display:block;font-size:10.5px;font-weight:900;letter-spacing:.08em;text-transform:uppercase;color:#5b6b5b;margin-bottom:3px}
+.ao-meta b{display:block;font-size:14.5px;color:#111;overflow-wrap:anywhere}
+.ao-code{font-family:ui-monospace,Menlo,Consolas,monospace;letter-spacing:.04em}
+.ao-addr{display:flex;gap:7px;align-items:flex-start;font-size:14px;line-height:1.45;color:#334155;margin:8px 0}
+.ao-addr svg{flex:0 0 18px;width:18px;height:18px;color:#0c831f;margin-top:1px}
+.ao-note{background:#fffbeb;border:1px solid #fde68a;border-radius:10px;padding:8px 11px;font-size:13.5px;margin:8px 0}
+.ao-items{border-top:1px dashed #dbe5db;margin-top:10px;padding-top:9px}
+.ao-items-h{display:block;font-size:11px;font-weight:900;letter-spacing:.08em;text-transform:uppercase;color:#5b6b5b;margin-bottom:6px}
+.ao-item{display:flex;justify-content:space-between;gap:12px;padding:5px 0;font-size:14px;color:#111}
+.ao-item span{min-width:0;overflow-wrap:anywhere}
+.ao-item small{display:block;color:#5b6b5b;font-size:12px;margin-top:1px}
+.ao-item b{white-space:nowrap}
+.ao-bill{display:flex;gap:14px;flex-wrap:wrap;border-top:1px dashed #dbe5db;margin-top:9px;padding-top:9px;font-size:13.5px;color:#5b6b5b}
+.ao-bill b{color:#111}
+.ao-actions{display:flex;gap:8px;flex-wrap:wrap;align-items:flex-end;margin-top:14px}
+.ao-status{flex:1 1 180px}
+.ao-status small{display:block;font-size:11px;font-weight:900;letter-spacing:.06em;text-transform:uppercase;color:#5b6b5b;margin-bottom:5px}
+.ao-status select{width:100%;min-height:46px;font-size:15px;font-weight:800;padding:10px}
+.ao-actions .chip{min-height:46px;display:inline-flex;align-items:center;justify-content:center;padding:10px 16px;font-weight:800}
+@media(min-width:1024px){.ao-meta{grid-template-columns:repeat(4,1fr)}}
 </style>
 </body>
 </html>
