@@ -3026,7 +3026,9 @@ function tileHTML(p, big){
 }
 function imgHTML(p, big){
   var src = p.img || ((p.name||'').toLowerCase().indexOf('yardley')>-1 && (p.name||'').toLowerCase().indexOf('hand wash')>-1 ? 'img/yardley-handwash.txt' : '');
-  return src ? '<img ' + (big ? 'loading="eager" fetchpriority="high"' : 'loading="lazy"') + ' decoding="async" src="' + src + '" alt="' + esc(capText(p.name)) + '" onerror="this.onerror=null;this.src=\'data:image/svg+xml;utf8,<svg xmlns=%22http://www.w3.org/2000/svg%22 width=%22480%22 height=%22480%22><rect width=%22480%22 height=%22480%22 fill=%22white%22/><text x=%22240%22 y=%22250%22 font-size=%22110%22 text-anchor=%22middle%22 fill=%22%2304282e%22>C</text></svg>\'">' : tileHTML(p, big);
+  var isTxt = src && src.indexOf('img/')===0 && src.slice(-4)==='.txt';
+  var realSrc = isTxt ? 'data:image/svg+xml;utf8,<svg xmlns=%22http://www.w3.org/2000/svg%22 width=%22480%22 height=%22480%22><rect width=%22480%22 height=%22480%22 fill=%22white%22/></svg>' : src;
+  return src ? '<img ' + (big ? 'loading="eager" fetchpriority="high"' : 'loading="lazy"') + ' decoding="async" src="' + realSrc + '"' + (isTxt ? ' data-img-src="' + src + '"' : '') + ' alt="' + esc(capText(p.name)) + '" onerror="if(this.dataset.imgSrc)return;this.onerror=null;this.src=\'data:image/svg+xml;utf8,<svg xmlns=%22http://www.w3.org/2000/svg%22 width=%22480%22 height=%22480%22><rect width=%22480%22 height=%22480%22 fill=%22white%22/><text x=%22240%22 y=%22250%22 font-size=%22110%22 text-anchor=%22middle%22 fill=%22%2304282e%22>C</text></svg>\'">' : tileHTML(p, big);
 }
 function expiryInfo(p){
   if (!p || !p.expiry) return null;
@@ -5612,11 +5614,11 @@ header .where,header .lab{color:#fff!important}
 <script>/* img-b64-lazy watch-images-fix perf-smooth-fast: fetch only near viewport, max 6 at once, decode async */
 (function(){var cache={},queue=[],active=0;
 function pump(){while(active<12&&queue.length){var job=queue.shift();active++;job(function(){active--;pump();});}}
-function load(im){var src=im.getAttribute('src');if(!src||src.indexOf('img/')!==0||src.slice(-4)!=='.txt'||im.dataset.b64)return;im.dataset.b64=1;im.decoding='async';if(cache[src]){im.src=cache[src];return;}
-queue.push(function(done){var tries=0;function attempt(){fetch(src).then(function(r){if(!r.ok)throw 0;return r.text();}).then(function(t){t=t.trim();cache[src]=t.indexOf('data:')===0?t:'data:image/webp;base64,'+t;im.src=cache[src];if(im.decode)im.decode().catch(function(){});done();}).catch(function(){if(++tries<3){setTimeout(attempt,400*tries);}else{delete im.dataset.b64;im.src='data:image/svg+xml;utf8,<svg xmlns="http://www.w3.org/2000/svg" width="480" height="480"><rect width="480" height="480" fill="white"/><text x="240" y="250" font-size="110" text-anchor="middle" fill="%2304282e">C</text></svg>';done();}});}attempt();});pump();}
+function load(im){var src=im.dataset.imgSrc||im.getAttribute('src');if(!src||src.indexOf('img/')!==0||src.slice(-4)!=='.txt'||im.dataset.b64)return;im.dataset.b64=1;im.decoding='async';if(cache[src]){im.src=cache[src];return;}
+queue.push(function(done){var tries=0;function attempt(){fetch(src).then(function(r){if(!r.ok)throw 0;return r.text();}).then(function(t){t=t.trim();cache[src]=t.indexOf('data:')===0?t:'data:image/webp;base64,'+t;im.src=cache[src];if(im.decode)im.decode().catch(function(){});done();}).catch(function(){if(++tries<3){setTimeout(attempt,400*tries);}else{delete im.dataset.b64;delete im.dataset.imgSrc;im.src='data:image/svg+xml;utf8,<svg xmlns="http://www.w3.org/2000/svg" width="480" height="480"><rect width="480" height="480" fill="white"/><text x="240" y="250" font-size="110" text-anchor="middle" fill="%2304282e">C</text></svg>';done();}});}attempt();});pump();}
 var io=('IntersectionObserver' in window)?new IntersectionObserver(function(es){es.forEach(function(e){if(e.isIntersecting){io.unobserve(e.target);load(e.target);}});},{rootMargin:'700px 300px'}):null;
 function arm(im){im.decoding='async';if(!im.getAttribute('loading'))im.loading='lazy';if(io)io.observe(im);else load(im);}
-function scan(root){if(root.querySelectorAll)root.querySelectorAll('img[src^="img/"]').forEach(arm);}
+function scan(root){if(root.querySelectorAll)root.querySelectorAll('img[src^="img/"],img[data-img-src]').forEach(arm);}
 new MutationObserver(function(ms){ms.forEach(function(m){m.addedNodes.forEach(function(n){if(n.nodeType===1){if(n.tagName==='IMG')arm(n);scan(n);}});});}).observe(document.documentElement,{childList:true,subtree:true});
 document.addEventListener('DOMContentLoaded',function(){scan(document);});})();
 </script>
