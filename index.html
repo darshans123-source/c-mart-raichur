@@ -3092,8 +3092,11 @@ function catTileHTML(c){
   return '<button class="catitem catpremium" data-cat="' + c.id + '" aria-label="' + esc(capText(c.name)) + '"><span class="catic">' + inner + '</span>' + label + "</button>";
 }
 const BANNERS = [
+ {cls:"bny", img:1119, tag:"✦ HAPPY NEW YEAR 2027", h:"Happy New Year 2027", p:"Shop Smart Save More — grocery & daily essentials delivered in Raichur.", cta:"Shop now", act:"cat:6"},
  {cls:"b2", img:1015, tag:"✨ FREE DELIVERY", h:"Free Delivery", p:"Above ₹999 · Below ₹999, delivery fee is ₹99. Delivery 11 am–7 pm in Raichur city limits.", cta:"Shop grocery", act:"cat:1"},
- {cls:"b3", img:1011, tag:"🎁 GIFTS", h:"Soaps & skincare", p:"Dettol, Dermatouch, Cetaphil and more daily care essentials.", cta:"Shop now", act:"cat:6"}
+ {cls:"b3", img:1011, tag:"🎁 GIFTS", h:"Soaps & skincare", p:"Dettol, Dermatouch, Cetaphil and more daily care essentials.", cta:"Shop now", act:"cat:6"},
+ {cls:"bgrocery", img:3239, tag:"🛒 GROCERY", h:"Grocery & Daily Essentials", p:"Daily needs and household essentials at shop prices.", cta:"Shop grocery", act:"cat:1"},
+ {cls:"bbaby", img:2124, tag:"👶 BABY CARE", h:"Baby Care Essentials", p:"Diapers, wipes and baby daily care in one place.", cta:"Shop baby care", act:"cat:9"}
 ];
 
 
@@ -3105,9 +3108,8 @@ function homeHTML(){
   if (!st.open) h += '<div class="closedbanner">' + ic("clock") + (st.deliveryTomorrow
     ? "<div><b>Shop closed now — order accepted, delivery tomorrow (" + st.tomorrow + ").</b> Pay now, delivery tomorrow " + esc(S.deliveryText) + ". Shop opens " + st.opensLabel + ".</div></div>"
     : "<div><b>Shop opens " + st.opensLabel + " — order accepted, delivery today (" + st.today + ").</b> Pay now, delivery today " + esc(S.deliveryText) + ".</div></div>");
-  h += '<div class="ny-pill" role="note"><span class="ny-spark">✦</span><span><b>Happy New Year 2027</b><small>Shop Smart Save More</small></span><span class="ny-spark">✦</span></div>';
   h += '<div class="banner" id="banner"><div class="btrack" id="btrack">'
-    + BANNERS.map(b=>{const bp=PRODUCTS.find(p=>p.id===b.img);const bh=b.cls.indexOf("b2")>-1?"Free Delivery":b.h;const bpTxt=b.cls.indexOf("b2")>-1?"Above "+inr(S.freeAbove)+" · Below "+inr(S.freeAbove)+", delivery fee is "+inr(S.deliveryFee)+". Delivery "+S.deliveryText+" in Raichur city limits.":b.p;return '<button class="bslide ' + b.cls + '" data-banner="' + b.act + '"><span class="deco"></span><span class="deco2"></span>' + (bp&&bp.img?'<img class="bimg" src="'+bp.img+'" alt="C Mart Raichur online shopping offer — grocery and daily needs home delivery" loading="lazy" decoding="async">':"") + '<span class="tag">' + b.tag + "</span><h2>" + bh + "</h2><p>" + bpTxt + '</p><span class="cta">' + b.cta + " " + ic("right") + "</span></button>";}).join("")
+    + BANNERS.map(b=>{const bp=PRODUCTS.find(p=>p.id===b.img);const bh=b.cls.indexOf("b2")>-1?"Free Delivery":b.h;const bpTxt=b.cls.indexOf("b2")>-1?"Above "+inr(S.freeAbove)+" · Below "+inr(S.freeAbove)+", delivery fee is "+inr(S.deliveryFee)+". Delivery "+S.deliveryText+" in Raichur city limits.":b.p;return '<button class="bslide ' + b.cls + '" data-banner="' + b.act + '" aria-label="' + bh + '"><span class="bcopy"><span class="tag">' + b.tag + "</span><h2>" + bh + "</h2><p>" + bpTxt + '</p><span class="cta">' + b.cta + " " + ic("right") + '</span></span><span class="bvisual">' + (bp&&bp.img?'<img class="bimg" src="'+bp.img+'" alt="" loading="lazy" decoding="async">':"") + "</span></button>";}).join("")
     + '</div>' + '<div class="dots" id="bdots">' + BANNERS.map((_,i)=>'<button data-dot="' + i + '" aria-label="Banner ' + (i+1) + '"></button>').join("") + "</div></div>";
   h += '<div class="sec"><div class="sechead"><div><span class="kicker">Browse</span><h2>Shop by category</h2></div></div><div class="catstrip">'
     + CATS.map(catTileHTML).join("") + "</div></div>";
@@ -6318,5 +6320,27 @@ input,select,textarea{background:rgba(255,255,255,.94)!important;border:1px soli
 </style>
 <style id="rotating-search-placeholder">#searchInput::placeholder{transition:opacity .35s ease}#searchInput.ph-fade::placeholder{opacity:0}</style>
 <script>(function(){var i=document.getElementById('searchInput');if(!i)return;var words=['Search shampoo','Search soap','Search atta','Search oil','Search diapers'],n=0,t=null;function tick(){if(document.activeElement===i||i.value)return;i.classList.add('ph-fade');setTimeout(function(){if(document.activeElement!==i&&!i.value){n=(n+1)%words.length;i.placeholder=words[n]+'…'}i.classList.remove('ph-fade')},360)}function start(){if(!t)t=setInterval(tick,2600)}function stop(){if(t){clearInterval(t);t=null}i.classList.remove('ph-fade')}i.placeholder=words[0]+'…';start();i.addEventListener('focus',stop);i.addEventListener('input',stop);i.addEventListener('blur',function(){if(!i.value)start()})})();</script>
+<style id="dmart-banner-slides">
+.banner{margin:12px 0 6px!important;border-radius:22px!important;overflow:hidden!important;box-shadow:0 18px 38px -22px rgba(4,40,46,.55)!important;touch-action:pan-y!important}
+.btrack{display:flex!important;transition:transform .55s cubic-bezier(.22,.8,.3,1)!important;will-change:transform}
+.bslide{flex:0 0 100%!important;min-width:100%!important;display:grid!important;grid-template-columns:minmax(0,1.35fr) minmax(104px,.75fr)!important;align-items:center!important;gap:12px!important;min-height:196px!important;padding:22px 20px 34px!important;text-align:left!important;color:#fff!important;border:0!important;cursor:pointer}
+.bslide.bny{background:radial-gradient(420px 220px at 92% 0%,rgba(245,179,1,.45),transparent 60%),linear-gradient(120deg,#2b1055,#7b1e5a 55%,#b8860b)!important}
+.bslide.b2{background:radial-gradient(420px 220px at 92% 0%,rgba(245,179,1,.35),transparent 60%),linear-gradient(120deg,#04282e,#075e4f)!important}
+.bslide.b3{background:radial-gradient(420px 220px at 92% 0%,rgba(255,255,255,.28),transparent 60%),linear-gradient(120deg,#5b1230,#9d2450)!important}
+.bslide.bgrocery{background:radial-gradient(420px 220px at 92% 0%,rgba(245,179,1,.4),transparent 60%),linear-gradient(120deg,#123d16,#1d7a35)!important}
+.bslide.bbaby{background:radial-gradient(420px 220px at 92% 0%,rgba(255,255,255,.35),transparent 60%),linear-gradient(120deg,#123a6d,#2f7fc4)!important}
+.bcopy{display:flex!important;flex-direction:column!important;align-items:flex-start!important;gap:8px!important;min-width:0}
+.bslide .tag{display:inline-flex!important;padding:5px 10px!important;border-radius:999px!important;background:rgba(255,255,255,.18)!important;border:1px solid rgba(255,255,255,.35)!important;color:#fff!important;font-size:11px!important;font-weight:900!important;letter-spacing:.08em!important}
+.bslide h2{margin:0!important;color:#fff!important;font-size:clamp(26px,7vw,44px)!important;line-height:1.02!important;font-weight:900!important;letter-spacing:-.02em}
+.bslide p{margin:0!important;color:rgba(255,255,255,.92)!important;font-size:14px!important;line-height:1.45!important;max-width:34ch}
+.bslide .cta{display:inline-flex!important;align-items:center!important;gap:6px!important;margin-top:4px!important;padding:10px 16px!important;border-radius:999px!important;background:#f5b301!important;color:#231a00!important;font-weight:900!important;box-shadow:0 10px 20px -12px rgba(0,0,0,.6)}
+.bvisual{display:flex!important;align-items:center!important;justify-content:center!important;min-width:0}
+.bslide .bimg{width:min(168px,100%)!important;height:150px!important;object-fit:contain!important;background:#fff!important;border-radius:18px!important;padding:10px!important;box-shadow:0 18px 34px -18px rgba(0,0,0,.65)!important}
+.dots{position:absolute!important;left:0!important;right:0!important;bottom:10px!important;display:flex!important;justify-content:center!important;gap:6px!important;z-index:3}
+.dots button{width:7px!important;height:7px!important;min-height:7px!important;padding:0!important;border-radius:999px!important;border:0!important;background:rgba(255,255,255,.55)!important;transition:width .3s ease,background .3s ease}
+.dots button.on{width:22px!important;background:#f5b301!important}
+@media(max-width:480px){.bslide{min-height:188px!important;padding:18px 16px 32px!important;grid-template-columns:minmax(0,1.25fr) 104px!important}.bslide .bimg{height:124px!important}.bslide p{font-size:13px!important}}
+@media(prefers-reduced-motion:reduce){.btrack{transition:none!important}}
+</style>
 </body>
 </html>
