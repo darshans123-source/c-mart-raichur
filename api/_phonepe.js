@@ -24,7 +24,7 @@ const SB_KEY = process.env.SUPABASE_SERVICE_ROLE_KEY || process.env.SUPABASE_ANO
 
 // Shop rules (mirror index.html defaults; Admin device-local settings do
 // not reach the server, so these are the server source of truth).
-const RULES = { deliveryFee: 99, freeAbove: 999, minOrder: 99, testProductId: 9999 };
+const RULES = { deliveryFee: 99, freeAbove: 999, minOrder: 99 };
 
 function config() {
   const env = String(process.env.PHONEPE_ENV || "sandbox").toLowerCase() === "production"
@@ -173,6 +173,7 @@ async function priceCart(items) {
   const lines = [];
   for (const it of items) {
     const id = Number(it && it.id);
+    if (id === 9999) throw new Error("A product in your cart is no longer available"); /* removed test product */
     const qty = Math.floor(Number(it && it.qty));
     if (!Number.isInteger(id) || !(qty >= 1 && qty <= 20)) {
       throw new Error("Invalid cart item");
@@ -198,13 +199,10 @@ async function priceCart(items) {
     lines.push({ id, name: prod.name, variant: label, price, qty });
   }
   const subtotal = lines.reduce((a, l) => a + l.price * l.qty, 0);
-  const testOnly = lines.every((l) => l.id === RULES.testProductId);
-  if (!testOnly && subtotal < RULES.minOrder) {
+  if (subtotal < RULES.minOrder) {
     throw new Error("Minimum order is ₹" + RULES.minOrder);
   }
-  const normal = subtotal - lines.filter((l) => l.id === RULES.testProductId)
-    .reduce((a, l) => a + l.price * l.qty, 0);
-  const fee = testOnly ? 0 : (normal >= RULES.freeAbove ? 0 : RULES.deliveryFee);
+  const fee = subtotal >= RULES.freeAbove ? 0 : RULES.deliveryFee;
   return { lines, subtotal, fee, total: subtotal + fee };
 }
 
