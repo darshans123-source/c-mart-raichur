@@ -6679,5 +6679,44 @@ section,.rail,.sec{content-visibility:auto;contain-intrinsic-size:auto 520px}
 img{decoding:async}
 @media(max-width:1023px){.card,.pcard,section,.panel{backdrop-filter:none!important;-webkit-backdrop-filter:none!important}}
 </style>
+<style id="cm-card-small-compact">
+/* Card size small compact mobile */
+@media(max-width:767px){
+ .rail{gap:8px!important;padding-bottom:8px!important}
+ .rail .card{flex:0 0 27.5%!important;min-width:104px!important}
+ .grid{gap:8px!important}
+ .card{padding:6px!important;border-radius:18px!important}
+ .cbox{padding:5px 5px 0!important;border-radius:15px!important}
+ .cbox .pimg,.card .pimg,.pcard .pimg{height:86px!important;padding:4px!important;border-radius:13px!important}
+ .card .pname{font-size:12px!important;line-height:1.3!important;min-height:2.6em!important}
+ .card .price{font-size:14px!important}
+ .card .mrp{font-size:11px!important}
+ .card .off,.card .save{font-size:11px!important}
+ .addbtn{min-height:34px!important;height:34px!important;font-size:13px!important;border-radius:11px!important;padding:0 6px!important}
+ .card .stepper,.stepper{min-height:34px!important;height:34px!important;border-radius:11px!important}
+ .sizechip{min-height:24px!important;height:24px!important;font-size:10px!important;padding:3px 6px!important}
+ .card .badge,.card .offbadge{font-size:10px!important;padding:3px 6px!important}
+ .card .fav,.card .heart{width:26px!important;height:26px!important;min-width:26px!important}
+}
+</style>
+<style id="cm-ny-first-seconds">
+.cm-nyfx{position:fixed;inset:0;pointer-events:none;z-index:9998;overflow:hidden}
+.cm-nyfx i{position:absolute;top:-12px;width:8px;height:12px;border-radius:2px;opacity:.95;animation:cmNyFall 3.2s ease-in forwards}
+@keyframes cmNyFall{to{transform:translateY(105vh) rotate(540deg);opacity:.15}}
+.cm-nypill{position:fixed;left:50%;top:calc(env(safe-area-inset-top) + 14px);transform:translateX(-50%);z-index:9999;pointer-events:none;background:linear-gradient(90deg,#7c3aed,#ec4899,#f59e0b);color:#fff;font-weight:800;font-size:13px;padding:9px 16px;border-radius:999px;box-shadow:0 14px 34px -12px rgba(0,0,0,.45);white-space:nowrap;animation:cmNyPill 4s ease forwards}
+@keyframes cmNyPill{0%{opacity:0;transform:translate(-50%,-14px)}12%,82%{opacity:1;transform:translate(-50%,0)}100%{opacity:0;transform:translate(-50%,-10px)}}
+@media(prefers-reduced-motion:reduce){.cm-nyfx{display:none}.cm-nypill{animation:none}}
+</style>
+<script id="cm-ny-first-seconds-js">(function(){
+try{
+ if(sessionStorage.getItem('cmNyFx'))return; sessionStorage.setItem('cmNyFx','1');
+ if(location.pathname.indexOf('admin')>-1)return;
+ var pill=document.createElement('div');pill.className='cm-nypill';pill.textContent='🎉 Happy New Year 2027';document.body.appendChild(pill);
+ var box=document.createElement('div');box.className='cm-nyfx';var cols=['#ec4899','#22c55e','#f59e0b','#7c3aed','#06b6d4','#ffd700'];
+ for(var i=0;i<42;i++){var d=document.createElement('i');d.style.left=(Math.random()*100)+'%';d.style.background=cols[i%cols.length];d.style.animationDelay=(Math.random()*0.7)+'s';d.style.transform='rotate('+(Math.random()*180)+'deg)';box.appendChild(d);}
+ document.body.appendChild(box);
+ setTimeout(function(){box.remove();pill.remove();},4200);
+}catch(e){}
+})();</script>
 </body>
 </html>
