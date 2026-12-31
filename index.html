@@ -2103,7 +2103,8 @@ th{font-weight:800;color:#063b42;background:#ecfdf5}
 @media(prefers-reduced-motion:reduce){.topstick .logopill,.topstick .logopill img,.topstick .logopill::before,.topstick .logopill::after{animation:none!important}}
 </style>
 <!-- geo-seo-logo-near-me -->
-<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;600;700;800&family=Noto+Sans+Kannada:wght@400;600;700&display=swap" rel="stylesheet"></head>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;600;700;800&family=Noto+Sans+Kannada:wght@400;600;700&display=swap" rel="stylesheet"><style id="cm-admin-login-link">/* Admin login link in footer + profile */ .cm-admin-login-link{min-height:44px} footer .fbtns a.cm-admin-login-link{background:linear-gradient(135deg,#065f46,#047857)!important;color:#fff!important;border:1px solid rgba(255,255,255,.65)!important;box-shadow:0 6px 16px rgba(4,61,15,.22)} footer .fbtns a.cm-admin-login-link svg{color:#fff!important} .loginsheet a.cm-admin-login-link{text-decoration:none}</style>
+</head>
 
 <body>
 <noscript><style>
@@ -2915,6 +2916,7 @@ function openLogin(reason){
       + '<div class="loginprof"><div class="ava">' + esc((c.name||"C").charAt(0).toUpperCase()) + '</div><div><b>' + esc(capText(c.name)) + '</b><small>+91 ' + esc(c.phone) + (c.address ? '<br>' + esc(c.address) + (c.area ? ', ' + esc(c.area) : '') : '') + '</small></div></div>'
       + gpsBoxHTML()
       + '<button class="bigbtn" id="loginOrders" type="button">' + ic("package") + 'My orders</button>'
+      + '<a class="bigbtn ghost cm-admin-login-link" href="/admin" aria-label="Admin login" style="margin-top:10px">' + ic("lock") + 'Admin login</a>'
       + '<button class="bigbtn ghost" id="loginLogout" type="button" style="margin-top:10px">Logout</button>';
     $("#loginOrders").addEventListener("click", ()=>{ closeLogin(); go({name:"orders"}); });
     $("#loginLogout").addEventListener("click", ()=>{
@@ -2930,7 +2932,8 @@ function openLogin(reason){
       + '<div class="field"><label>Mobile number *</label><input name="phone" required inputmode="numeric" maxlength="10" value="' + esc(saved.phone||"") + '" placeholder="10-digit mobile" autocomplete="tel"></div>'
       + '<button class="bigbtn" type="submit">' + ic("check") + 'Continue</button>'
       + '<p class="note" style="margin-bottom:12px">Phone login only — we do not send an OTP. Your details stay saved on this phone for checkout.</p></form>'
-      + gpsBoxHTML();
+      + gpsBoxHTML()
+      + '<a class="bigbtn ghost cm-admin-login-link" href="/admin" aria-label="Admin login" style="margin-top:12px">' + ic("lock") + 'Admin login</a>';
     $("#loginForm").addEventListener("submit", e=>{
       e.preventDefault();
       const fd = new FormData(e.target);
@@ -4431,7 +4434,7 @@ function footerHTML(){
     + '<li>' + ic("phone") + '<span><a href="tel:+917676523515">Contact: +91 76765 23515</a></span></li></ul>'
     + '<div class="fbtns"><a href="tel:+91' + S.phone + '">' + ic("phone") + "Call store</a>"
     + '<a href="https://wa.me/' + S.whatsapp + '" target="_blank" rel="noopener">' + ic("msg") + "WhatsApp</a>"
-    + '<button data-act="admin">' + ic("lock") + "Admin login</button></div>"
+    + '<a class="cm-admin-login-link" href="/admin" aria-label="Admin login">' + ic("lock") + "Admin login</a></div>"
     + '</div><div class="credit">© ' + new Date().getFullYear() + ' C Mart Raichur. All rights reserved.</div><div class="credit">Designed by Darshan — AI Developer · Contact 63621 53234 · www.cmartonline.in</div></div>';
 }
 /* assistant (rule-based, catalog-grounded) */
