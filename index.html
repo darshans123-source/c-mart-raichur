@@ -6558,5 +6558,19 @@ body{background:radial-gradient(720px 460px at 2% -6%,rgba(236,72,153,.36),trans
 .cthumb img,.catitem img{animation:cmImgFloat 5.2s ease-in-out infinite alternate!important}
 @media(prefers-reduced-motion:reduce){.cbox .pimg img,.card .pimg img,.bslide .bimg,.cthumb img,.catitem img{animation:none!important}}
 </style>
+<style id="cm-banner-align-cardmove">
+/* Banner image center aligned; cards subtle premium moving */
+.bslide{align-items:center!important}
+.bvisual{width:116px!important;height:116px!important;aspect-ratio:1/1!important;align-self:center!important;justify-self:center!important;margin:auto!important;display:grid!important;place-items:center!important;padding:8px!important;box-sizing:border-box!important;overflow:hidden!important}
+.bslide .bimg{position:static!important;width:100%!important;height:100%!important;max-width:100%!important;max-height:100%!important;margin:0!important;padding:0!important;object-fit:contain!important;object-position:center center!important;display:block!important;animation:none!important}
+@media(max-width:380px){.bvisual{width:96px!important;height:96px!important;padding:6px!important}}
+@media(min-width:768px){.bvisual{width:168px!important;height:168px!important;padding:12px!important}}
+@keyframes cmCardFloat{from{transform:translateY(1px)}to{transform:translateY(-3px)}}
+.rail .card,.grid .card{animation:cmCardFloat 5.2s ease-in-out infinite alternate}
+.rail .card:nth-child(2n),.grid .card:nth-child(2n){animation-delay:-1.7s}
+.rail .card:nth-child(3n),.grid .card:nth-child(3n){animation-delay:-3.2s}
+.cbox .pimg img,.card .pimg img{animation:none!important}
+@media(prefers-reduced-motion:reduce){.rail .card,.grid .card{animation:none!important}}
+</style>
 </body>
 </html>
