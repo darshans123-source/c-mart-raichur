@@ -3089,9 +3089,12 @@ function homeHTML(){
   const deals = PRODUCTS.filter(p=>offPct(p)>0).sort((a,b)=>offPct(b)-offPct(a)).slice(0,10);
   const best = PRODUCTS.filter(p=>p.featured);
   let h = '<div class="wrap">';
-  if (!st.open) h += '<div class="closedbanner">' + ic("clock") + (st.deliveryTomorrow
-    ? "<div><b>Shop closed now — order accepted, delivery tomorrow (" + st.tomorrow + ").</b> Pay now, delivery tomorrow " + esc(S.deliveryText) + ". Shop opens " + st.opensLabel + ".</div></div>"
-    : "<div><b>Shop opens " + st.opensLabel + " — order accepted, delivery today (" + st.today + ").</b> Pay now, delivery today " + esc(S.deliveryText) + ".</div></div>");
+  const welcomeMarquee = "<b>Welcome to C Mart — Shop Smart Save More — Now Online Delivery Available With Your Demands.</b> ";
+  h += '<div class="closedbanner">' + ic("clock") + "<div>" + welcomeMarquee + (st.open
+    ? "Shop open now — order accepted, delivery today (" + st.today + "), " + esc(S.deliveryText) + ", Raichur city limits."
+    : st.deliveryTomorrow
+      ? "<b>Shop closed now — order accepted, delivery tomorrow (" + st.tomorrow + ").</b> Pay now, delivery tomorrow " + esc(S.deliveryText) + ". Shop opens " + st.opensLabel + "."
+      : "<b>Shop opens " + st.opensLabel + " — order accepted, delivery today (" + st.today + ").</b> Pay now, delivery today " + esc(S.deliveryText) + ".") + "</div></div>";
   h += '<div class="banner" id="banner"><div class="btrack" id="btrack">'
     + BANNERS.map(b=>{const bp=b.src?{img:b.src}:PRODUCTS.find(p=>p.id===b.img);const bh=b.cls.indexOf("b2")>-1?"Free Delivery":b.h;const bpTxt=b.cls.indexOf("b2")>-1?"Above "+inr(S.freeAbove)+" · Below "+inr(S.freeAbove)+", delivery fee is "+inr(S.deliveryFee)+". Delivery "+S.deliveryText+" in Raichur city limits.":b.p;return '<button class="bslide ' + b.cls + '" data-banner="' + b.act + '" aria-label="' + bh + '"><span class="bcopy"><span class="tag">' + b.tag + "</span><h2>" + bh + "</h2><p>" + bpTxt + '</p><span class="cta">' + b.cta + " " + ic("right") + '</span></span><span class="bvisual">' + (bp&&bp.img?'<img class="bimg" src="'+bp.img+'" alt="" loading="lazy" decoding="async">':"") + "</span></button>";}).join("")
     + '</div>' + '<div class="dots" id="bdots">' + BANNERS.map((_,i)=>'<button data-dot="' + i + '" aria-label="Banner ' + (i+1) + '"></button>').join("") + "</div></div>";
