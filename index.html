@@ -6601,5 +6601,18 @@ input,select,textarea{background:linear-gradient(150deg,rgba(255,255,255,.97),rg
 .heart svg,.cbox .heart svg{width:15px!important;height:15px!important}
 .heart.on{background:linear-gradient(150deg,rgba(255,241,242,.9),rgba(254,205,211,.75))!important;color:#e11d48!important}
 </style>
+<style id="cm-marquee-banner-fix">
+.closedbanner{overflow:hidden!important;padding:10px 0!important}
+.closedbanner>svg{flex:0 0 auto;margin-left:14px}
+.closedbanner>div{overflow:hidden;flex:1;min-width:0}
+.cm-marquee{display:inline-flex;gap:48px;white-space:nowrap;width:max-content;animation:cmMarquee 16s linear infinite;will-change:transform}
+@keyframes cmMarquee{from{transform:translateX(0)}to{transform:translateX(calc(-50% - 24px))}}
+@media(prefers-reduced-motion:reduce){.cm-marquee{animation:none}}
+.bvisual{align-self:center!important}
+.bslide .bimg{width:104px!important;max-width:104px!important;height:104px!important;object-fit:contain!important;padding:6px!important}
+@media(max-width:380px){.bslide .bimg{width:92px!important;max-width:92px!important;height:92px!important}}
+@media(min-width:768px){.bslide .bimg{width:150px!important;max-width:150px!important;height:150px!important}}
+</style>
+<script id="cm-marquee-js">(function(){function go(){document.querySelectorAll('.closedbanner>div:not([data-marquee])').forEach(function(d){d.dataset.marquee='1';var t=d.innerHTML;d.innerHTML='<span class="cm-marquee"><span>'+t+'</span><span aria-hidden="true">'+t+'</span></span>';});}go();new MutationObserver(go).observe(document.body,{childList:true,subtree:true});})();</script>
 </body>
 </html>
