@@ -6572,5 +6572,21 @@ body{background:radial-gradient(720px 460px at 2% -6%,rgba(236,72,153,.36),trans
 .cbox .pimg img,.card .pimg img{animation:none!important}
 @media(prefers-reduced-motion:reduce){.rail .card,.grid .card{animation:none!important}}
 </style>
+<style id="cm-variant-chips-compact">
+/* Variant chips row wrap compact; cards aligned equal height */
+.rail,.grid{align-items:stretch!important}
+.rail .card,.grid .card{height:100%!important;display:flex!important;flex-direction:column!important;box-sizing:border-box!important}
+.card .cinfo,.card .cbody{flex:1 1 auto!important;display:flex!important;flex-direction:column!important;min-width:0!important}
+.card .pname{min-height:2.7em!important}
+.sizechips{display:flex!important;flex-direction:row!important;flex-wrap:wrap!important;align-items:center!important;gap:4px!important;margin-top:6px!important;width:100%!important}
+.sizechip{flex:0 1 auto!important;width:auto!important;min-width:0!important;max-width:100%!important;min-height:28px!important;height:28px!important;padding:4px 7px!important;font-size:11px!important;line-height:1!important;white-space:nowrap!important;border-radius:999px!important;box-sizing:border-box!important}
+@media(max-width:640px){.sizechip{font-size:10.5px!important;padding:4px 6px!important}}
+</style>
+<style id="cm-equal-card-height">
+.grid{grid-auto-rows:1fr!important;align-items:stretch!important}
+.rail{align-items:stretch!important}
+.rail .card,.grid .card{align-self:stretch!important;height:100%!important;min-height:100%!important}
+.rail>*{align-self:stretch!important}
+</style>
 </body>
 </html>
