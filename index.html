@@ -6588,5 +6588,48 @@ body{background:radial-gradient(720px 460px at 2% -6%,rgba(236,72,153,.36),trans
 .rail .card,.grid .card{align-self:stretch!important;height:100%!important;min-height:100%!important}
 .rail>*{align-self:stretch!important}
 </style>
+
+<style id="cm-marquee-banner-img-final">
+/* Marquee: JS-driven (rAF) so it moves even if CSS animations are off on the phone.
+   Banner image: kill the old absolute-position translateY(-50%) that cut the top. */
+.closedbanner{overflow:hidden!important}
+.closedbanner>div{overflow:hidden!important;flex:1 1 auto!important;min-width:0!important}
+.cm-marquee{display:flex!important;gap:48px!important;white-space:nowrap!important;width:max-content!important;max-width:none!important;animation:none!important;will-change:transform}
+.cm-marquee>span{flex:0 0 auto!important;white-space:nowrap!important}
+.bslide{align-items:center!important}
+.bvisual{align-self:center!important;justify-self:center!important;margin:auto!important;display:grid!important;place-items:center!important;overflow:hidden!important;box-sizing:border-box!important}
+.bslide .bimg,.bimg{position:static!important;top:auto!important;right:auto!important;left:auto!important;transform:none!important;animation:none!important;width:100%!important;height:100%!important;max-width:100%!important;max-height:100%!important;margin:0!important;padding:6px!important;box-sizing:border-box!important;object-fit:contain!important;object-position:center center!important;display:block!important;background:#fff!important}
+</style>
+<script id="cm-marquee-js2">(function(){
+var tracks=[];
+function wrap(){
+  document.querySelectorAll('.closedbanner>div').forEach(function(d){
+    if(d.querySelector('.cm-marquee'))return;
+    var t=d.innerHTML; if(!t.trim())return;
+    d.innerHTML='<span class="cm-marquee"><span>'+t+'</span><span aria-hidden="true">'+t+'</span></span>';
+  });
+  tracks=Array.prototype.slice.call(document.querySelectorAll('.cm-marquee')).map(function(el){
+    var old=el._cmx||0; el._cmx=old; return el;
+  });
+}
+wrap();
+new MutationObserver(function(){wrap();}).observe(document.body,{childList:true,subtree:true});
+var last=performance.now();
+function tick(now){
+  var dt=Math.min(50,now-last); last=now;
+  for(var i=0;i<tracks.length;i++){
+    var el=tracks[i];
+    if(!el.isConnected)continue;
+    var first=el.children[0]; if(!first)continue;
+    var w=first.offsetWidth+48; if(w<=48)continue;
+    el._cmx=(el._cmx||0)-dt*0.045;
+    if(el._cmx<=-w)el._cmx+=w;
+    el.style.transform='translate3d('+el._cmx+'px,0,0)';
+  }
+  requestAnimationFrame(tick);
+}
+requestAnimationFrame(tick);
+setInterval(wrap,2000);
+})();</script>
 </body>
 </html>
