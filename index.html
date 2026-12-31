@@ -6780,5 +6780,11 @@ try{
  },1200);
 }catch(e){}
 })();</script>
+<style id="cm-rail-side-drag">
+/* Card rail: drag side only. Horizontal swipe scrolls rail; vertical swipe scrolls page normal (direction lock), rail itself never drags down. */
+.rail{overflow-x:auto!important;overflow-y:hidden!important;touch-action:pan-x pan-y!important;overscroll-behavior-x:contain!important;overscroll-behavior-y:auto!important;-webkit-overflow-scrolling:touch!important}
+.rail .card{touch-action:pan-x pan-y!important}
+.rail img{-webkit-user-drag:none!important;user-select:none!important;-webkit-user-select:none!important}
+</style>
 </body>
 </html>
