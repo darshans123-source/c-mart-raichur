@@ -6182,7 +6182,7 @@ footer a{color:var(--amber2)!important}
 <script>/* cmart-redesign-teal sticky cart */
 (function(){var el=document.getElementById('cmStickyCart');if(!el)return;
 function upd(){try{var n=cartCount(),sub=cartSubtotal(),v=(typeof view!=='undefined'&&view)?view.name:'home';
-var hide=!n||['cart','checkout','admin','login'].indexOf(v)>-1;
+var hide=!n||['cart','checkout','admin','login','product'].indexOf(v)>-1;
 el.classList.toggle('show',!hide);if(hide)return;
 document.getElementById('cmStickyTitle').textContent=n+(n===1?' item':' items')+' · ₹'+sub.toLocaleString('en-IN');
 document.getElementById('cmStickySub').textContent=sub>=999?'🎉 Free delivery unlocked!':'Add ₹'+(999-sub).toLocaleString('en-IN')+' more for FREE delivery';
@@ -6636,5 +6636,30 @@ setInterval(wrap,2000);
 .bvisual{padding:0!important;border-radius:18px!important}
 .bslide .bimg,.bimg{padding:0!important;object-fit:cover!important;object-position:center center!important;border-radius:18px!important;background:transparent!important}
 </style>
+<style id="cm-pdadd-pin-fix">
+/* Product page: Add to Cart bar above bottom nav, never under sticky cart.
+   Pincode row scrolls clear of the sticky header. */
+.topstick{z-index:320!important}
+.pdbar{position:sticky!important;bottom:calc(80px + env(safe-area-inset-bottom))!important;z-index:280!important;pointer-events:auto!important}
+.pdbar button{pointer-events:auto!important;min-height:54px!important;touch-action:manipulation!important}
+.pinrow{position:relative!important;z-index:1!important;scroll-margin-top:176px!important}
+#pinInput{scroll-margin-top:176px!important}
+@media(max-width:1023px){html{scroll-padding-top:148px!important}.pdtop{top:130px!important;z-index:40!important}}
+@media(min-width:1024px){.pdbar{bottom:24px!important}}
+</style>
+<script id="cm-pdadd-fix">(function(){
+/* Capture-phase Add to Cart on product page: runs before any overlay handler,
+   stopPropagation prevents double-add from the main delegated handler. */
+document.addEventListener('click',function(e){
+  var t=e.target.closest&&e.target.closest('[data-pdadd]');
+  if(!t)return;
+  e.preventDefault();e.stopPropagation();
+  try{addToCart(+t.dataset.pdadd,(typeof pdQty!=='undefined'&&pdQty)||1,(typeof pdVarLabel!=='undefined')?pdVarLabel:null);renderBadges();}catch(err){}
+},true);
+document.addEventListener('focusin',function(e){
+  if(e.target&&e.target.id==='pinInput'){setTimeout(function(){try{e.target.scrollIntoView({block:'center',behavior:'smooth'});}catch(err){}},250);}
+});
+})();
+</script>
 </body>
 </html>
