@@ -6747,5 +6747,38 @@ document.addEventListener('click',function(e){
  lastKey=key;lastAt=now;
 },true);
 })();</script>
+<style id="cm-profile-popup-gps-open">
+/* Profile popup glitch fix: above header/nav/cart, sheet scrolls, keyboard safe */
+#loginOverlay{z-index:700!important;align-items:flex-end!important}
+#gpsOverlay{z-index:710!important}
+#loginOverlay .sheet,#gpsOverlay .sheet{max-height:92dvh!important;overflow-y:auto!important;overscroll-behavior:contain!important;padding-bottom:calc(22px + env(safe-area-inset-bottom))!important;margin-bottom:0!important}
+#loginOverlay .close,#gpsOverlay .close{position:sticky!important;float:right!important;top:0!important;z-index:8!important}
+body.cm-overlay-open{overflow:hidden!important}
+@media(min-width:768px){#loginOverlay,#gpsOverlay{align-items:center!important}#loginOverlay .sheet,#gpsOverlay .sheet{border-radius:26px!important;max-width:520px!important}}
+</style>
+<script id="cm-profile-popup-gps-open-js">(function(){
+/* Scroll lock + Esc close for profile/GPS popup */
+function syncLock(){var on=document.querySelector('.overlay.on');document.body.classList.toggle('cm-overlay-open',!!on);}
+new MutationObserver(syncLock).observe(document.body,{attributes:true,subtree:true,attributeFilter:['class']});syncLock();
+document.addEventListener('keydown',function(e){if(e.key==='Escape'){document.querySelectorAll('.overlay.on').forEach(function(o){o.classList.remove('on');});syncLock();}});
+/* App open: GPS permission ask (once per session, not Admin, not if already denied) */
+try{
+ if(sessionStorage.getItem('cmGpsOpenAsk'))return;
+ if(location.pathname.indexOf('admin')>-1)return;
+ sessionStorage.setItem('cmGpsOpenAsk','1');
+ setTimeout(function(){
+  try{
+   if(!window.isSecureContext||!navigator.geolocation)return;
+   var ask=function(){try{var fn=(window.CMART&&window.CMART.requestLocation)||window.requestLocation;if(fn)fn(null);}catch(e){}};
+   if(navigator.permissions&&navigator.permissions.query){
+     navigator.permissions.query({name:'geolocation'}).then(function(st){
+       if(st.state==='prompt'||st.state==='granted')ask();
+       /* denied: browser will not ask again — no sheet every open, order not blocked */
+     }).catch(ask);
+   }else ask();
+  }catch(e){}
+ },1200);
+}catch(e){}
+})();</script>
 </body>
 </html>
