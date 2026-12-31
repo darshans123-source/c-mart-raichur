@@ -3096,11 +3096,11 @@ function catTileHTML(c){
   return '<button class="catitem catpremium" data-cat="' + c.id + '" aria-label="' + esc(capText(c.name)) + '"><span class="catic">' + inner + '</span>' + label + "</button>";
 }
 const BANNERS = [
- {cls:"bny", img:1119, tag:"✦ HAPPY NEW YEAR 2027", h:"Happy New Year 2027", p:"Shop Smart Save More — grocery & daily essentials delivered in Raichur.", cta:"Shop now", act:"cat:6"},
- {cls:"b2", img:1015, tag:"✨ FREE DELIVERY", h:"Free Delivery", p:"Above ₹999 · Below ₹999, delivery fee is ₹99. Delivery 11 am–7 pm in Raichur city limits.", cta:"Shop grocery", act:"cat:1"},
- {cls:"b3", img:1011, tag:"🎁 GIFTS", h:"Soaps & skincare", p:"Dettol, Dermatouch, Cetaphil and more daily care essentials.", cta:"Shop now", act:"cat:6"},
- {cls:"bgrocery", img:3239, tag:"🛒 GROCERY", h:"Grocery & Daily Essentials", p:"Daily needs and household essentials at shop prices.", cta:"Shop grocery", act:"cat:1"},
- {cls:"bbaby", img:2124, tag:"👶 BABY CARE", h:"Baby Care Essentials", p:"Diapers, wipes and baby daily care in one place.", cta:"Shop baby care", act:"cat:9"}
+ {cls:"bny", src:"img/banner-ai-1.txt", tag:"✦ HAPPY NEW YEAR 2027", h:"Happy New Year 2027", p:"Shop Smart Save More — grocery & daily essentials delivered in Raichur.", cta:"Shop now", act:"cat:6"},
+ {cls:"b2", src:"img/banner-ai-2.txt", tag:"✨ FREE DELIVERY", h:"Free Delivery", p:"Above ₹999 · Below ₹999, delivery fee is ₹99. Delivery 11 am–7 pm in Raichur city limits.", cta:"Shop grocery", act:"cat:1"},
+ {cls:"b3", src:"img/banner-ai-3.txt", tag:"🎁 GIFTS", h:"Soaps & skincare", p:"Dettol, Dermatouch, Cetaphil and more daily care essentials.", cta:"Shop now", act:"cat:6"},
+ {cls:"bgrocery", src:"img/banner-ai-4.txt", tag:"🛒 GROCERY", h:"Grocery & Daily Essentials", p:"Daily needs and household essentials at shop prices.", cta:"Shop grocery", act:"cat:1"},
+ {cls:"bbaby", src:"img/banner-ai-5.txt", tag:"👶 BABY CARE", h:"Baby Care Essentials", p:"Diapers, wipes and baby daily care in one place.", cta:"Shop baby care", act:"cat:9"}
 ];
 
 
@@ -3113,7 +3113,7 @@ function homeHTML(){
     ? "<div><b>Shop closed now — order accepted, delivery tomorrow (" + st.tomorrow + ").</b> Pay now, delivery tomorrow " + esc(S.deliveryText) + ". Shop opens " + st.opensLabel + ".</div></div>"
     : "<div><b>Shop opens " + st.opensLabel + " — order accepted, delivery today (" + st.today + ").</b> Pay now, delivery today " + esc(S.deliveryText) + ".</div></div>");
   h += '<div class="banner" id="banner"><div class="btrack" id="btrack">'
-    + BANNERS.map(b=>{const bp=PRODUCTS.find(p=>p.id===b.img);const bh=b.cls.indexOf("b2")>-1?"Free Delivery":b.h;const bpTxt=b.cls.indexOf("b2")>-1?"Above "+inr(S.freeAbove)+" · Below "+inr(S.freeAbove)+", delivery fee is "+inr(S.deliveryFee)+". Delivery "+S.deliveryText+" in Raichur city limits.":b.p;return '<button class="bslide ' + b.cls + '" data-banner="' + b.act + '" aria-label="' + bh + '"><span class="bcopy"><span class="tag">' + b.tag + "</span><h2>" + bh + "</h2><p>" + bpTxt + '</p><span class="cta">' + b.cta + " " + ic("right") + '</span></span><span class="bvisual">' + (bp&&bp.img?'<img class="bimg" src="'+bp.img+'" alt="" loading="lazy" decoding="async">':"") + "</span></button>";}).join("")
+    + BANNERS.map(b=>{const bp=b.src?{img:b.src}:PRODUCTS.find(p=>p.id===b.img);const bh=b.cls.indexOf("b2")>-1?"Free Delivery":b.h;const bpTxt=b.cls.indexOf("b2")>-1?"Above "+inr(S.freeAbove)+" · Below "+inr(S.freeAbove)+", delivery fee is "+inr(S.deliveryFee)+". Delivery "+S.deliveryText+" in Raichur city limits.":b.p;return '<button class="bslide ' + b.cls + '" data-banner="' + b.act + '" aria-label="' + bh + '"><span class="bcopy"><span class="tag">' + b.tag + "</span><h2>" + bh + "</h2><p>" + bpTxt + '</p><span class="cta">' + b.cta + " " + ic("right") + '</span></span><span class="bvisual">' + (bp&&bp.img?'<img class="bimg" src="'+bp.img+'" alt="" loading="lazy" decoding="async">':"") + "</span></button>";}).join("")
     + '</div>' + '<div class="dots" id="bdots">' + BANNERS.map((_,i)=>'<button data-dot="' + i + '" aria-label="Banner ' + (i+1) + '"></button>').join("") + "</div></div>";
   h += '<div class="sec"><div class="sechead"><div><span class="kicker">Browse</span><h2>Shop by category</h2></div></div><div class="catstrip">'
     + CATS.map(catTileHTML).join("") + "</div></div>";
@@ -6631,5 +6631,10 @@ function tick(now){
 requestAnimationFrame(tick);
 setInterval(wrap,2000);
 })();</script>
+<style id="cm-banner-ai-images">
+/* AI banner slide images: full-bleed premium photo in the visual box, no white padding */
+.bvisual{padding:0!important;border-radius:18px!important}
+.bslide .bimg,.bimg{padding:0!important;object-fit:cover!important;object-position:center center!important;border-radius:18px!important;background:transparent!important}
+</style>
 </body>
 </html>
