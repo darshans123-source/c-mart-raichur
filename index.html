@@ -6711,5 +6711,41 @@ try{
 @media(max-width:380px){.cbox .pimg,.card .pimg,.pcard .pimg{height:124px!important}}
 @media(min-width:768px){.cbox .pimg,.card .pimg,.pcard .pimg{height:200px!important;padding:4px!important}.listmain .cbox .pimg{height:188px!important}}
 </style>
+<style id="cm-button-glitch-audit">
+/* Ella button glitch audit fix */
+button,[role="button"],a.bigbtn{touch-action:manipulation!important;-webkit-tap-highlight-color:transparent!important;cursor:pointer}
+button{pointer-events:auto}
+button:disabled,button[disabled]{pointer-events:none!important;opacity:.55!important;cursor:not-allowed!important}
+button:focus-visible,a:focus-visible,[role="button"]:focus-visible{outline:3px solid rgba(245,179,1,.85)!important;outline-offset:2px!important}
+.overlay{z-index:450!important}
+#gpsOverlay{z-index:460!important}
+#loginOverlay,#chatOverlay{z-index:455!important}
+.toast{z-index:600!important;pointer-events:none!important}
+.cm-nyfx,.cm-nypill,.offbadge,.bdg{pointer-events:none!important}
+.heart{z-index:6!important}
+.pimg{position:relative!important;z-index:1!important}
+.cunit{position:relative!important;z-index:5!important}
+.addbtn,.stepper button,.sizechip,.chip,.seeall,.backbtn{min-height:36px!important}
+.stepper button{min-width:36px!important;flex:1 1 0!important}
+nav.bottom button,#bottomNav button{min-height:52px!important;min-width:0!important}
+#cmStickyCart{pointer-events:auto!important}
+.sheet .close{z-index:5!important;min-width:40px!important;min-height:40px!important}
+</style>
+<script id="cm-button-glitch-audit-js">(function(){
+/* Buttons without type inside a form submit by default — glitch. All real submit buttons already type=submit. */
+function fixTypes(root){(root||document).querySelectorAll('button:not([type])').forEach(function(b){b.type='button';});}
+fixTypes(document);
+new MutationObserver(function(ms){ms.forEach(function(m){m.addedNodes.forEach(function(n){if(n.nodeType===1){if(n.tagName==='BUTTON'&&!n.type)n.type='button';fixTypes(n);}});});}).observe(document.body,{childList:true,subtree:true});
+/* Double-tap guard for navigation/wishlist/buy (not ADD/stepper/size — rapid qty tap is intentional) */
+var lastKey='',lastAt=0;
+document.addEventListener('click',function(e){
+ var t=e.target.closest&&e.target.closest('[data-act],[data-nav],[data-cat],[data-banner],[data-open],[data-wish],[data-pdbuy]');
+ if(!t)return;
+ var key=(t.dataset.act||t.dataset.nav||t.dataset.cat||t.dataset.banner||t.dataset.open||t.dataset.wish||t.dataset.pdbuy)+'|'+(t.textContent||'').trim().slice(0,40);
+ var now=Date.now();
+ if(key===lastKey&&now-lastAt<550){e.preventDefault();e.stopPropagation();e.stopImmediatePropagation();return;}
+ lastKey=key;lastAt=now;
+},true);
+})();</script>
 </body>
 </html>
