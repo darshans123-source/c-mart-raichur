@@ -6670,5 +6670,14 @@ document.addEventListener('focusin',function(e){
 }
 .card .cimg,.pcard .cimg,.card img,.pcard img{background:#fff!important}
 </style>
+<style id="cm-smooth-fast">
+/* Smooth fast: no per-card float/blur in long lists, render offscreen sections lazily */
+.card,.pcard,.catcard,.prod,.item{animation:none!important;contain:layout style paint}
+.card img,.pcard img,.prod img{animation:none!important}
+section,.rail,.sec{content-visibility:auto;contain-intrinsic-size:auto 520px}
+*{scroll-behavior:auto!important}
+img{decoding:async}
+@media(max-width:1023px){.card,.pcard,section,.panel{backdrop-filter:none!important;-webkit-backdrop-filter:none!important}}
+</style>
 </body>
 </html>
