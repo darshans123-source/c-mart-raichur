@@ -6306,7 +6306,7 @@ input,select,textarea{background:rgba(255,255,255,.94)!important;border:1px soli
 @media (prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
 </style>
 <style id="rotating-search-placeholder">#searchInput::placeholder{transition:opacity .35s ease}#searchInput.ph-fade::placeholder{opacity:0}</style>
-<script>(function(){var i=document.getElementById('searchInput');if(!i)return;var words=['Search shampoo','Search soap','Search atta','Search oil','Search diapers'],n=0,t=null;function tick(){if(document.activeElement===i||i.value)return;i.classList.add('ph-fade');setTimeout(function(){if(document.activeElement!==i&&!i.value){n=(n+1)%words.length;i.placeholder=words[n]+'…'}i.classList.remove('ph-fade')},360)}function start(){if(!t)t=setInterval(tick,2600)}function stop(){if(t){clearInterval(t);t=null}i.classList.remove('ph-fade')}i.placeholder=words[0]+'…';start();i.addEventListener('focus',stop);i.addEventListener('input',stop);i.addEventListener('blur',function(){if(!i.value)start()})})();</script>
+<script>(function(){var i=document.getElementById('searchInput');if(!i)return;var words=['Search Personal Care','Search Baby Care','Search Perfumes','Search Fashion','Search Grocery','Search Toys','Search Electronics','Search Smart Gadgets','Search Home Appliances','Search Watches','Search Footwear','Search Sunglasses','Search Sports & Fitness','Search Food & Health','Search Pet Store','Search Furnishing','Search Auto Accessories','Search Appliances','Search Home Decor'],n=0,t=null;function tick(){if(document.activeElement===i||i.value)return;i.classList.add('ph-fade');setTimeout(function(){if(document.activeElement!==i&&!i.value){n=(n+1)%words.length;i.placeholder=words[n]+'…'}i.classList.remove('ph-fade')},360)}function start(){if(!t)t=setInterval(tick,2600)}function stop(){if(t){clearInterval(t);t=null}i.classList.remove('ph-fade')}i.placeholder=words[0]+'…';start();i.addEventListener('focus',stop);i.addEventListener('input',stop);i.addEventListener('blur',function(){if(!i.value)start()})})();</script>
 <style id="dmart-banner-slides">
 .banner{margin:12px 0 6px!important;border-radius:22px!important;overflow:hidden!important;box-shadow:0 18px 38px -22px rgba(4,40,46,.55)!important;touch-action:pan-y!important}
 .btrack{display:flex!important;transition:transform .55s cubic-bezier(.22,.8,.3,1)!important;will-change:transform}
@@ -6661,5 +6661,14 @@ document.addEventListener('focusin',function(e){
 });
 })();
 </script>
+<style id="cm-card-pink-green-glass">
+/* Card background: pink + green glass premium, image box white clean */
+.card,.pcard,.catcard,.tile{
+ background:linear-gradient(145deg,rgba(255,214,232,.72) 0%,rgba(255,255,255,.82) 42%,rgba(196,245,214,.72) 100%)!important;
+ border:1px solid rgba(255,255,255,.95)!important;
+ box-shadow:0 10px 28px rgba(190,80,130,.12),0 10px 28px rgba(20,140,90,.12),inset 0 1px 0 rgba(255,255,255,.95)!important;
+}
+.card .cimg,.pcard .cimg,.card img,.pcard img{background:#fff!important}
+</style>
 </body>
 </html>
