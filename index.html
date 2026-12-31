@@ -6548,5 +6548,15 @@ body{background:radial-gradient(720px 460px at 2% -6%,rgba(236,72,153,.36),trans
 @media(min-width:768px){.cbox .pimg,.card .pimg{height:150px!important;padding:8px!important}}
 @media(prefers-reduced-motion:reduce){.sechead h2::after{animation:none!important}}
 </style>
+<style id="cm-img-float">
+/* Images swalpa moving premium subtle float — transform only, no layout shift. */
+@keyframes cmImgFloat{from{transform:translateY(1.5px) scale(1)}to{transform:translateY(-2.5px) scale(1.015)}}
+.cbox .pimg img,.card .pimg img{animation:cmImgFloat 4.8s ease-in-out infinite alternate!important;will-change:transform}
+.rail .card:nth-child(2n) .pimg img,.grid .card:nth-child(2n) .pimg img{animation-delay:-1.6s!important}
+.rail .card:nth-child(3n) .pimg img,.grid .card:nth-child(3n) .pimg img{animation-delay:-3.1s!important}
+.bslide .bimg{animation:cmImgFloat 5.5s ease-in-out infinite alternate!important}
+.cthumb img,.catitem img{animation:cmImgFloat 5.2s ease-in-out infinite alternate!important}
+@media(prefers-reduced-motion:reduce){.cbox .pimg img,.card .pimg img,.bslide .bimg,.cthumb img,.catitem img{animation:none!important}}
+</style>
 </body>
 </html>
