@@ -58,7 +58,7 @@ async function readStore(){
   let store;
   try{ store=decrypt(text); }catch(e){ throw new Error("decrypt"); }
   store.products=store.products||{}; store.orders=store.orders||{}; store.customers=store.customers||{};
-  return {store,sha:j.sha};
+  return {store,sha};
 }
 async function writeStore(store,sha){
   const body={message:"C Mart data update",content:Buffer.from(encrypt(store),"utf8").toString("base64"),branch:DATA_BRANCH};
