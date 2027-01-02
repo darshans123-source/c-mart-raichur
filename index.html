@@ -2561,14 +2561,16 @@ function loadRemoteProducts(force){
       const nextCats = rows.filter(r=>r && r.data && r.data.kind === "category" && r.data.category)
         .map(r=>({id:+r.id, deleted:!!r.data.deleted, category:r.data.category, updatedAt:r.data.updatedAt || ""}));
       const bannerRow = rows.find(r=>r && r.data && r.data.kind === "banner" && r.data.banner);
-      const nextBanner = bannerRow ? bannerRow.data.banner : null;
+      const nextBanner = bannerRow ? {...bannerRow.data.banner, updatedAt:bannerRow.data.banner.updatedAt || bannerRow.data.updatedAt || ""} : null;
       const changed = JSON.stringify(next) !== JSON.stringify(remoteProductRows)
         || JSON.stringify(nextCats) !== JSON.stringify(remoteCategoryRows)
         || JSON.stringify(nextBanner) !== JSON.stringify(remoteBanner);
       remoteProductRows = next; cacheRemoteProducts();
       remoteCategoryRows = nextCats; store.set("remoteCategories", remoteCategoryRows);
+      const bannerChanged = JSON.stringify(nextBanner) !== JSON.stringify(remoteBanner);
       remoteBanner = nextBanner; store.set("remoteBanner", remoteBanner);
-      if (window.__cmAdminUnlocked) migrateRemoteImagesToGitHub();
+      if (bannerChanged && typeof applyBannerToDOM === "function") applyBannerToDOM();
+      if (window.__cmAdminUnlocked){ migrateRemoteImagesToGitHub(); if (typeof migrateLocalBanner === "function") migrateLocalBanner(); }
       if (changed){
         rebuildCatalog();
         const busy = view.name === "checkout" || view.name === "confirm" || (view.name === "admin" && (adminTab === "add" || adminTab === "offedit")) || (document.activeElement && /INPUT|TEXTAREA|SELECT/.test(document.activeElement.tagName||""));
@@ -3217,24 +3219,60 @@ const BANNERS = [
 /* dashboard-banner-edit: only the Today banner text is editable in Admin Dashboard Edit (no bulk product discount) */
 const BANNER_DEFAULT = {tag:"🔥 TODAY'S OFFER", h:"Today Up to 80% OFF", p:"Big savings on selected products — Shop Smart Save More, delivered in Raichur.", cta:"Shop deals"};
 function bannerToday(){
+  /* banner-for-all-fix: newest wins. A stale local edit must not mask the
+     live banner other customers see; a newer local edit (save pending)
+     still shows on the Admin phone until it syncs. */
   const local = (adminData().settings || {}).bannerToday;
-  const b = {...BANNER_DEFAULT, ...(remoteBanner || {}), ...(local || {})};
+  const lt = Date.parse((local && local.updatedAt) || "") || 0;
+  const rt = Date.parse((remoteBanner && remoteBanner.updatedAt) || "") || 0;
+  const pick = (local && (!remoteBanner || lt > rt)) ? local : (remoteBanner || local || {});
+  const b = {...BANNER_DEFAULT, ...pick};
   return {tag:String(b.tag||BANNER_DEFAULT.tag).slice(0,40), h:String(b.h||BANNER_DEFAULT.h).slice(0,60),
-    p:String(b.p||BANNER_DEFAULT.p).slice(0,160), cta:String(b.cta||BANNER_DEFAULT.cta).slice(0,30)};
+    p:String(b.p||BANNER_DEFAULT.p).slice(0,160), cta:String(b.cta||BANNER_DEFAULT.cta).slice(0,30),
+    updatedAt:b.updatedAt || ""};
 }
-function syncBannerLive(banner){
+function applyBannerToDOM(){
+  const slide = document.querySelector("#btrack .bslide");
+  if (!slide) return;
+  const b = bannerToday();
+  const set = (sel,v)=>{ const el = slide.querySelector(sel); if (el && el.textContent !== v) el.textContent = v; };
+  set(".tag", b.tag); set("h2", b.h); set("p", b.p);
+  const cta = slide.querySelector(".cta");
+  if (cta && cta.firstChild) cta.firstChild.textContent = b.cta + " ";
+  slide.setAttribute("aria-label", b.h);
+}
+let bannerSyncing = false;
+function migrateLocalBanner(){
+  /* banner edited before the free-store move / during quota block lives
+     only on the Admin phone — push it live automatically on Admin unlock */
+  if (bannerSyncing || !window.__cmAdminUnlocked) return;
+  const pending = store.get("pendingBannerSync", null);
+  const local = (adminData().settings || {}).bannerToday;
+  const cand = (pending && pending.banner) || local;
+  if (!cand || !cand.h) return;
+  const ct = Date.parse(cand.updatedAt || "") || 0;
+  const rt = Date.parse((remoteBanner && remoteBanner.updatedAt) || "") || 0;
+  if (remoteBanner && remoteBanner.h === cand.h && remoteBanner.tag === cand.tag && rt >= ct) return;
+  if (remoteBanner && rt > ct && !pending) return;
+  syncBannerLive({...cand, updatedAt:cand.updatedAt || new Date().toISOString()}, true);
+}
+function syncBannerLive(banner, quiet){
+  if (bannerSyncing) return Promise.resolve(false);
+  bannerSyncing = true;
+  banner = {...banner, updatedAt:banner.updatedAt || new Date().toISOString()};
   const rowId = 700000000001;
-  const data = {kind:"banner", deleted:false, banner, updatedAt:new Date().toISOString()};
-  toast("Making banner live for all customers\u2026");
+  const data = {kind:"banner", deleted:false, banner, updatedAt:banner.updatedAt};
+  if (!quiet) toast("Making banner live for all customers\u2026");
   const attempt = ()=>sbUpsert("products", {id:rowId, data}).then(ok=> ok
     ? sbFetch("products?id=eq." + rowId + "&select=id,data").then(r=>r.ok ? r.json() : null)
         .then(rows=>{ const d = rows && rows[0] && rows[0].data; return !!(d && d.banner && d.banner.h === banner.h); }).catch(()=>false)
     : false);
   return attempt().then(ok=> ok ? true : attempt()).then(ok=>{
-    if (ok){ remoteBanner = banner; store.set("remoteBanner", remoteBanner); toast("Banner live for all customers \u2713"); }
-    else toast("Banner saved on this phone — internet bandaga matte Save madi");
+    bannerSyncing = false;
+    if (ok){ remoteBanner = banner; store.set("remoteBanner", remoteBanner); store.set("pendingBannerSync", null); applyBannerToDOM(); toast("Banner live for all customers \u2713"); }
+    else { store.set("pendingBannerSync", {banner}); if (!quiet) toast("Banner saved on this phone — Admin unlock/internet bandaga auto live agutte"); }
     return ok;
-  });
+  }).catch(()=>{ bannerSyncing = false; store.set("pendingBannerSync", {banner}); return false; });
 }
 function homeHTML(){
   const st = storeState();
@@ -3248,7 +3286,7 @@ function homeHTML(){
       ? "<b>Shop closed now — order accepted, delivery tomorrow (" + st.tomorrow + ").</b> Pay now, delivery tomorrow " + esc(S.deliveryText) + ". Shop opens " + st.opensLabel + "."
       : "<b>Shop opens " + st.opensLabel + " — order accepted, delivery today (" + st.today + ").</b> Pay now, delivery today " + esc(S.deliveryText) + ".") + "</div></div>";
   h += '<div class="banner" id="banner"><div class="btrack" id="btrack">'
-    + BANNERS.map((b,i)=>{const bp=b.src?{img:b.src}:PRODUCTS.find(p=>p.id===b.img);const bt=i===0?bannerToday():b;const bh=b.cls.indexOf("b2")>-1?"Free Delivery":bt.h;const bpTxt=b.cls.indexOf("b2")>-1?"Above "+inr(S.freeAbove)+" · Below "+inr(S.freeAbove)+", delivery fee is "+inr(S.deliveryFee)+". Delivery "+S.deliveryText+" in Raichur city limits.":bt.p;return '<button class="bslide ' + b.cls + '" data-banner="' + b.act + '" aria-label="' + esc(bh) + '"><span class="bcopy"><span class="tag">' + esc(bt.tag) + "</span><h2>" + esc(bh) + "</h2><p>" + esc(bpTxt) + '</p><span class="cta">' + esc(bt.cta) + " " + ic("right") + '</span></span><span class="bvisual">' + (bp&&bp.img?'<img class="bimg" src="'+bp.img+'" alt="" loading="lazy" decoding="async">':"") + "</span></button>";}).join("")
+    + BANNERS.map((b,i)=>{const bp=b.src?{img:b.src}:PRODUCTS.find(p=>p.id===b.img);const bt=i===0?bannerToday():b;const bh=b.cls.indexOf("b2")>-1?"Free Delivery":bt.h;const bpTxt=b.cls.indexOf("b2")>-1?"Above "+inr(S.freeAbove)+" · Below "+inr(S.freeAbove)+", delivery fee is "+inr(S.deliveryFee)+". Delivery "+S.deliveryText+" in Raichur city limits.":bt.p;return '<button class="bslide ' + b.cls + '" data-banner="' + b.act + '" aria-label="' + esc(bh) + '"><span class="bcopy"><span class="tag">' + esc(bt.tag) + "</span><h2>" + esc(bh) + "</h2><p>" + esc(bpTxt) + '</p><span class="cta">' + esc(bt.cta) + " " + ic("right") + '</span></span><span class="bvisual">' + (bp&&bp.img?'<img class="bimg" src="data:image/svg+xml;utf8,<svg xmlns=%22http://www.w3.org/2000/svg%22 width=%22480%22 height=%22480%22><rect width=%22480%22 height=%22480%22 fill=%22white%22/></svg>" data-img-src="'+bp.img+'" alt="" loading="'+(i===0?"eager":"lazy")+'" decoding="async">':"") + "</span></button>";}).join("")
     + '</div>' + '<div class="dots" id="bdots">' + BANNERS.map((_,i)=>'<button data-dot="' + i + '" aria-label="Banner ' + (i+1) + '"></button>').join("") + "</div></div>";
   h += '<div class="sec"><div class="sechead"><div><span class="kicker">Browse</span><h2>Shop by category</h2></div></div><div class="catstrip">'
     + CATS.map(catTileHTML).join("") + "</div></div>";
@@ -4920,7 +4958,7 @@ function bindAdmin(){
     bannerForm.addEventListener("submit", e=>{
       e.preventDefault();
       const f = new FormData(bannerForm);
-      const banner = {tag:String(f.get("tag")||"").trim().slice(0,40) || BANNER_DEFAULT.tag,
+      const banner = {updatedAt:new Date().toISOString(), tag:String(f.get("tag")||"").trim().slice(0,40) || BANNER_DEFAULT.tag,
         h:String(f.get("h")||"").trim().slice(0,60) || BANNER_DEFAULT.h,
         p:String(f.get("p")||"").trim().slice(0,160), cta:String(f.get("cta")||"").trim().slice(0,30) || BANNER_DEFAULT.cta};
       const d = adminData(); d.settings = {...(d.settings||{}), bannerToday:banner};
@@ -4929,9 +4967,10 @@ function bindAdmin(){
     });
     const bannerReset = $("#bannerReset");
     if (bannerReset) bannerReset.addEventListener("click", ()=>{
-      const d = adminData(); d.settings = {...(d.settings||{}), bannerToday:{...BANNER_DEFAULT}};
+      const resetBanner = {...BANNER_DEFAULT, updatedAt:new Date().toISOString()};
+      const d = adminData(); d.settings = {...(d.settings||{}), bannerToday:resetBanner};
       if (!adminSave(d, null)) return;
-      syncBannerLive({...BANNER_DEFAULT}).then(()=>{ if (adminUnlocked && view.name==="admin") render(); });
+      syncBannerLive(resetBanner).then(()=>{ if (adminUnlocked && view.name==="admin") render(); });
     });
   }
   /* products search + row actions (delegated, survives list re-render) */
