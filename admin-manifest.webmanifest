@@ -1,0 +1,72 @@
+{
+  "name": "C MART Admin \u2014 Shop Workers",
+  "short_name": "C MART Admin",
+  "description": "C MART shop workers Admin only: products, banner and orders update. PIN login required.",
+  "id": "/admin",
+  "start_url": "/admin?source=admin-app",
+  "scope": "/",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#ffffff",
+  "theme_color": "#0a7a42",
+  "lang": "en-IN",
+  "categories": [
+    "business",
+    "productivity"
+  ],
+  "icons": [
+    {
+      "src": "/api/icon?size=192",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "/api/icon?size=512",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "/api/icon?size=maskable",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
+    }
+  ],
+  "shortcuts": [
+    {
+      "name": "Products update",
+      "short_name": "Products",
+      "url": "/admin?tab=products",
+      "icons": [
+        {
+          "src": "/api/icon?size=192",
+          "sizes": "192x192"
+        }
+      ]
+    },
+    {
+      "name": "Orders nodi",
+      "short_name": "Orders",
+      "url": "/admin?tab=orders",
+      "icons": [
+        {
+          "src": "/api/icon?size=192",
+          "sizes": "192x192"
+        }
+      ]
+    },
+    {
+      "name": "Banner edit",
+      "short_name": "Banner",
+      "url": "/admin?tab=offedit",
+      "icons": [
+        {
+          "src": "/api/icon?size=192",
+          "sizes": "192x192"
+        }
+      ]
+    }
+  ]
+}

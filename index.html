@@ -4,7 +4,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<script>/* admin-route: /admin or #admin opens Shop Admin directly (PIN still required) */(function(){try{var p=location.pathname.replace(/\/+$/,"");if(p==="/admin"||location.hash==="#admin"){document.documentElement.classList.add("admin-route");document.title="C Mart Admin \u2014 cmartonline.in";}}catch(e){}})();</script>
+<script>/* admin-route: /admin or #admin opens Shop Admin directly (PIN still required) */(function(){try{var p=location.pathname.replace(/\/+$/,"");if(p==="/admin"||location.hash==="#admin"){document.documentElement.classList.add("admin-route");document.title="C MART Admin";var _m=document.querySelector('link[rel="manifest"]');if(_m)_m.href="/admin-manifest.webmanifest";}}catch(e){}})();</script>
 <title>C MART Raichur — Shopping Mart Near Me | Online Shopping & Home Delivery</title>
 <meta name="description" content="C MART Raichur — shopping mart near me in Raichur, Karnataka. Shop grocery, personal care, baby care, fashion, watches, footwear, electronics & daily needs online at cmartonline.in. Home delivery in Raichur city limits 11 am–7 pm, free delivery above ₹999. Call/WhatsApp 7676523515.">
 <meta name="keywords" content="C MART Raichur, shopping mart near me, shop near me, mart near me, shopping near me Raichur, supermarket near me Raichur, grocery shop near me Raichur, C Mart, C Mart Raichur, cmart, c mart online, cmartonline, cmartonline.in, C Mart online shopping, raichur mart, mart near me, mart in Raichur, C Mart shop, C Mart store Raichur, online shopping Raichur, grocery shop Raichur, supermarket Raichur, kirana online Raichur, kirana store Raichur, general store Raichur, departmental store Raichur, daily needs shop Raichur, shopping shop Raichur, wholesale shop Raichur, retail shop Raichur, best shop in Raichur, shop near me Raichur, stores near me Raichur, order online Raichur, home delivery Raichur, grocery delivery Raichur, online grocery Raichur, Blinkit alternative Raichur, quick delivery Raichur, Raichur online store, buy online Raichur Karnataka, personal care Raichur, baby care Raichur, perfumes Raichur, fashion Raichur, grocery Raichur, toys Raichur, electronics Raichur, smart gadgets Raichur, home appliances Raichur, watches Raichur, footwear Raichur, sunglasses Raichur, sports and fitness Raichur, food and health Raichur, pet store Raichur, furnishing Raichur, auto accessories Raichur, appliances Raichur, home decor Raichur, shampoo online Raichur, soap online, diaper online Raichur, perfume online, watch online Raichur, shoes online Raichur, sunglasses online, toys online, gadgets online, charger cable earbuds Raichur, face wash sunscreen, toothpaste, detergent washing powder, kitchen items Raichur, baby products Raichur, raichur angadi, raichur online shopping, manege delivery raichur, dinasi angadi raichur, ರಾಯಚೂರು ಅಂಗಡಿ, ಆನ್‌ಲೈನ್ ಶಾಪಿಂಗ್ ರಾಯಚೂರು, ರಾಯಚೂರು ಕಿರಾಣಿ ಅಂಗಡಿ, ಮನೆಗೆ ಡೆಲಿವರಿ ರಾಯಚೂರು, ಸಿ ಮಾರ್ಟ್ ರಾಯಚೂರು">
@@ -2136,7 +2136,14 @@ button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible{ou
 @media(max-width:480px){.store99{padding:14px;gap:11px}.store99 .s99price{font-size:24px;padding:10px 11px}.store99 .s99copy b{font-size:19px}.store99 .s99cta{display:none}}
 @media(prefers-reduced-motion:reduce){.store99:active{transform:none}}
 </style>
-</head>
+<style>/* worker-admin-easy: big buttons for shop workers */
+.admin-route .admintabs .chip{min-height:56px;font-size:17px;font-weight:800;padding:14px 16px}
+.workerquick{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin:0 0 14px}
+.workerquick button{min-height:84px;border:0;border-radius:18px;font-size:18px;font-weight:900;color:#fff;padding:14px 10px;line-height:1.25;cursor:pointer}
+.workerquick button small{display:block;font-size:13px;font-weight:700;opacity:.92;margin-top:4px}
+.wq-prod{background:#0a7a42}.wq-order{background:#7c3aed}.wq-banner{background:#e11d63}.wq-add{background:#f59e0b;color:#111!important}
+@media(max-width:380px){.workerquick button{font-size:16px;min-height:76px}}
+</style></head>
 
 <body>
 <noscript><section id="cm-static-catalog" style="font-family:system-ui,sans-serif;max-width:820px;margin:0 auto;padding:24px 20px;line-height:1.6;color:#102a2e">
@@ -4019,8 +4026,10 @@ function checkoutHTML(){
   h += '<div class="panel" style="text-align:center">'
     + '<div style="font-size:15px;font-weight:800;color:#33544c">Total to pay</div>'
     + '<div style="font-size:34px;font-weight:900;color:#053b34">' + inr(total) + '</div>'
-    + '<p class="note" style="margin:4px 0 14px"><b>Prepaid only — No Cash on Delivery.</b> Pay securely with PhonePe to confirm your order.</p>'
-    + '<button class="bigbtn" id="phonepePayBtn" type="submit" style="min-height:60px;font-size:17px;background:linear-gradient(135deg,#5f259f,#3b1470);color:#fff">Pay with PhonePe · ' + inr(total) + "</button>"
+    + '<p class="note" style="margin:4px 0 14px"><b>Prepaid only — No Cash on Delivery.</b> Pay by UPI, then tap WhatsApp to confirm your order with the shop.</p>'
+    + '<a class="bigbtn paydone" id="upiPayBtn" href="upi://pay?pa=336275658093353@cnrb&pn=C%20Mart&am=' + total + '&cu=INR" style="display:flex;align-items:center;justify-content:center;gap:8px;min-height:60px;font-size:17px;background:linear-gradient(135deg,#0a7a1e,#043d0f);color:#fff;text-decoration:none">' + ic("wallet") + "Pay by UPI · " + inr(total) + "</a>"
+    + '<button class="bigbtn paydone" id="waOrderBtn" type="button" style="min-height:60px;font-size:17px;margin-top:10px;background:#25d366;color:#063b1e">' + ic("msg") + "Order on WhatsApp · " + inr(total) + "</button>"
+    + '<button class="bigbtn ghost" id="phonepePayBtn" type="submit" style="min-height:48px;font-size:14px;margin-top:10px;color:#5f259f;border-color:#cbb8ea">Pay with PhonePe · ' + inr(total) + "</button>"
     + "</div>";
   if (!st.open) h += '<p class="note" style="text-align:center;margin-top:10px">' + (st.deliveryTomorrow ? "Shop closed now — order accepted, delivery tomorrow (" + st.tomorrow + "), " : "Shop opens " + st.opensLabel + " — order accepted, delivery today (" + st.today + "), ") + esc(S.deliveryText) + '.</p>';
   h += "</form></div>";
@@ -4139,7 +4148,7 @@ function catsHTML(){
 }
 /* admin: full edit/add (products, categories, settings, orders) — saved on this device */
 let adminUnlocked = false; window.__cmAdminUnlocked = false;
-let adminTab = "dashboard", adminSubCatId = null, adminQuery = "", adminCatFilter = "all", adminSubFilter = "", adminShowCount = 50, adminPayQuery = "", adminCustQuery = "", editingId = null, pendingImg = undefined;
+let adminTab = (function(){try{var q=new URLSearchParams(location.search).get("tab");return ["dashboard","offedit","products","add","categories","subcats","orders","more"].includes(q)?q:"dashboard";}catch(e){return "dashboard";}})(), adminSubCatId = null, adminQuery = "", adminCatFilter = "all", adminSubFilter = "", adminShowCount = 50, adminPayQuery = "", adminCustQuery = "", editingId = null, pendingImg = undefined;
 const ADMIN_TABS = [["dashboard","🏠 Home"],["offedit","🔥 Dashboard Edit"],["products","🛍️ Products"],["categories","🗂️ Categories"],["subcats","🏷️ Sub Categories"],["orders","📦 Orders"],["more","⚙️ More"]]; /* admin-simple-top-add */
 function waCustomerLink(o){
   const phone = String(o.phone||"").replace(/\D/g,"");
@@ -4172,7 +4181,12 @@ function adminDashboardHTML(){
   const today = new Date().toDateString();
   const todays = orders.filter(o=>new Date(o.placedAt).toDateString()===today);
   const hidden = ALL_PRODUCTS.filter(p=>p.active===false).length;
-  let h = '<div class="adminbtns admintopbtns"><button class="chip on" data-admintab="add">' + ic("plus") + 'Add Product</button>'
+  let h = '<div class="workerquick">'
+    + '<button type="button" class="wq-prod" data-admintab="products">🛍️ Products<small>Product update madi</small></button>'
+    + '<button type="button" class="wq-order" data-admintab="orders">📦 Orders<small>Order nodi</small></button>'
+    + '<button type="button" class="wq-banner" data-admintab="offedit">🔥 Banner<small>Dashboard Edit</small></button>'
+    + '<button type="button" class="wq-add" data-admintab="add">➕ Add Product<small>Hosa product haki</small></button></div>';
+  h += '<div class="adminbtns admintopbtns"><button class="chip on" data-admintab="add">' + ic("plus") + 'Add Product</button>'
     + '<button class="chip" data-admintab="products">✏️ Edit Product</button>'
     + '<button class="chip" data-admintab="subcats">Sub Categories</button></div>';
   h += '<button type="button" class="bigbtn gold" data-admintab="offedit" style="margin:0 0 14px">🔥 Dashboard Edit — Banner</button>'; /* admin-dashboard-edit-separate-button */
