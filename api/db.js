@@ -42,12 +42,21 @@ async function ensureBranch(){
   return c.ok||c.status===422;
 }
 async function readStore(){
+  /* updates-for-all-fix: read directly (no ensureBranch call first — that
+     extra GitHub call was failing and blocking every customer load).
+     Ciphertext is public-safe, so fall back to unauthenticated raw read
+     if the token is rejected; decryption still needs the server key. */
   const r=await gh("/repos/"+REPO+"/contents/"+PATH+"?ref="+encodeURIComponent(DATA_BRANCH),{method:"GET"});
   if(r.status===404) return {store:{products:{},orders:{},customers:{}},sha:null};
-  if(!r.ok) throw new Error("read");
-  const j=await r.json();
-  const text=Buffer.from(j.content||"","base64").toString("utf8");
-  const store=decrypt(text);
+  let text=null, sha=null;
+  if(r.ok){ const j=await r.json(); sha=j.sha; text=Buffer.from(j.content||"","base64").toString("utf8"); }
+  else {
+    const raw=await fetch("https://raw.githubusercontent.com/"+REPO+"/"+DATA_BRANCH+"/"+PATH+"?t="+Date.now(),{headers:{"User-Agent":"c-mart-db"}}).catch(()=>null);
+    if(!raw||!raw.ok) throw new Error("read_"+r.status);
+    text=await raw.text();
+  }
+  let store;
+  try{ store=decrypt(text); }catch(e){ throw new Error("decrypt"); }
   store.products=store.products||{}; store.orders=store.orders||{}; store.customers=store.customers||{};
   return {store,sha:j.sha};
 }
@@ -58,12 +67,13 @@ async function writeStore(store,sha){
   return r.ok;
 }
 async function mutate(fn){
-  if(!(await ensureBranch())) return false;
+  /* branch already exists once store file is there; only create on demand below */
   for(let i=0;i<4;i++){
     const {store,sha}=await readStore();
     const out=fn(store);
     if(out===false) return false;
     if(await writeStore(store,sha)) return true;
+    if(!sha) await ensureBranch();
   }
   return false;
 }
@@ -90,7 +100,6 @@ module.exports=async(req,res)=>{
     if(!/^\d{6,8}$/.test(pin)) return res.status(400).json({ok:false,error:"Bad PIN"});
     if(rate("pin:"+ip,10)) return res.status(429).json({ok:false,error:"Too many PIN tries"});
     try{
-      if(!(await ensureBranch())) return res.status(502).json({ok:false,error:"Store unavailable"});
       const {store,sha}=await readStore();
       if(!store.adminPin){
         const salt=crypto.randomBytes(16).toString("hex");
@@ -101,11 +110,10 @@ module.exports=async(req,res)=>{
       }
       res.setHeader("Set-Cookie","cm_admin_session="+encodeURIComponent(sessionToken())+"; Path=/; HttpOnly; Secure; SameSite=Lax; Max-Age=43200");
       return res.status(200).json({ok:true});
-    }catch(e){ return res.status(502).json({ok:false,error:"Store unavailable"}); }
+    }catch(e){ return res.status(502).json({ok:false,error:"Store unavailable:"+String(e&&e.message||"err").slice(0,30)}); }
   }
   try{
     if(action==="loadProducts"||action==="loadProduct"||action==="adminOrders"||action==="adminCustomers"||action==="myOrders"){
-      if(!(await ensureBranch())) return res.status(502).json({ok:false,error:"Store unavailable"});
       const {store}=await readStore();
       if(action==="loadProducts") return res.status(200).json({ok:true,rows:Object.entries(store.products).map(([id,data])=>({id:+id,data}))});
       if(action==="loadProduct"){ const data=store.products[String(body.id)]||null;
@@ -148,5 +156,5 @@ module.exports=async(req,res)=>{
       return res.status(ok?200:502).json({ok});
     }
     return res.status(400).json({ok:false,error:"Unknown action"});
-  }catch(e){ return res.status(502).json({ok:false,error:"Store unavailable"}); }
+  }catch(e){ return res.status(502).json({ok:false,error:"Store unavailable:"+String(e&&e.message||"err").slice(0,30)}); }
 };

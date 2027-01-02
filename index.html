@@ -2529,7 +2529,7 @@ window.CMART_DB = {
 };
 /* ---- Admin products live for all customers ---- */
 let remoteProductsLoading = false;
-let remoteLastFetch = +(store.get("remoteLastFetch", 0) || 0), remoteFailUntil = 0; /* egress-quota-fix: free-db: fetch rarely, back off on failure */
+let remoteLastFetch = 0, remoteFailUntil = 0; /* updates-for-all-fix: never persist throttle; fresh fetch every visit */
 function prodLoadingEl(){
   let el = document.getElementById("cmProdLoading");
   if (!el){
@@ -2549,12 +2549,11 @@ function cacheRemoteProducts(){
 function loadRemoteProducts(force){
   if (remoteProductsLoading) return Promise.resolve(false);
   const now = Date.now();
-  if (!force && (now < remoteFailUntil || now - remoteLastFetch < 300000)) return Promise.resolve(false);
-  remoteLastFetch = now; store.set("remoteLastFetch", now);
+  if (!force && (now < remoteFailUntil || now - remoteLastFetch < 20000)) return Promise.resolve(false);
   remoteProductsLoading = true;
   const el = prodLoadingEl(); el.style.display = "block";
   return sbFetch("products?select=id,data&limit=1000")
-    .then(r=>{ if (!r.ok){ remoteFailUntil = Date.now() + 600000; return null; } return r.json(); })
+    .then(r=>{ if (!r.ok){ remoteFailUntil = Date.now() + 30000; return null; } remoteLastFetch = Date.now(); return r.json(); })
     .then(rows=>{
       if (!Array.isArray(rows)) return false;
       const next = rows.filter(r=>r && r.data && r.data.kind !== "category" && (r.data.product || r.data.deleted))
@@ -2604,7 +2603,7 @@ function flushPendingProductSync(){
 }
 window.addEventListener("online", ()=>{ flushPendingProductSync(); loadRemoteProducts(); });
 /* image-change-live-fix: other phones pick up Admin photo/product changes without manual refresh */
-setInterval(()=>{ if (document.visibilityState === "visible") loadRemoteProducts(); }, 300000); /* egress-quota-fix: 30s -> 5min */
+setInterval(()=>{ if (document.visibilityState === "visible") loadRemoteProducts(); }, 30000); /* updates-for-all-fix: 30s poll */
 document.addEventListener("visibilitychange", ()=>{ if (document.visibilityState === "visible") loadRemoteProducts(); });
 window.addEventListener("focus", ()=>loadRemoteProducts());
 function dataUriBytes(u){ return Math.round((u.length - u.indexOf(",") - 1) * 3 / 4); }
