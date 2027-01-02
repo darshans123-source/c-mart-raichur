@@ -41,7 +41,7 @@ async function ensureBranch(){
     body:JSON.stringify({ref:"refs/heads/"+DATA_BRANCH,sha})});
   return c.ok||c.status===422;
 }
-async function readStore(fresh){
+async function readStoreGitHub(fresh){
   if(!fresh && storeCache && Date.now()-storeCacheAt<3000) return {store:JSON.parse(JSON.stringify(storeCache)),sha:null,cached:true};
   /* updates-for-all-fix: read directly (no ensureBranch call first — that
      extra GitHub call was failing and blocking every customer load).
@@ -62,13 +62,63 @@ async function readStore(fresh){
   storeCache=JSON.parse(JSON.stringify(store)); storeCacheAt=Date.now();
   return {store,sha};
 }
+
+/* Neon free database (Vercel integration sets DATABASE_URL).
+   Single-row jsonb store via Neon HTTP SQL API, no npm dependency.
+   Falls back to encrypted GitHub store until DATABASE_URL exists. */
+async function neonSql(query, params){
+  const url = process.env.DATABASE_URL || process.env.POSTGRES_URL || "";
+  if(!url) return null;
+  const host = new URL(url).host;
+  const r = await fetch("https://"+host+"/sql",{method:"POST",
+    headers:{"Content-Type":"application/json","Neon-Connection-String":url},
+    body:JSON.stringify({query,params:params||[]})});
+  if(!r.ok) throw new Error("neon_"+r.status);
+  return r.json();
+}
+let neonReady=false;
+async function neonRead(){
+  if(!neonReady){
+    await neonSql("CREATE TABLE IF NOT EXISTS cmart_store (id int PRIMARY KEY, data jsonb NOT NULL)");
+    neonReady=true;
+  }
+  const j = await neonSql("SELECT data FROM cmart_store WHERE id=1");
+  const row = j && j.rows && j.rows[0];
+  if(row) return typeof row.data==="string" ? JSON.parse(row.data) : row.data;
+  /* first Neon run: seed from existing GitHub store so no data is lost */
+  let seed={products:{},orders:{},customers:{}};
+  try{ seed=(await readStoreGitHub(true)).store; }catch(e){}
+  await neonSql("INSERT INTO cmart_store(id,data) VALUES(1,$1::jsonb) ON CONFLICT(id) DO NOTHING",[JSON.stringify(seed)]);
+  return seed;
+}
+async function neonWrite(store){
+  await neonSql("INSERT INTO cmart_store(id,data) VALUES(1,$1::jsonb) ON CONFLICT(id) DO UPDATE SET data=EXCLUDED.data",[JSON.stringify(store)]);
+  storeCache=JSON.parse(JSON.stringify(store)); storeCacheAt=Date.now();
+  return true;
+}
 let storeCache=null, storeCacheAt=0, mutateQueue=Promise.resolve();
-async function writeStore(store,sha){
+async function writeStoreGitHub(store,sha){
   const body={message:"C Mart data update",content:Buffer.from(encrypt(store),"utf8").toString("base64"),branch:DATA_BRANCH};
   if(sha) body.sha=sha;
   const r=await gh("/repos/"+REPO+"/contents/"+PATH,{method:"PUT",headers:{"Content-Type":"application/json"},body:JSON.stringify(body)});
   if(r.ok){ storeCache=JSON.parse(JSON.stringify(store)); storeCacheAt=Date.now(); }
   return r.ok?true:r.status;
+}
+async function readStore(fresh){
+  if(process.env.DATABASE_URL||process.env.POSTGRES_URL){
+    if(!fresh && storeCache && Date.now()-storeCacheAt<3000) return {store:JSON.parse(JSON.stringify(storeCache)),sha:null,cached:true};
+    const store=await neonRead();
+    store.products=store.products||{}; store.orders=store.orders||{}; store.customers=store.customers||{};
+    storeCache=JSON.parse(JSON.stringify(store)); storeCacheAt=Date.now();
+    return {store,sha:null};
+  }
+  return readStoreGitHub(fresh);
+}
+async function writeStore(store,sha){
+  if(process.env.DATABASE_URL||process.env.POSTGRES_URL){
+    try{ return await neonWrite(store); }catch(e){ return 502; }
+  }
+  return writeStoreGitHub(store,sha);
 }
 async function mutate(fn){
   let lastWrite=0;
