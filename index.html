@@ -4228,7 +4228,7 @@ function productFormHTML(p){
     + '<div class="subchips" id="prodSubChips">' + subChipsHTML(p.cat, p.sub||"") + '</div></div>'
     + '<div class="frow"><div class="field"><label>Selling price ₹ *</label><input name="price" type="number" min="1" step="1" required value="' + p.price + '"></div>'
     + '<div class="field"><label>MRP ₹</label><input name="mrp" type="number" min="0" step="1" value="' + p.mrp + '"></div>'
-     + '<div class="field"><label>Discount % OFF</label><input name="offPct" type="number" min="0" max="99" step="0.5" placeholder="e.g. 80"></div></div>'
+     + '<div class="field"><label>Discount % OFF</label><input name="offPct" type="number" min="0" max="99" step="any" inputmode="decimal" placeholder="e.g. 80"></div></div>'
      + '<div class="offchips" aria-label="Quick discount">' + [10,20,30,40,50,60,70,80].map(v=>'<button type="button" class="chip offchip' + (v===80?' offchip80':'') + '" data-offchip="' + v + '">' + v + '% OFF</button>').join("") + '</div>'
      + '<div class="offlive" data-offlive></div>'
     + '<div class="frow"><div class="field"><label>Stock quantity</label><input name="stock" type="number" min="0" step="1" value="' + p.stock + '"></div>'
