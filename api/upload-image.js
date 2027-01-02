@@ -3,7 +3,7 @@
 // image bytes live in GitHub so customer fetches stay tiny (egress).
 // Secrets ONLY in Vercel env: GITHUB_TOKEN (fine-grained, Contents
 // read/write on darshans123-source/c-mart-raichur only) and
-// ADMIN_UPLOAD_KEY (owner enters it in Admin once per session).
+// ADMIN_UPLOAD_KEY (server-only session signing secret; owner uses PIN).
 // Never put either value in code or chat.
 const crypto = require("crypto");
 
@@ -26,6 +26,14 @@ function rateLimited(ip) {
   return arr.length > 30; // max 30 uploads / 10 min / IP
 }
 
+function hasSession(req) {
+  const m = String(req.headers.cookie || "").match(/(?:^|;\s*)cm_admin_session=([^;]+)/);
+  if (!m) return false;
+  const [exp, sig] = decodeURIComponent(m[1]).split(".");
+  if (!exp || !sig || +exp < Date.now()) return false;
+  const key = crypto.createHash("sha256").update("cmart-store:" + process.env.ADMIN_UPLOAD_KEY).digest();
+  return safeEqual(sig, crypto.createHmac("sha256", key).update("cmart-admin:" + exp).digest("hex"));
+}
 function safeEqual(a, b) {
   const ba = Buffer.from(String(a || ""));
   const bb = Buffer.from(String(b || ""));
@@ -78,8 +86,8 @@ module.exports = async (req, res) => {
 
   if (!process.env.GITHUB_TOKEN || !process.env.ADMIN_UPLOAD_KEY)
     return res.status(501).json({ ok: false, error: "NOT_CONFIGURED" });
-  if (!safeEqual(req.headers["x-admin-upload-key"], process.env.ADMIN_UPLOAD_KEY))
-    return res.status(401).json({ ok: false, error: "Wrong upload key" });
+  if (!hasSession(req) && !safeEqual(req.headers["x-admin-upload-key"], process.env.ADMIN_UPLOAD_KEY))
+    return res.status(401).json({ ok: false, error: "Admin PIN login needed" });
 
   const ip = String(req.headers["x-forwarded-for"] || req.socket?.remoteAddress || "unknown")
     .split(",")[0].trim();

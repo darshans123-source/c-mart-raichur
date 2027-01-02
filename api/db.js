@@ -2,7 +2,8 @@
 // Data lives AES-256-GCM encrypted in data/store.enc.json on a
 // non-deployed GitHub branch (cmart-data), written server-side with
 // GITHUB_TOKEN. Public repo sees only ciphertext — no phone/order data.
-// Admin reads/writes need ADMIN_UPLOAD_KEY (same key as photo upload).
+// Admin reads/writes need an Admin PIN session cookie (signed server-side
+// with ADMIN_UPLOAD_KEY, which the owner never sees or enters).
 const crypto = require("crypto");
 const REPO = process.env.GITHUB_REPO || "darshans123-source/c-mart-raichur";
 const DATA_BRANCH = process.env.GITHUB_DATA_BRANCH || "cmart-data";
@@ -12,6 +13,13 @@ const hits = new Map();
 function rate(ip, max){ const now=Date.now(); const a=(hits.get(ip)||[]).filter(t=>now-t<600000); a.push(now); hits.set(ip,a); if(hits.size>5000)hits.clear(); return a.length>max; }
 function safeEq(a,b){ const x=Buffer.from(String(a||"")),y=Buffer.from(String(b||"")); return x.length>0&&x.length===y.length&&crypto.timingSafeEqual(x,y); }
 function key(){ return crypto.createHash("sha256").update("cmart-store:"+process.env.ADMIN_UPLOAD_KEY).digest(); }
+function sessionToken(){ const exp=String(Date.now()+12*3600000);
+  return exp+"."+crypto.createHmac("sha256",key()).update("cmart-admin:"+exp).digest("hex"); }
+function hasSession(req){ const m=String(req.headers.cookie||"").match(/(?:^|;\s*)cm_admin_session=([^;]+)/);
+  if(!m) return false; const [exp,sig]=decodeURIComponent(m[1]).split(".");
+  if(!exp||!sig||+exp<Date.now()) return false;
+  return safeEq(sig,crypto.createHmac("sha256",key()).update("cmart-admin:"+exp).digest("hex")); }
+function pinHash(pin,salt){ return crypto.scryptSync(String(pin),salt,32).toString("hex"); }
 function encrypt(obj){ const iv=crypto.randomBytes(12); const c=crypto.createCipheriv("aes-256-gcm",key(),iv);
   const enc=Buffer.concat([c.update(JSON.stringify(obj),"utf8"),c.final()]);
   return JSON.stringify({v:1,iv:iv.toString("base64"),tag:c.getAuthTag().toString("base64"),data:enc.toString("base64")}); }
@@ -72,9 +80,29 @@ module.exports=async(req,res)=>{
   if(typeof body==="string"){ if(body.length>900000) return res.status(413).json({ok:false,error:"Too large"}); try{body=JSON.parse(body);}catch(e){body=null;} }
   if(!body||typeof body!=="object") return res.status(400).json({ok:false,error:"Bad request"});
   const action=clean(body.action,40);
-  const isAdmin=safeEq(req.headers["x-admin-upload-key"],process.env.ADMIN_UPLOAD_KEY);
+  const isAdmin=hasSession(req)||safeEq(req.headers["x-admin-upload-key"],process.env.ADMIN_UPLOAD_KEY);
   const adminOnly=["adminOrders","adminCustomers","upsertProduct"];
-  if(adminOnly.includes(action)&&!isAdmin) return res.status(401).json({ok:false,error:"Wrong upload key"});
+  if(adminOnly.includes(action)&&!isAdmin) return res.status(401).json({ok:false,error:"Admin PIN login needed"});
+  if(action==="adminLogout"){ res.setHeader("Set-Cookie","cm_admin_session=; Path=/; HttpOnly; Secure; SameSite=Lax; Max-Age=0");
+    return res.status(200).json({ok:true}); }
+  if(action==="adminLogin"){
+    const pin=clean(body.pin,8);
+    if(!/^\d{6,8}$/.test(pin)) return res.status(400).json({ok:false,error:"Bad PIN"});
+    if(rate("pin:"+ip,10)) return res.status(429).json({ok:false,error:"Too many PIN tries"});
+    try{
+      if(!(await ensureBranch())) return res.status(502).json({ok:false,error:"Store unavailable"});
+      const {store,sha}=await readStore();
+      if(!store.adminPin){
+        const salt=crypto.randomBytes(16).toString("hex");
+        store.adminPin={salt,hash:pinHash(pin,salt)};
+        if(!(await writeStore(store,sha))) return res.status(502).json({ok:false,error:"Store unavailable"});
+      } else if(!safeEq(pinHash(pin,store.adminPin.salt),store.adminPin.hash)){
+        return res.status(401).json({ok:false,error:"Wrong PIN"});
+      }
+      res.setHeader("Set-Cookie","cm_admin_session="+encodeURIComponent(sessionToken())+"; Path=/; HttpOnly; Secure; SameSite=Lax; Max-Age=43200");
+      return res.status(200).json({ok:true});
+    }catch(e){ return res.status(502).json({ok:false,error:"Store unavailable"}); }
+  }
   try{
     if(action==="loadProducts"||action==="loadProduct"||action==="adminOrders"||action==="adminCustomers"||action==="myOrders"){
       if(!(await ensureBranch())) return res.status(502).json({ok:false,error:"Store unavailable"});

@@ -2485,8 +2485,7 @@ let remoteOrders = [], remoteOrdersLoading = false;
 let remoteCustomers = [], remoteCustomersLoading = false;
 function dbCall(action, payload, admin){
   const headers={"Content-Type":"application/json"};
-  if(admin){ const k=(typeof adminUploadKey==="function")?adminUploadKey(true):""; if(k) headers["x-admin-upload-key"]=k; }
-  else { try{ const k=sessionStorage.getItem("cmAdminUploadKey")||""; if(k) headers["x-admin-upload-key"]=k; }catch(e){} }
+  /* admin-pin-session: PIN login sets a server cookie; no key prompt */
   return fetch("/api/db",{method:"POST",headers,body:JSON.stringify({action,...(payload||{})})})
     .then(r=>r.json().catch(()=>null).then(j=>({ok:r.ok&&!!(j&&j.ok),status:r.status,j})))
     .catch(()=>({ok:false,status:0,j:null}));
@@ -2510,10 +2509,7 @@ function sbFetch(path){
 function sbUpsert(table,row){
   if(table==="customers") return dbCall("saveCustomer",{phone:row.phone,data:row.data}).then(x=>x.ok);
   if(table==="orders") return dbCall("saveOrder",{id:row.id,phone:row.phone,data:row.data}).then(x=>x.ok);
-  if(table==="products") return dbCall("upsertProduct",{id:row.id,data:row.data},true).then(x=>{
-    if(x.status===401){ try{sessionStorage.removeItem("cmAdminUploadKey");}catch(e){} }
-    return x.ok;
-  });
+  if(table==="products") return dbCall("upsertProduct",{id:row.id,data:row.data},true).then(x=>x.ok);
   return Promise.resolve(false);
 }
 window.CMART_DB = {
@@ -2645,29 +2641,18 @@ function compressImageDataUri(uri){
    image PATH); photo bytes go to GitHub repo img/ via /api/upload-image.
    Fallback keeps old data-URI row only until env keys are configured. */
 let ghImgWarned = false, ghMigrating = false;
-function adminUploadKey(ask){
-  try{
-    let k = sessionStorage.getItem("cmAdminUploadKey") || "";
-    if (!k && ask && window.prompt){
-      k = (window.prompt("Photo storage key hakki (one time per session):") || "").trim();
-      if (k) sessionStorage.setItem("cmAdminUploadKey", k);
-    }
-    return k;
-  }catch(e){ return ""; }
-}
+function adminSessionReady(){ return !!window.__cmAdminUnlocked; }
 function uploadImageToGitHub(img, kind, id, ask){
   if (!img || img.indexOf("data:") !== 0) return Promise.resolve(img || "");
-  const key = adminUploadKey(ask);
-  if (!key) return Promise.resolve(null);
+  if (!adminSessionReady()) return Promise.resolve(null);
   return fetch("/api/upload-image", {method:"POST",
-    headers:{"Content-Type":"application/json", "x-admin-upload-key":key},
+    headers:{"Content-Type":"application/json"},
     body:JSON.stringify({kind:kind, id:+id, image:img})})
     .then(r=>r.json().catch(()=>null).then(j=>({r:r, j:j})))
     .then(x=>{
       if (x.r.ok && x.j && x.j.img) return x.j.img;
       if (x.r.status === 401){
-        try{ sessionStorage.removeItem("cmAdminUploadKey"); }catch(e){}
-        toast("Photo storage key wrong — save again");
+        toast("Admin PIN session expired — Lock, unlock with PIN, save again");
       } else if (!ghImgWarned){
         ghImgWarned = true;
         toast("Photo storage setup pending — saved the old way for now");
@@ -2677,7 +2662,7 @@ function uploadImageToGitHub(img, kind, id, ask){
 }
 /* move old data-URI photos to GitHub, 20 per Admin session */
 function migrateRemoteImagesToGitHub(){
-  if (ghMigrating || !adminUploadKey(false)) return;
+  if (ghMigrating || !adminSessionReady()) return;
   const jobs = [];
   remoteProductRows.forEach(r=>{
     if (r.product && typeof r.product.img === "string" && r.product.img.indexOf("data:") === 0)
@@ -4903,16 +4888,21 @@ function bindAdmin(){
     const openAdmin = ()=>{ store.set("adminPinLock",{n:0,until:0}); adminUnlocked = true; window.__cmAdminUnlocked = true; if (typeof migrateRemoteImagesToGitHub === "function") migrateRemoteImagesToGitHub(); render(); Promise.all([loadRemoteOrders(),loadRemoteCustomers(),loadRemoteProducts()]).then(()=>flushPendingProductSync()).then(()=>migrateLocalAdminProducts()).then(()=>{ if (adminUnlocked && view.name==="admin" && adminTab!=="add") render(); }); };
     const failPin = ()=>{ const n=(lock.n||0)+1; store.set("adminPinLock",{n:n,until:n>=5?Date.now()+5*60000:0}); toast(n>=5?"Too many wrong PINs. Locked 5 min":"Wrong PIN"); };
     hashPin(pin, saved && saved.salt).then(rec=>{
-      if (!saved){ store.set("adminPin", rec); toast("Admin PIN created"); openAdmin(); }
-      else if (typeof saved === "string"){ if (pin === saved){ store.set("adminPin", rec); openAdmin(); } else failPin(); }
-      else if (rec.hash === saved.hash) openAdmin();
-      else failPin();
+      const localOk = !saved || (typeof saved === "string" ? pin === saved : rec.hash === saved.hash);
+      /* admin-pin-session: server verifies PIN (first login sets it) and
+         sets the session cookie used for orders/products/photo upload */
+      dbCall("adminLogin",{pin}).then(x=>{
+        if (x.ok){ store.set("adminPin", rec); if(!saved) toast("Admin PIN created"); openAdmin(); }
+        else if (x.status === 401) failPin();
+        else if (localOk){ toast("Server session pending — updates may not go live"); if(!saved) store.set("adminPin", rec); openAdmin(); }
+        else failPin();
+      });
     });
   });
   bindAdminAlert();
   if (adminUnlocked) startAdminOrderPoll();
   const lock = $("#adminLock");
-  if (lock) lock.addEventListener("click", ()=>{ stopAdminOrderPoll(); adminUnlocked = false; window.__cmAdminUnlocked = false; render(); });
+  if (lock) lock.addEventListener("click", ()=>{ stopAdminOrderPoll(); adminUnlocked = false; window.__cmAdminUnlocked = false; dbCall("adminLogout",{}); render(); });
   document.querySelectorAll("[data-admintab]").forEach(b=>b.addEventListener("click", ()=>{
     adminTab = b.dataset.admintab;
     if (adminTab==="orders" || adminTab==="dashboard" || adminTab==="payments" || adminTab==="customers" || adminTab==="more") Promise.all([loadRemoteOrders(),loadRemoteCustomers()]).then(()=>{ if (adminUnlocked && view.name==="admin") render(); });
