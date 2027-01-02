@@ -4019,10 +4019,8 @@ function checkoutHTML(){
   h += '<div class="panel" style="text-align:center">'
     + '<div style="font-size:15px;font-weight:800;color:#33544c">Total to pay</div>'
     + '<div style="font-size:34px;font-weight:900;color:#053b34">' + inr(total) + '</div>'
-    + '<p class="note" style="margin:4px 0 14px"><b>Prepaid only — No Cash on Delivery.</b> Pay by UPI, then tap WhatsApp to confirm your order with the shop.</p>'
-    + '<a class="bigbtn paydone" id="upiPayBtn" href="upi://pay?pa=336275658093353@cnrb&pn=C%20Mart&am=' + total + '&cu=INR" style="display:flex;align-items:center;justify-content:center;gap:8px;min-height:60px;font-size:17px;background:linear-gradient(135deg,#0a7a1e,#043d0f);color:#fff;text-decoration:none">' + ic("wallet") + "Pay by UPI · " + inr(total) + "</a>"
-    + '<button class="bigbtn paydone" id="waOrderBtn" type="button" style="min-height:60px;font-size:17px;margin-top:10px;background:#25d366;color:#063b1e">' + ic("msg") + "Order on WhatsApp · " + inr(total) + "</button>"
-    + '<button class="bigbtn ghost" id="phonepePayBtn" type="submit" style="min-height:48px;font-size:14px;margin-top:10px;color:#5f259f;border-color:#cbb8ea">Pay with PhonePe · ' + inr(total) + "</button>"
+    + '<p class="note" style="margin:4px 0 14px"><b>Prepaid only — No Cash on Delivery.</b> Pay securely with PhonePe to confirm your order.</p>'
+    + '<button class="bigbtn" id="phonepePayBtn" type="submit" style="min-height:60px;font-size:17px;background:linear-gradient(135deg,#5f259f,#3b1470);color:#fff">Pay with PhonePe · ' + inr(total) + "</button>"
     + "</div>";
   if (!st.open) h += '<p class="note" style="text-align:center;margin-top:10px">' + (st.deliveryTomorrow ? "Shop closed now — order accepted, delivery tomorrow (" + st.tomorrow + "), " : "Shop opens " + st.opensLabel + " — order accepted, delivery today (" + st.today + "), ") + esc(S.deliveryText) + '.</p>';
   h += "</form></div>";
