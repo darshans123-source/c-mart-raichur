@@ -2478,23 +2478,43 @@ const minOrderOk = sub => sub >= S.minOrder;
 const deliveryFee = sub => sub >= S.freeAbove ? 0 : S.deliveryFee;
 function saveCart(){ store.set("cart", cart); renderBadges(); }
 function saveWish(){ store.set("wish", wish); renderBadges(); }
-/* customer phone login (no OTP): session in cmart_customer; Supabase sync plugs into window.CMART_DB */
-/* Supabase free database (anon public key + RLS; orders + customers + Admin product overrides sync, localStorage fallback) */
-const SB_URL = "https://zujioihuhocukthfumdw.supabase.co";
-const SB_ANON = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Inp1amlvaWh1aG9jdWt0aGZ1bWR3Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTgxMDU3OTUsImV4cCI6MjExMzY4MTc5NX0.6ixD6goa5hT0eTXg-FGajmmFY-rx-ysdMwTFL5HI3S0";
+/* customer phone login (no OTP): session in cmart_customer */
+/* free-db-migration: user/order/product small data -> /api/db (encrypted
+   GitHub branch store, no Supabase quota). Images already GitHub img/. */
 let remoteOrders = [], remoteOrdersLoading = false;
 let remoteCustomers = [], remoteCustomersLoading = false;
-function sbFetch(path, opts){
-  opts = opts || {};
-  const ctrl = window.AbortController ? new AbortController() : null;
-  const timer = ctrl ? setTimeout(()=>ctrl.abort(), 15000) : null;
-  return fetch(SB_URL + "/rest/v1/" + path, {...opts, cache:(!opts.method || opts.method==="GET") ? "no-store" : undefined, signal: ctrl ? ctrl.signal : undefined,
-    headers:{apikey:SB_ANON, Authorization:"Bearer " + SB_ANON, "Content-Type":"application/json", ...(opts.headers||{})}})
-    .finally(()=>{ if (timer) clearTimeout(timer); });
+function dbCall(action, payload, admin){
+  const headers={"Content-Type":"application/json"};
+  if(admin){ const k=(typeof adminUploadKey==="function")?adminUploadKey(true):""; if(k) headers["x-admin-upload-key"]=k; }
+  else { try{ const k=sessionStorage.getItem("cmAdminUploadKey")||""; if(k) headers["x-admin-upload-key"]=k; }catch(e){} }
+  return fetch("/api/db",{method:"POST",headers,body:JSON.stringify({action,...(payload||{})})})
+    .then(r=>r.json().catch(()=>null).then(j=>({ok:r.ok&&!!(j&&j.ok),status:r.status,j})))
+    .catch(()=>({ok:false,status:0,j:null}));
 }
-function sbUpsert(table, row){
-  return sbFetch(table, {method:"POST", headers:{Prefer:"resolution=merge-duplicates,return=minimal"}, body:JSON.stringify(row)})
-    .then(r=>r.ok).catch(()=>false);
+function fakeRes(x){ return {ok:x.ok,status:x.status,json:()=>Promise.resolve((x.j&&x.j.rows)||[])}; }
+function sbFetch(path){
+  /* compatibility shim: old Supabase REST paths -> /api/db actions */
+  const table=String(path||"").split("?")[0];
+  if(table==="products"){
+    const m=String(path).match(/id=eq\.([0-9]+)/);
+    return (m?dbCall("loadProduct",{id:+m[1]}):dbCall("loadProducts")).then(fakeRes);
+  }
+  if(table==="orders"){
+    if(window.__cmAdminUnlocked) return dbCall("adminOrders",{},true).then(fakeRes);
+    let phone=""; try{ phone=(store.get("customer",null)||{}).phone||""; }catch(e){}
+    return dbCall("myOrders",{phone}).then(fakeRes);
+  }
+  if(table==="customers") return dbCall("adminCustomers",{},true).then(fakeRes);
+  return Promise.resolve(fakeRes({ok:false,status:400,j:null}));
+}
+function sbUpsert(table,row){
+  if(table==="customers") return dbCall("saveCustomer",{phone:row.phone,data:row.data}).then(x=>x.ok);
+  if(table==="orders") return dbCall("saveOrder",{id:row.id,phone:row.phone,data:row.data}).then(x=>x.ok);
+  if(table==="products") return dbCall("upsertProduct",{id:row.id,data:row.data},true).then(x=>{
+    if(x.status===401){ try{sessionStorage.removeItem("cmAdminUploadKey");}catch(e){} }
+    return x.ok;
+  });
+  return Promise.resolve(false);
 }
 window.CMART_DB = {
   saveCustomer(c){
@@ -2513,7 +2533,7 @@ window.CMART_DB = {
 };
 /* ---- Admin products live for all customers ---- */
 let remoteProductsLoading = false;
-let remoteLastFetch = +(store.get("remoteLastFetch", 0) || 0), remoteFailUntil = 0; /* egress-quota-fix: Supabase restricted 2027-01-02 (exceed_egress_quota) — fetch rarely, back off on failure */
+let remoteLastFetch = +(store.get("remoteLastFetch", 0) || 0), remoteFailUntil = 0; /* egress-quota-fix: free-db: fetch rarely, back off on failure */
 function prodLoadingEl(){
   let el = document.getElementById("cmProdLoading");
   if (!el){
@@ -2621,7 +2641,7 @@ function compressImageDataUri(uri){
   });
 }
 
-/* github-image-storage: Supabase = small data only (phone, size/price,
+/* github-image-storage: db = small data only (phone, size/price,
    image PATH); photo bytes go to GitHub repo img/ via /api/upload-image.
    Fallback keeps old data-URI row only until env keys are configured. */
 let ghImgWarned = false, ghMigrating = false;
@@ -2655,7 +2675,7 @@ function uploadImageToGitHub(img, kind, id, ask){
       return null;
     }).catch(()=>null);
 }
-/* move old Supabase data-URI photos to GitHub, 20 per Admin session */
+/* move old data-URI photos to GitHub, 20 per Admin session */
 function migrateRemoteImagesToGitHub(){
   if (ghMigrating || !adminUploadKey(false)) return;
   const jobs = [];
@@ -4273,7 +4293,7 @@ function adminOrdersHTML(){
 }
 
 
-/* Admin Customers: users who login with phone number appear here (Supabase customers + this device) */
+/* Admin Customers: users who login with phone number appear here (saved customers + this device) */
 function waCustomerChatLink(c){
   const phone = String(c.phone||"").replace(/\D/g,"");
   const num = phone.length===10 ? "91"+phone : phone;

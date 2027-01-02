@@ -1,0 +1,124 @@
+// C Mart free small-data store (replaces Supabase quota-blocked DB).
+// Data lives AES-256-GCM encrypted in data/store.enc.json on a
+// non-deployed GitHub branch (cmart-data), written server-side with
+// GITHUB_TOKEN. Public repo sees only ciphertext — no phone/order data.
+// Admin reads/writes need ADMIN_UPLOAD_KEY (same key as photo upload).
+const crypto = require("crypto");
+const REPO = process.env.GITHUB_REPO || "darshans123-source/c-mart-raichur";
+const DATA_BRANCH = process.env.GITHUB_DATA_BRANCH || "cmart-data";
+const PATH = "data/store.enc.json";
+const ORIGINS = ["https://www.cmartonline.in","https://cmartonline.in","https://c-mart-raichur.vercel.app"];
+const hits = new Map();
+function rate(ip, max){ const now=Date.now(); const a=(hits.get(ip)||[]).filter(t=>now-t<600000); a.push(now); hits.set(ip,a); if(hits.size>5000)hits.clear(); return a.length>max; }
+function safeEq(a,b){ const x=Buffer.from(String(a||"")),y=Buffer.from(String(b||"")); return x.length>0&&x.length===y.length&&crypto.timingSafeEqual(x,y); }
+function key(){ return crypto.createHash("sha256").update("cmart-store:"+process.env.ADMIN_UPLOAD_KEY).digest(); }
+function encrypt(obj){ const iv=crypto.randomBytes(12); const c=crypto.createCipheriv("aes-256-gcm",key(),iv);
+  const enc=Buffer.concat([c.update(JSON.stringify(obj),"utf8"),c.final()]);
+  return JSON.stringify({v:1,iv:iv.toString("base64"),tag:c.getAuthTag().toString("base64"),data:enc.toString("base64")}); }
+function decrypt(text){ const j=JSON.parse(text); const d=crypto.createDecipheriv("aes-256-gcm",key(),Buffer.from(j.iv,"base64"));
+  d.setAuthTag(Buffer.from(j.tag,"base64"));
+  return JSON.parse(Buffer.concat([d.update(Buffer.from(j.data,"base64")),d.final()]).toString("utf8")); }
+async function gh(path, options){ const ctrl=new AbortController(); const t=setTimeout(()=>ctrl.abort(),15000);
+  try{ return await fetch("https://api.github.com"+path,{...options,signal:ctrl.signal,headers:{
+    Authorization:"Bearer "+process.env.GITHUB_TOKEN,Accept:"application/vnd.github+json",
+    "X-GitHub-Api-Version":"2022-11-28","User-Agent":"c-mart-db",...((options&&options.headers)||{})}}); }
+  finally{ clearTimeout(t); } }
+async function ensureBranch(){
+  const r=await gh("/repos/"+REPO+"/git/ref/heads/"+DATA_BRANCH,{method:"GET"});
+  if(r.ok) return true;
+  const m=await gh("/repos/"+REPO+"/git/ref/heads/main",{method:"GET"});
+  if(!m.ok) return false;
+  const sha=(await m.json()).object.sha;
+  const c=await gh("/repos/"+REPO+"/git/refs",{method:"POST",headers:{"Content-Type":"application/json"},
+    body:JSON.stringify({ref:"refs/heads/"+DATA_BRANCH,sha})});
+  return c.ok||c.status===422;
+}
+async function readStore(){
+  const r=await gh("/repos/"+REPO+"/contents/"+PATH+"?ref="+encodeURIComponent(DATA_BRANCH),{method:"GET"});
+  if(r.status===404) return {store:{products:{},orders:{},customers:{}},sha:null};
+  if(!r.ok) throw new Error("read");
+  const j=await r.json();
+  const text=Buffer.from(j.content||"","base64").toString("utf8");
+  const store=decrypt(text);
+  store.products=store.products||{}; store.orders=store.orders||{}; store.customers=store.customers||{};
+  return {store,sha:j.sha};
+}
+async function writeStore(store,sha){
+  const body={message:"C Mart data update",content:Buffer.from(encrypt(store),"utf8").toString("base64"),branch:DATA_BRANCH};
+  if(sha) body.sha=sha;
+  const r=await gh("/repos/"+REPO+"/contents/"+PATH,{method:"PUT",headers:{"Content-Type":"application/json"},body:JSON.stringify(body)});
+  return r.ok;
+}
+async function mutate(fn){
+  if(!(await ensureBranch())) return false;
+  for(let i=0;i<4;i++){
+    const {store,sha}=await readStore();
+    const out=fn(store);
+    if(out===false) return false;
+    if(await writeStore(store,sha)) return true;
+  }
+  return false;
+}
+const clean=(v,n)=>String(v==null?"":v).slice(0,n||200);
+module.exports=async(req,res)=>{
+  res.setHeader("Cache-Control","no-store"); res.setHeader("X-Content-Type-Options","nosniff");
+  if(req.method!=="POST"){ res.setHeader("Allow","POST"); return res.status(405).json({ok:false,error:"POST only"}); }
+  const origin=req.headers.origin||"", referer=req.headers.referer||"";
+  if(!ORIGINS.includes(origin)&&!ORIGINS.some(o=>referer.startsWith(o+"/"))) return res.status(403).json({ok:false,error:"Forbidden"});
+  if(!process.env.GITHUB_TOKEN||!process.env.ADMIN_UPLOAD_KEY) return res.status(501).json({ok:false,error:"NOT_CONFIGURED"});
+  const ip=String(req.headers["x-forwarded-for"]||"unknown").split(",")[0].trim();
+  if(rate(ip,120)) return res.status(429).json({ok:false,error:"Too many requests"});
+  let body=req.body;
+  if(typeof body==="string"){ if(body.length>900000) return res.status(413).json({ok:false,error:"Too large"}); try{body=JSON.parse(body);}catch(e){body=null;} }
+  if(!body||typeof body!=="object") return res.status(400).json({ok:false,error:"Bad request"});
+  const action=clean(body.action,40);
+  const isAdmin=safeEq(req.headers["x-admin-upload-key"],process.env.ADMIN_UPLOAD_KEY);
+  const adminOnly=["adminOrders","adminCustomers","upsertProduct"];
+  if(adminOnly.includes(action)&&!isAdmin) return res.status(401).json({ok:false,error:"Wrong upload key"});
+  try{
+    if(action==="loadProducts"||action==="loadProduct"||action==="adminOrders"||action==="adminCustomers"||action==="myOrders"){
+      if(!(await ensureBranch())) return res.status(502).json({ok:false,error:"Store unavailable"});
+      const {store}=await readStore();
+      if(action==="loadProducts") return res.status(200).json({ok:true,rows:Object.entries(store.products).map(([id,data])=>({id:+id,data}))});
+      if(action==="loadProduct"){ const data=store.products[String(body.id)]||null;
+        return res.status(200).json({ok:true,rows:data?[{id:+body.id,data}]:[]}); }
+      if(action==="adminOrders"){ const rows=Object.values(store.orders).sort((a,b)=>String(b.data.placedAt||"").localeCompare(String(a.data.placedAt||""))).slice(0,200);
+        return res.status(200).json({ok:true,rows}); }
+      if(action==="adminCustomers"){ const rows=Object.values(store.customers).sort((a,b)=>String(b.updated_at||"").localeCompare(String(a.updated_at||""))).slice(0,1000);
+        return res.status(200).json({ok:true,rows}); }
+      const phone=clean(body.phone,10);
+      if(!/^[6-9]\d{9}$/.test(phone)) return res.status(200).json({ok:true,rows:[]});
+      const rows=Object.values(store.orders).filter(r=>r.phone===phone)
+        .sort((a,b)=>String(b.data.placedAt||"").localeCompare(String(a.data.placedAt||""))).slice(0,100);
+      return res.status(200).json({ok:true,rows});
+    }
+    if(action==="saveCustomer"){
+      const phone=clean(body.phone,10), data=body.data||{};
+      if(!/^[6-9]\d{9}$/.test(phone)) return res.status(400).json({ok:false,error:"Bad phone"});
+      const row={phone,data:{name:clean(data.name,80),phone,updatedAt:clean(data.updatedAt,40)||new Date().toISOString()},updated_at:new Date().toISOString()};
+      const ok=await mutate(s=>{ s.customers[phone]=row;
+        const ks=Object.keys(s.customers); if(ks.length>5000) ks.slice(0,ks.length-5000).forEach(k=>delete s.customers[k]); });
+      return res.status(ok?200:502).json({ok});
+    }
+    if(action==="saveOrder"){
+      const id=clean(body.id,60), phone=clean(body.phone,10), data=body.data;
+      if(!id||!data||typeof data!=="object"||JSON.stringify(data).length>60000) return res.status(400).json({ok:false,error:"Bad order"});
+      let denied=false;
+      const ok=await mutate(s=>{
+        const old=s.orders[id];
+        if(old&&!isAdmin&&(old.data.status!==data.status||old.data.paymentStatus!==data.paymentStatus)){ denied=true; return false; }
+        s.orders[id]={id,phone:phone||old?.phone||null,data};
+        const ks=Object.keys(s.orders); if(ks.length>2000) ks.slice(0,ks.length-2000).forEach(k=>delete s.orders[k]);
+      });
+      if(denied) return res.status(403).json({ok:false,error:"Status change needs admin"});
+      return res.status(ok?200:502).json({ok});
+    }
+    if(action==="upsertProduct"){
+      const id=String(Math.abs(Math.round(+body.id||0))), data=body.data;
+      if(id==="0"||!data||typeof data!=="object"||JSON.stringify(data).length>700000) return res.status(400).json({ok:false,error:"Bad product"});
+      const ok=await mutate(s=>{ s.products[id]=data; });
+      return res.status(ok?200:502).json({ok});
+    }
+    return res.status(400).json({ok:false,error:"Unknown action"});
+  }catch(e){ return res.status(502).json({ok:false,error:"Store unavailable"}); }
+};
