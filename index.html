@@ -3241,11 +3241,9 @@ function applyBannerToDOM(){
   if (cta && cta.firstChild) cta.firstChild.textContent = b.cta + " ";
   slide.setAttribute("aria-label", b.h);
 }
-let bannerSyncing = false;
+let bannerSyncing = false, bannerSyncQueued = null, bannerLastTry = 0;
 function migrateLocalBanner(){
-  /* banner edited before the free-store move / during quota block lives
-     only on the Admin phone — push it live automatically on Admin unlock */
-  if (bannerSyncing || !window.__cmAdminUnlocked) return;
+  if (!window.__cmAdminUnlocked) return;
   const pending = store.get("pendingBannerSync", null);
   const local = (adminData().settings || {}).bannerToday;
   const cand = (pending && pending.banner) || local;
@@ -3254,24 +3252,38 @@ function migrateLocalBanner(){
   const rt = Date.parse((remoteBanner && remoteBanner.updatedAt) || "") || 0;
   if (remoteBanner && remoteBanner.h === cand.h && remoteBanner.tag === cand.tag && rt >= ct) return;
   if (remoteBanner && rt > ct && !pending) return;
+  if (Date.now() - bannerLastTry < 60000) return; /* no poll spam / write conflicts */
   syncBannerLive({...cand, updatedAt:cand.updatedAt || new Date().toISOString()}, true);
 }
 function syncBannerLive(banner, quiet){
-  if (bannerSyncing) return Promise.resolve(false);
-  bannerSyncing = true;
   banner = {...banner, updatedAt:banner.updatedAt || new Date().toISOString()};
+  if (bannerSyncing){ bannerSyncQueued = {banner, quiet}; return Promise.resolve(false); }
+  bannerSyncing = true; bannerLastTry = Date.now();
   const rowId = 700000000001;
   const data = {kind:"banner", deleted:false, banner, updatedAt:banner.updatedAt};
   if (!quiet) toast("Making banner live for all customers\u2026");
-  const attempt = ()=>sbUpsert("products", {id:rowId, data}).then(ok=> ok
-    ? sbFetch("products?id=eq." + rowId + "&select=id,data").then(r=>r.ok ? r.json() : null)
-        .then(rows=>{ const d = rows && rows[0] && rows[0].data; return !!(d && d.banner && d.banner.h === banner.h); }).catch(()=>false)
-    : false);
-  return attempt().then(ok=> ok ? true : attempt()).then(ok=>{
+  const wait = ms=>new Promise(r=>setTimeout(r,ms));
+  const attempt = ()=>dbCall("upsertProduct",{id:rowId,data},true).then(x=>{
+    if (!x.ok) return {ok:false,status:x.status};
+    return dbCall("loadProduct",{id:rowId}).then(y=>{
+      const rows = (y.j && y.j.rows) || [];
+      const d = rows[0] && rows[0].data;
+      return {ok:!!(d && d.banner && d.banner.h === banner.h), status:y.status};
+    });
+  }).catch(()=>({ok:false,status:0}));
+  const run = async ()=>{
+    let last = {ok:false,status:0};
+    for (let i=0;i<4;i++){ last = await attempt(); if (last.ok || last.status===401) break; await wait(1200*(i+1)); }
+    return last;
+  };
+  return run().then(last=>{
     bannerSyncing = false;
-    if (ok){ remoteBanner = banner; store.set("remoteBanner", remoteBanner); store.set("pendingBannerSync", null); applyBannerToDOM(); toast("Banner live for all customers \u2713"); }
-    else { store.set("pendingBannerSync", {banner}); if (!quiet) toast("Banner saved on this phone — Admin unlock/internet bandaga auto live agutte"); }
-    return ok;
+    if (last.ok){ remoteBanner = banner; store.set("remoteBanner", remoteBanner); store.set("pendingBannerSync", null); applyBannerToDOM(); toast("Banner live for all customers \u2713"); }
+    else { store.set("pendingBannerSync", {banner});
+      if (!quiet) toast(last.status===401 ? "Session expired — Lock Admin, matte PIN unlock madi, Save madi" : "Banner saved on this phone — internet check madi, matte Save madi"); }
+    const q = bannerSyncQueued; bannerSyncQueued = null;
+    if (q && JSON.stringify(q.banner) !== JSON.stringify(banner)) return syncBannerLive(q.banner, q.quiet);
+    return last.ok;
   }).catch(()=>{ bannerSyncing = false; store.set("pendingBannerSync", {banner}); return false; });
 }
 function homeHTML(){
@@ -4602,7 +4614,7 @@ function adminHTML(){
     + '<div class="cnt">Add / edit products, categories, settings, orders</div></div></div>';
   if (!adminUnlocked){
     h += '<form id="pinForm"><div class="panel"><h3>' + ic("lock") + (pin ? "Enter Admin PIN" : "Create Admin PIN") + "</h3>"
-      + '<div class="field"><label>' + (pin ? "PIN" : "Set a 6–8 digit PIN for the shop") + '</label><input name="pin" type="password" inputmode="numeric" maxlength="8" autocomplete="current-password" placeholder="6–8 digits" required></div>'
+      + '<div class="field"><label>' + (pin ? "PIN" : "Set a 4–8 digit PIN for the shop") + '</label><input name="pin" type="password" inputmode="numeric" maxlength="8" autocomplete="current-password" placeholder="4–8 digits" required></div>'
       + '<button class="bigbtn" type="submit">' + (pin ? "Unlock" : "Create PIN & open") + "</button>"
       + '</div></form></div>';
     return h;
@@ -4918,7 +4930,7 @@ function bindAdmin(){
   if (form) form.addEventListener("submit", e=>{
     e.preventDefault();
     const pin = (new FormData(form).get("pin")||"").trim();
-    if (!/^\d{6,8}$/.test(pin)) { toast("PIN must be 6–8 digits"); return; }
+    if (!/^\d{4,8}$/.test(pin)) { toast("PIN must be 4–8 digits"); return; }
     const lock = store.get("adminPinLock", {n:0,until:0});
     if (lock.until && Date.now() < lock.until){ toast("Too many wrong PINs. Try again in " + Math.ceil((lock.until-Date.now())/60000) + " min"); return; }
     const saved = store.get("adminPin", null);

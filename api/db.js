@@ -68,7 +68,7 @@ async function writeStore(store,sha){
 }
 async function mutate(fn){
   /* branch already exists once store file is there; only create on demand below */
-  for(let i=0;i<4;i++){
+  for(let i=0;i<8;i++){ if(i) await new Promise(r=>setTimeout(r,300*i+Math.random()*400));
     const {store,sha}=await readStore();
     const out=fn(store);
     if(out===false) return false;
@@ -97,7 +97,7 @@ module.exports=async(req,res)=>{
     return res.status(200).json({ok:true}); }
   if(action==="adminLogin"){
     const pin=clean(body.pin,8);
-    if(!/^\d{6,8}$/.test(pin)) return res.status(400).json({ok:false,error:"Bad PIN"});
+    if(!/^\d{4,8}$/.test(pin)) return res.status(400).json({ok:false,error:"Bad PIN"});
     if(rate("pin:"+ip,10)) return res.status(429).json({ok:false,error:"Too many PIN tries"});
     try{
       const {store,sha}=await readStore();
