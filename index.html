@@ -2525,7 +2525,7 @@ function sbFetch(path){
 function sbUpsert(table,row){
   if(table==="customers") return dbCall("saveCustomer",{phone:row.phone,data:row.data}).then(x=>x.ok);
   if(table==="orders") return dbCall("saveOrder",{id:row.id,phone:row.phone,data:row.data}).then(x=>x.ok);
-  if(table==="products") return dbCall("upsertProduct",{id:row.id,data:row.data},true).then(x=>x.ok);
+  if(table==="products") return dbCall("upsertProduct",{id:row.id,data:row.data},true).then(x=>{ if(x.status===401) toast("Admin session expired — Lock madi, matte PIN unlock madi, Save madi"); return x.ok; });
   return Promise.resolve(false);
 }
 window.CMART_DB = {
@@ -4979,7 +4979,7 @@ function bindAdmin(){
       dbCall("adminLogin",{pin}).then(x=>{
         if (x.ok){ store.set("adminPin", rec); if(!saved) toast("Admin PIN created"); openAdmin(); }
         else if (x.status === 401) failPin();
-        else if (localOk){ toast("Server session pending — updates may not go live"); if(!saved) store.set("adminPin", rec); openAdmin(); }
+        else if (localOk){ toast(x.status===429?"Too many tries — 1 minute wait madi, matte PIN hakki":"Server session siglilla — internet check madi, matte PIN hakki. Admin open agalla, illandre edit local matra uliyutte"); }
         else failPin();
       });
     });

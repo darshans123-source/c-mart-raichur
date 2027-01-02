@@ -104,7 +104,7 @@ module.exports=async(req,res)=>{
   if(action==="adminLogin"){
     const pin=clean(body.pin,8);
     if(!/^\d{4,8}$/.test(pin)) return res.status(400).json({ok:false,error:"Bad PIN"});
-    if(rate("pin:"+ip,10)) return res.status(429).json({ok:false,error:"Too many PIN tries"});
+    if(rate("pin:"+ip,60)) return res.status(429).json({ok:false,error:"Too many PIN tries"});
     try{
       const {store,sha}=await readStore(true);
       if(!store.adminPin){
@@ -120,7 +120,7 @@ module.exports=async(req,res)=>{
   }
   try{
     if(action==="loadProducts"||action==="loadProduct"||action==="adminOrders"||action==="adminCustomers"||action==="myOrders"){
-      const {store}=await readStore();
+      const {store}=await readStore(action==="loadProduct"||body.fresh===true);
       if(action==="loadProducts") return res.status(200).json({ok:true,rows:Object.entries(store.products).map(([id,data])=>({id:+id,data}))});
       if(action==="loadProduct"){ const data=store.products[String(body.id)]||null;
         return res.status(200).json({ok:true,rows:data?[{id:+body.id,data}]:[]}); }
