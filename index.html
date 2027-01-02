@@ -3902,7 +3902,7 @@ function catsHTML(){
 }
 /* admin: full edit/add (products, categories, settings, orders) — saved on this device */
 let adminUnlocked = false;
-let adminTab = "dashboard", adminSubCatId = null, adminQuery = "", adminCatFilter = "all", adminSubFilter = "", adminShowCount = 50, adminPayQuery = "", adminCustQuery = "", editingId = null, pendingImg = undefined;
+let adminTab = "dashboard", bulkOffCat = "all", bulkOffPct = 80, bulkOffBusy = false, adminSubCatId = null, adminQuery = "", adminCatFilter = "all", adminSubFilter = "", adminShowCount = 50, adminPayQuery = "", adminCustQuery = "", editingId = null, pendingImg = undefined;
 const ADMIN_TABS = [["dashboard","🏠 Home"],["products","🛍️ Products"],["categories","🗂️ Categories"],["subcats","🏷️ Sub Categories"],["orders","📦 Orders"],["more","⚙️ More"]]; /* admin-simple-top-add */
 function waCustomerLink(o){
   const phone = String(o.phone||"").replace(/\D/g,"");
@@ -3915,6 +3915,114 @@ function adminTabsHTML(){
   return '<div class="chips admintabs">' + ADMIN_TABS.map(([v,l])=>'<button class="chip' + (adminTab===v?" on":"") + '" data-admintab="' + v + '">' + l + (v==="orders" && n ? '<span class="neworderbadge">' + n + " NEW</span>" : "") + "</button>").join("") + "</div>";
 }
 function adminNoteHTML(){ return ""; } /* admin-clean-no-instructions toys-personal-care-fix */
+
+/* admin-dashboard-bulk-off: dashboard 80% OFF edit — select category, apply discount to all its products, live for all customers */
+function bulkOffTargets(){
+  return ALL_PRODUCTS.filter(p=>p.active!==false && +p.mrp>0 && (bulkOffCat==="all" || p.cat===+bulkOffCat));
+}
+function bulkOffCatLabel(){
+  if (bulkOffCat==="all") return "All categories";
+  const c = ALL_CATS.find(x=>x.id===+bulkOffCat);
+  return c ? capText(c.name) : "Category";
+}
+function bulkOffPreviewText(){
+  const n = bulkOffTargets().length;
+  return n + " products · " + bulkOffCatLabel() + " · " + bulkOffPct + "% OFF apply agutte (MRP inda selling price auto)";
+}
+function adminBulkOffHTML(){
+  const undo = store.get("bulkOffUndo", null);
+  const chips = [10,20,30,40,50,60,70,80].map(v=>'<button type="button" class="chip offchip' + (v===80?" offchip80":"") + (bulkOffPct===v?" on":"") + '" data-bulkoffchip="' + v + '">' + v + '% OFF</button>').join("");
+  return '<div class="panel bulkoffpanel"><h3>🔥 80% OFF Edit</h3>'
+    + '<div class="field"><label>Category select madi</label><select id="bulkOffCat"><option value="all"' + (bulkOffCat==="all"?" selected":"") + '>All categories (' + ALL_PRODUCTS.filter(p=>p.active!==false && +p.mrp>0).length + ' products)</option>'
+    + ALL_CATS.map(c=>'<option value="' + c.id + '"' + (String(bulkOffCat)===String(c.id)?" selected":"") + '>' + esc(capText(c.name)) + " (" + ALL_PRODUCTS.filter(p=>p.cat===c.id && p.active!==false && +p.mrp>0).length + " products)</option>").join("") + "</select></div>"
+    + '<div class="field"><label>Discount %</label><input id="bulkOffPct" type="number" min="1" max="99" inputmode="numeric" value="' + bulkOffPct + '"></div>'
+    + '<div class="offchips" aria-label="Bulk discount">' + chips + "</div>"
+    + '<p class="note" id="bulkOffPreview" style="font-weight:900">' + esc(bulkOffPreviewText()) + "</p>"
+    + '<button type="button" class="bigbtn gold" id="bulkOffApply"' + (bulkOffBusy?" disabled":"") + ">" + (bulkOffBusy?"⏳ Making live…":"🔥 Apply " + bulkOffPct + "% OFF — Make Live") + "</button>"
+    + (undo && Array.isArray(undo.items) && undo.items.length
+        ? '<button type="button" class="bigbtn" id="bulkOffUndo" style="margin-top:10px"' + (bulkOffBusy?" disabled":"") + ">↩️ Undo last offer (" + esc(undo.label||"") + " · " + undo.items.length + " products)</button>"
+        : "")
+    + "</div>";
+}
+function syncProductsBulk(ids){
+  /* one batched upsert per 100 products — no per-product toast/verify storm */
+  const rows = ids.map(id=>byId[id]).filter(Boolean).map(p=>({id:+p.id, deleted:false, product:cleanProductForSync(p)}));
+  const chunks = [];
+  for (let i=0;i<rows.length;i+=100) chunks.push(rows.slice(i,i+100));
+  let done = 0;
+  const runChunk = idx=>{
+    if (idx>=chunks.length) return Promise.resolve(done);
+    const chunk = chunks[idx];
+    const data = chunk.map(r=>({id:r.id, data:{kind:"product", deleted:false, product:r.product, updatedAt:new Date().toISOString()}}));
+    return sbFetch("products", {method:"POST", headers:{Prefer:"resolution=merge-duplicates,return=minimal"}, body:JSON.stringify(data)})
+      .then(r=>r.ok).catch(()=>false)
+      .then(ok=>{
+        if (ok){
+          done += chunk.length;
+          chunk.forEach(r=>{
+            remoteProductRows = remoteProductRows.filter(x=>+x.id!==+r.id);
+            remoteProductRows.push({id:+r.id, deleted:false, product:r.product, updatedAt:new Date().toISOString()});
+            const q = store.get("pendingProductSync", []).filter(x=>+x.id!==+r.id);
+            store.set("pendingProductSync", q);
+          });
+          cacheRemoteProducts();
+        } else {
+          chunk.forEach(r=>queueProductSync(r));
+        }
+        return runChunk(idx+1);
+      });
+  };
+  return runChunk(0).then(n=>{ rebuildCatalog(); return n; });
+}
+function applyBulkOff(){
+  if (bulkOffBusy) return;
+  const pct = Math.min(99, Math.max(1, Math.round(+bulkOffPct||0)));
+  const targets = bulkOffTargets();
+  if (!targets.length){ toast("Ee category alli MRP iruva products illa"); return; }
+  const label = bulkOffCatLabel() + " " + pct + "% OFF";
+  if (!confirm(label + " apply madla?\n\n" + targets.length + " products selling price MRP inda " + pct + "% OFF agutte, ella customers ge live agutte.\n\nUndo button dashboard alli irutte.")) return;
+  bulkOffBusy = true; render();
+  const d = adminData();
+  const undoItems = targets.map(p=>({id:p.id, price:p.price, mrp:p.mrp, variants:Array.isArray(p.variants)?p.variants:null}));
+  targets.forEach(p=>{
+    const price = Math.max(1, Math.round(+p.mrp * (1 - pct/100)));
+    const fields = {price, mrp:+p.mrp};
+    if (Array.isArray(p.variants) && p.variants.length){
+      fields.variants = p.variants.map(v=>({label:v.label, mrp:+v.mrp||price, price:Math.max(1, Math.round((+v.mrp||+p.mrp) * (1 - pct/100)))}));
+    }
+    setProductFields(d, p.id, fields);
+  });
+  if (!adminSave(d, null)){ bulkOffBusy = false; render(); return; }
+  store.set("bulkOffUndo", {at:new Date().toISOString(), label, items:undoItems});
+  toast("Making " + targets.length + " products live…");
+  syncProductsBulk(targets.map(p=>p.id)).then(n=>{
+    bulkOffBusy = false;
+    if (n===targets.length) toast("🔥 " + label + " live for all customers ✓ (" + n + " products)");
+    else toast(n + "/" + targets.length + " live — balance internet bandaga auto retry agutte");
+    if (adminUnlocked && view.name==="admin") render();
+  });
+}
+function undoBulkOff(){
+  if (bulkOffBusy) return;
+  const undo = store.get("bulkOffUndo", null);
+  if (!undo || !Array.isArray(undo.items) || !undo.items.length){ toast("Undo madoke offer illa"); return; }
+  if (!confirm("Last offer undo madla? " + undo.items.length + " products old price ge hogutte, ella customers ge live agutte.")) return;
+  bulkOffBusy = true; render();
+  const d = adminData();
+  undo.items.forEach(it=>{
+    const fields = {price:it.price, mrp:it.mrp};
+    if (Array.isArray(it.variants)) fields.variants = it.variants;
+    setProductFields(d, it.id, fields);
+  });
+  if (!adminSave(d, null)){ bulkOffBusy = false; render(); return; }
+  toast("Undo making live…");
+  syncProductsBulk(undo.items.map(x=>x.id)).then(n=>{
+    bulkOffBusy = false;
+    if (n===undo.items.length){ store.del("bulkOffUndo"); toast("↩️ Undo live for all customers ✓ (" + n + " products)"); }
+    else toast(n + "/" + undo.items.length + " undo live — balance auto retry agutte");
+    if (adminUnlocked && view.name==="admin") render();
+  });
+}
 function adminDashboardHTML(){
   const orders = mergedOrders();
   const today = new Date().toDateString();
@@ -3923,6 +4031,7 @@ function adminDashboardHTML(){
   let h = '<div class="adminbtns admintopbtns"><button class="chip on" data-admintab="add">' + ic("plus") + 'Add Product</button>'
     + '<button class="chip" data-admintab="products">✏️ Edit Product</button>'
     + '<button class="chip" data-admintab="subcats">Sub Categories</button></div>';
+  h += adminBulkOffHTML();
   h += '<div class="infocard" style="grid-template-columns:1fr 1fr">'
     + '<div class="it">' + ic("package") + "<div><b>" + todays.length + " orders today</b>" + inr(todays.reduce((a,o)=>a+o.total,0)) + " prepaid</div></div>"
     + '<div class="it">' + ic("basket") + "<div><b>" + PRODUCTS.length + " products live</b>" + ALL_PRODUCTS.length + " total · " + hidden + " hidden</div></div>"
@@ -4749,6 +4858,26 @@ function bindAdmin(){
     if (adminTab==="add" && b.textContent.trim().startsWith("Add")){ editingId = "new"; pendingImg = undefined; }
     render();
   }));
+
+  /* admin-dashboard-bulk-off controls */
+  const bulkCat = $("#bulkOffCat"), bulkPct = $("#bulkOffPct"), bulkPrev = $("#bulkOffPreview");
+  const bulkRefresh = ()=>{
+    if (bulkPrev) bulkPrev.textContent = bulkOffPreviewText();
+    document.querySelectorAll("[data-bulkoffchip]").forEach(ch=>ch.classList.toggle("on", +ch.dataset.bulkoffchip===bulkOffPct));
+    const btn = $("#bulkOffApply");
+    if (btn && !bulkOffBusy) btn.textContent = "🔥 Apply " + bulkOffPct + "% OFF — Make Live";
+  };
+  if (bulkCat) bulkCat.addEventListener("change", ()=>{ bulkOffCat = bulkCat.value; bulkRefresh(); });
+  if (bulkPct) bulkPct.addEventListener("input", ()=>{ bulkOffPct = Math.min(99, Math.max(1, Math.round(+bulkPct.value||80))); bulkRefresh(); });
+  document.querySelectorAll("[data-bulkoffchip]").forEach(ch=>ch.addEventListener("click", ()=>{
+    bulkOffPct = +ch.dataset.bulkoffchip;
+    if (bulkPct) bulkPct.value = bulkOffPct;
+    bulkRefresh();
+  }));
+  const bulkApply = $("#bulkOffApply");
+  if (bulkApply) bulkApply.addEventListener("click", applyBulkOff);
+  const bulkUndoBtn = $("#bulkOffUndo");
+  if (bulkUndoBtn) bulkUndoBtn.addEventListener("click", undoBulkOff);
   /* products search + row actions (delegated, survives list re-render) */
   const bindAdminSubTiles = ()=>document.querySelectorAll("[data-adminsubcat]").forEach(b=>b.addEventListener("click", ()=>{
     adminSubFilter = b.dataset.adminsubcat || ""; adminShowCount = 50; refreshAdminList();
@@ -6818,5 +6947,6 @@ try{
 .rail .card{touch-action:pan-x pan-y!important}
 .rail img{-webkit-user-drag:none!important;user-select:none!important;-webkit-user-select:none!important}
 </style>
+<style>/* admin-dashboard-bulk-off */ .bulkoffpanel{border:2px solid #14532d!important;background:linear-gradient(180deg,#f0fdf4,#fff)!important}.bulkoffpanel h3{font-size:22px;font-weight:900}.bulkoffpanel .bigbtn{min-height:60px;font-size:17px;font-weight:900;width:100%}.bulkoffpanel select,.bulkoffpanel input{font-size:17px!important;font-weight:800;min-height:56px}</style>
 </body>
 </html>
