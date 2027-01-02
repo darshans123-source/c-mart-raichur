@@ -2125,6 +2125,17 @@ h1,h2,h3{letter-spacing:-.02em}
 button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid rgba(22,163,74,.45);outline-offset:2px}
 @media(prefers-reduced-motion:reduce){.pcard,.catcard,.addbtn,.bigbtn,.chip{transition:none!important}.pcard:hover,.catcard:hover{transform:none}}
 </style>
+<style>/* cm-99-store */
+.store99{display:flex;align-items:center;gap:14px;width:100%;margin:14px 0 2px;padding:16px 18px;border:0;border-radius:20px;cursor:pointer;text-align:left;color:#fff;background:linear-gradient(120deg,#7c2d12,#ea580c 45%,#f59e0b);box-shadow:0 16px 34px -18px rgba(234,88,12,.75);font-family:inherit}
+.store99:active{transform:scale(.985)}
+.store99 .s99price{flex:0 0 auto;background:#fff;color:#c2410c;font-weight:900;font-size:30px;line-height:1;padding:12px 14px;border-radius:16px;box-shadow:inset 0 -3px 0 rgba(194,65,12,.18)}
+.store99 .s99copy{flex:1;min-width:0}
+.store99 .s99copy b{display:block;font-size:22px;letter-spacing:.2px}
+.store99 .s99copy span{display:block;font-size:13px;opacity:.94;margin-top:3px}
+.store99 .s99cta{flex:0 0 auto;background:rgba(255,255,255,.22);border:1px solid rgba(255,255,255,.55);color:#fff;font-weight:800;font-size:13px;padding:9px 13px;border-radius:999px;white-space:nowrap}
+@media(max-width:480px){.store99{padding:14px;gap:11px}.store99 .s99price{font-size:24px;padding:10px 11px}.store99 .s99copy b{font-size:19px}.store99 .s99cta{display:none}}
+@media(prefers-reduced-motion:reduce){.store99:active{transform:none}}
+</style>
 </head>
 
 <body>
@@ -3336,6 +3347,8 @@ function homeHTML(){
   h += '<div class="banner" id="banner"><div class="btrack" id="btrack">'
     + BANNERS.map((b,i)=>{const bp=b.src?{img:b.src}:PRODUCTS.find(p=>p.id===b.img);const bt=i===0?bannerToday():b;const bh=b.cls.indexOf("b2")>-1?"Free Delivery":bt.h;const bpTxt=b.cls.indexOf("b2")>-1?"Above "+inr(S.freeAbove)+" · Below "+inr(S.freeAbove)+", delivery fee is "+inr(S.deliveryFee)+". Delivery "+S.deliveryText+" in Raichur city limits.":bt.p;return '<button class="bslide ' + b.cls + '" data-banner="' + b.act + '" aria-label="' + esc(bh) + '"><span class="bcopy"><span class="tag">' + esc(bt.tag) + "</span><h2>" + esc(bh) + "</h2><p>" + esc(bpTxt) + '</p><span class="cta">' + esc(bt.cta) + " " + ic("right") + '</span></span><span class="bvisual">' + (bp&&bp.img?'<img class="bimg" src="data:image/svg+xml;utf8,<svg xmlns=%22http://www.w3.org/2000/svg%22 width=%22480%22 height=%22480%22><rect width=%22480%22 height=%22480%22 fill=%22white%22/></svg>" data-img-src="'+bp.img+'" alt="" loading="'+(i===0?"eager":"lazy")+'" decoding="async">':"") + "</span></button>";}).join("")
     + '</div>' + '<div class="dots" id="bdots">' + BANNERS.map((_,i)=>'<button data-dot="' + i + '" aria-label="Banner ' + (i+1) + '"></button>').join("") + "</div></div>";
+  const store99Count = PRODUCTS.filter(p=>store99Price(p)<=99).length;
+  h += '<button class="store99" data-act="store99" aria-label="99 Store, everything 99 rupees and below"><span class="s99price">\u20B999</span><span class="s99copy"><b>99 Store</b><span>Everything \u20B999 &amp; below \u00B7 ' + store99Count + ' products \u00B7 Tap to shop</span></span><span class="s99cta">Shop now \u2192</span></button>';
   h += '<div class="sec"><div class="sechead"><div><span class="kicker">Browse</span><h2>Shop by category</h2></div></div><div class="catstrip">'
     + CATS.map(catTileHTML).join("") + "</div></div>";
   h += '<section class="deals"><div class="sechead"><div><span class="kicker">Limited offers</span><h2>Deals of the day</h2><div class="sub">Up to ' + Math.min(89,(deals.length?offPct(deals[0]):0)) + '% off · Prices include all taxes</div></div>'
@@ -3593,6 +3606,7 @@ function genderOf(p){ const t=((p.name||"")+" "+(p.desc||"")+" "+(p.variant||"")
  if(/\b(men|man|gents|male|boys?)\b|\bbriefs?\b|boxers?|trunks?/.test(t))return "Gents";
  return "Unisex"; }
 const GENDER_ORDER=["Gents","Ladies","Kids"];
+function store99Price(p){ let m=+p.price||Infinity; (p.variants||[]).forEach(v=>{ const vp=+v.price; if(vp>0&&vp<m)m=vp; }); return m; }
 function listItems(){
   let items = PRODUCTS.slice();
   if (view.kind === "cat") items = items.filter(p=>p.cat===view.catId);
@@ -3602,6 +3616,7 @@ function listItems(){
   else if (view.kind === "wishlist") items = items.filter(p=>wish.includes(p.id));
   else if (view.kind === "deals") items = items.filter(p=>offPct(p)>0);
   else if (view.kind === "bestsellers") items = items.filter(p=>p.featured);
+  else if (view.kind === "store99") items = items.filter(p=>store99Price(p)<=99);
   if (view.kind==="cat" && listState.sub) items = items.filter(p=>subcatOf(p)===listState.sub);
   if (view.kind==="cat" && (view.catId===22||view.catId===27) && listState.gender) items = items.filter(p=>{const g=genderOf(p);return g===listState.gender||(g==="Unisex"&&listState.gender!=="Kids");});
   if (listState.offersOnly) items = items.filter(p=>offPct(p)>0);
@@ -3653,6 +3668,7 @@ function listHTML(){
       + "<b>" + (isBooks ? "Products coming soon" : view.kind==="wishlist" ? "Wishlist is empty" : "Nothing found") + "</b>"
       + (isBooks ? esc(emptyCat) + " products are coming soon to C Mart. Browse other categories meanwhile."
         : view.kind==="wishlist" ? "Tap the heart on any product to save it here."
+        : view.kind==="store99" ? "No \u20B999 products right now. Check back soon."
         : "Try a different search or clear the filters.")
       + '<br><br><button class="chip on" data-act="home">Continue shopping</button></div>';
   } else {
@@ -5412,6 +5428,7 @@ document.addEventListener("click", e=>{
   else if (act==="wishlist") go({name:"list", kind:"wishlist", title:"My wishlist"});
   else if (act==="deals") go({name:"list", kind:"deals", title:"Deals of the day"});
   else if (act==="bestsellers") go({name:"list", kind:"bestsellers", title:"Best sellers"});
+  else if (act==="store99") go({name:"list", kind:"store99", title:"99 Store — ₹99 & Below"});
   else if (act==="checkout"){
     if (!minOrderOk(cartSubtotal())){ toast("Minimum order is " + inr(S.minOrder)); return; }
     if (!requireLoginForCheckout()) return;
