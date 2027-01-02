@@ -3903,7 +3903,7 @@ function catsHTML(){
 /* admin: full edit/add (products, categories, settings, orders) — saved on this device */
 let adminUnlocked = false;
 let adminTab = "dashboard", bulkOffCat = "all", bulkOffPct = 80, bulkOffBusy = false, adminSubCatId = null, adminQuery = "", adminCatFilter = "all", adminSubFilter = "", adminShowCount = 50, adminPayQuery = "", adminCustQuery = "", editingId = null, pendingImg = undefined;
-const ADMIN_TABS = [["dashboard","🏠 Home"],["products","🛍️ Products"],["categories","🗂️ Categories"],["subcats","🏷️ Sub Categories"],["orders","📦 Orders"],["more","⚙️ More"]]; /* admin-simple-top-add */
+const ADMIN_TABS = [["dashboard","🏠 Home"],["offedit","🔥 Dashboard Edit"],["products","🛍️ Products"],["categories","🗂️ Categories"],["subcats","🏷️ Sub Categories"],["orders","📦 Orders"],["more","⚙️ More"]]; /* admin-simple-top-add */
 function waCustomerLink(o){
   const phone = String(o.phone||"").replace(/\D/g,"");
   const num = phone.length===10 ? "91"+phone : phone;
@@ -4031,7 +4031,7 @@ function adminDashboardHTML(){
   let h = '<div class="adminbtns admintopbtns"><button class="chip on" data-admintab="add">' + ic("plus") + 'Add Product</button>'
     + '<button class="chip" data-admintab="products">✏️ Edit Product</button>'
     + '<button class="chip" data-admintab="subcats">Sub Categories</button></div>';
-  h += adminBulkOffHTML();
+  h += '<button type="button" class="bigbtn gold" data-admintab="offedit" style="margin:0 0 14px">🔥 Dashboard Edit — 80% OFF</button>'; /* admin-dashboard-edit-separate-button */
   h += '<div class="infocard" style="grid-template-columns:1fr 1fr">'
     + '<div class="it">' + ic("package") + "<div><b>" + todays.length + " orders today</b>" + inr(todays.reduce((a,o)=>a+o.total,0)) + " prepaid</div></div>"
     + '<div class="it">' + ic("basket") + "<div><b>" + PRODUCTS.length + " products live</b>" + ALL_PRODUCTS.length + " total · " + hidden + " hidden</div></div>"
@@ -4527,6 +4527,7 @@ function adminHTML(){
   }
   h += '<div class="adminlayout">' + adminTabsHTML() + '<div class="adminmain">' + adminAlertBarHTML() + adminNoteHTML();
   if (adminTab==="dashboard") h += adminDashboardHTML();
+  else if (adminTab==="offedit") h += adminBulkOffHTML(); /* admin-dashboard-edit-separate-tab */
   else if (adminTab==="products") h += adminProductsHTML();
   else if (adminTab==="add") h += productFormHTML(editingId && editingId!=="new" ? byId[editingId] : null);
   else if (adminTab==="categories") h += adminCategoriesHTML();
