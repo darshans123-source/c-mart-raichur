@@ -68,18 +68,19 @@ async function writeStore(store,sha){
   if(sha) body.sha=sha;
   const r=await gh("/repos/"+REPO+"/contents/"+PATH,{method:"PUT",headers:{"Content-Type":"application/json"},body:JSON.stringify(body)});
   if(r.ok){ storeCache=JSON.parse(JSON.stringify(store)); storeCacheAt=Date.now(); }
-  return r.ok;
+  return r.ok?true:r.status;
 }
 async function mutate(fn){
+  let lastWrite=0;
   const run=async()=>{
   for(let i=0;i<6;i++){ if(i) await new Promise(r=>setTimeout(r,400*i+Math.random()*500));
     const {store,sha}=await readStore(true);
     const out=fn(store);
     if(out===false) return false;
-    if(await writeStore(store,sha)) return true;
+    const w=await writeStore(store,sha); if(w===true) return true; lastWrite=w;
     if(!sha) await ensureBranch();
   }
-  return false;
+  return lastWrite||false;
   };
   const out=mutateQueue.then(run,run); mutateQueue=out.then(()=>{},()=>{}); return out;
 }
@@ -110,7 +111,7 @@ module.exports=async(req,res)=>{
       if(!store.adminPin){
         const salt=crypto.randomBytes(16).toString("hex");
         store.adminPin={salt,hash:pinHash(pin,salt)};
-        if(!(await writeStore(store,sha))) return res.status(502).json({ok:false,error:"Store unavailable"});
+        if((await writeStore(store,sha))!==true) return res.status(502).json({ok:false,error:"Store unavailable"});
       } else if(!safeEq(pinHash(pin,store.adminPin.salt),store.adminPin.hash)){
         return res.status(401).json({ok:false,error:"Wrong PIN"});
       }
@@ -140,7 +141,7 @@ module.exports=async(req,res)=>{
       const row={phone,data:{name:clean(data.name,80),phone,updatedAt:clean(data.updatedAt,40)||new Date().toISOString()},updated_at:new Date().toISOString()};
       const ok=await mutate(s=>{ s.customers[phone]=row;
         const ks=Object.keys(s.customers); if(ks.length>5000) ks.slice(0,ks.length-5000).forEach(k=>delete s.customers[k]); });
-      return res.status(ok?200:502).json({ok});
+      return res.status(ok===true?200:502).json({ok:ok===true,error:ok===true?undefined:"write_"+ok});
     }
     if(action==="saveOrder"){
       const id=clean(body.id,60), phone=clean(body.phone,10), data=body.data;
@@ -153,13 +154,13 @@ module.exports=async(req,res)=>{
         const ks=Object.keys(s.orders); if(ks.length>2000) ks.slice(0,ks.length-2000).forEach(k=>delete s.orders[k]);
       });
       if(denied) return res.status(403).json({ok:false,error:"Status change needs admin"});
-      return res.status(ok?200:502).json({ok});
+      return res.status(ok===true?200:502).json({ok:ok===true,error:ok===true?undefined:"write_"+ok});
     }
     if(action==="upsertProduct"){
       const id=String(Math.abs(Math.round(+body.id||0))), data=body.data;
       if(id==="0"||!data||typeof data!=="object"||JSON.stringify(data).length>700000) return res.status(400).json({ok:false,error:"Bad product"});
       const ok=await mutate(s=>{ s.products[id]=data; });
-      return res.status(ok?200:502).json({ok});
+      return res.status(ok===true?200:502).json({ok:ok===true,error:ok===true?undefined:"write_"+ok});
     }
     return res.status(400).json({ok:false,error:"Unknown action"});
   }catch(e){ return res.status(502).json({ok:false,error:"Store unavailable:"+String(e&&e.message||"err").slice(0,30)}); }
