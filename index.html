@@ -2483,12 +2483,28 @@ function saveWish(){ store.set("wish", wish); renderBadges(); }
    GitHub branch store, no Supabase quota). Images already GitHub img/. */
 let remoteOrders = [], remoteOrdersLoading = false;
 let remoteCustomers = [], remoteCustomersLoading = false;
-function dbCall(action, payload, admin){
-  const headers={"Content-Type":"application/json"};
-  /* admin-pin-session: PIN login sets a server cookie; no key prompt */
-  return fetch("/api/db",{method:"POST",headers,body:JSON.stringify({action,...(payload||{})})})
+let dbWriteQueue = Promise.resolve();
+function dbCallRaw(action, payload){
+  const ctrl = ("AbortController" in window) ? new AbortController() : null;
+  const timer = ctrl ? setTimeout(()=>ctrl.abort(), 25000) : null;
+  return fetch("/api/db",{method:"POST",headers:{"Content-Type":"application/json"},credentials:"same-origin",
+    signal:ctrl?ctrl.signal:undefined,body:JSON.stringify({action,...(payload||{})})})
     .then(r=>r.json().catch(()=>null).then(j=>({ok:r.ok&&!!(j&&j.ok),status:r.status,j})))
-    .catch(()=>({ok:false,status:0,j:null}));
+    .catch(()=>({ok:false,status:0,j:null}))
+    .finally(()=>{ if(timer) clearTimeout(timer); });
+}
+function dbCall(action, payload, admin){
+  /* full-audit-fix: serialize every write so product+category+banner+order
+     saves never race each other into store write conflicts */
+  const isWrite = ["upsertProduct","saveOrder","saveCustomer","adminLogin"].includes(action);
+  if (!isWrite) return dbCallRaw(action, payload);
+  const run = ()=>dbCallRaw(action, payload).then(x=>{
+    if (x.ok || x.status===401 || x.status===400 || x.status===403) return x;
+    return new Promise(r=>setTimeout(r,1500)).then(()=>dbCallRaw(action, payload));
+  });
+  const out = dbWriteQueue.then(run, run);
+  dbWriteQueue = out.then(()=>{},()=>{});
+  return out;
 }
 function fakeRes(x){ return {ok:x.ok,status:x.status,json:()=>Promise.resolve((x.j&&x.j.rows)||[])}; }
 function sbFetch(path){
@@ -2601,7 +2617,7 @@ function upsertProductRow(row){
 function flushPendingProductSync(){
   const q = store.get("pendingProductSync", []);
   if (!Array.isArray(q) || !q.length) return Promise.resolve(true);
-  return Promise.all(q.map(row=>upsertProductRow(row))).then(res=>res.every(Boolean));
+  return q.reduce((pr,row)=>pr.then(acc=>upsertProductRow(row).then(ok=>acc&&ok)),Promise.resolve(true));
 }
 window.addEventListener("online", ()=>{ flushPendingProductSync(); loadRemoteProducts(); });
 /* image-change-live-fix: other phones pick up Admin photo/product changes without manual refresh */
@@ -2641,7 +2657,7 @@ function compressImageDataUri(uri){
 /* github-image-storage: db = small data only (phone, size/price,
    image PATH); photo bytes go to GitHub repo img/ via /api/upload-image.
    Fallback keeps old data-URI row only until env keys are configured. */
-let ghImgWarned = false, ghMigrating = false;
+let ghImgWarned = false, ghMigrating = false, ghMigrateLastTry = 0;
 function adminSessionReady(){ return !!window.__cmAdminUnlocked; }
 function uploadImageToGitHub(img, kind, id, ask){
   if (!img || img.indexOf("data:") !== 0) return Promise.resolve(img || "");
@@ -2663,7 +2679,8 @@ function uploadImageToGitHub(img, kind, id, ask){
 }
 /* move old data-URI photos to GitHub, 20 per Admin session */
 function migrateRemoteImagesToGitHub(){
-  if (ghMigrating || !adminSessionReady()) return;
+  if (ghMigrating || !adminSessionReady() || Date.now()-ghMigrateLastTry < 300000) return;
+  ghMigrateLastTry = Date.now();
   const jobs = [];
   remoteProductRows.forEach(r=>{
     if (r.product && typeof r.product.img === "string" && r.product.img.indexOf("data:") === 0)
@@ -2738,7 +2755,10 @@ function syncProductLive(id){
     const row = {id:+id, deleted:false, product};
     const attempt = ()=>upsertProductRow(row).then(ok=> ok ? verifySyncedImage(+id, "product", product.img) : false);
     return attempt().then(ok=> ok ? true : attempt()).then(ok=>{
-      if (ok) toast(product.img ? "Photo live for all customers \u2713" : "Live for all customers \u2713");
+      if (ok){ /* remote is now source of truth; stale local copy must not mask newer edits from another phone */
+        const d = adminData(); delete d.prodEdits[id]; d.prodAdded = (d.prodAdded||[]).filter(x=>+x.id!==+id);
+        d.prodDeleted = (d.prodDeleted||[]).filter(x=>+x!==+id); store.set("adminData", d); rebuildCatalog();
+        toast(product.img ? "Photo live for all customers \u2713" : "Live for all customers \u2713"); }
       else { queueProductSync(row); toast("Not live yet \u2014 saved on this phone, will retry when internet returns"); }
       return ok;
     });
@@ -2776,7 +2796,9 @@ function syncCategoryLive(catId){
       if (ok){
         remoteCategoryRows = remoteCategoryRows.filter(r=>+r.category.id !== +catId);
         remoteCategoryRows.push({id:rowId, deleted:false, category, updatedAt:data.updatedAt});
-        store.set("remoteCategories", remoteCategoryRows); rebuildCatalog();
+        store.set("remoteCategories", remoteCategoryRows);
+        const d = adminData(); delete d.catEdits[catId]; d.catAdded = (d.catAdded||[]).filter(x=>+x.id!==+catId);
+        store.set("adminData", d); rebuildCatalog();
         toast(category.subs.length ? "Sub categories live for all customers \u2713" : (category.img ? "Category photo live for all customers \u2713" : "Category live for all customers \u2713"));
       } else toast("Not live yet \u2014 internet issue, save again");
       return ok;
@@ -2795,18 +2817,32 @@ function readCategoryImageFile(file, done){
   reader.readAsDataURL(file);
 }
 function migrateLocalAdminProducts(){
-  /* one-time: products added/edited on this phone before live sync existed go live now */
-  if (store.get("adminProductsMigratedV1", false)) return Promise.resolve(true);
+  /* full-audit-fix: every Admin unlock, re-sync any local product/category/
+     banner that differs from live — a failed save on this phone must reach
+     all customers without the owner re-editing it. Sequential, no races. */
   const d = adminData();
   const jobs = [];
-  (d.prodAdded||[]).forEach(p=>{ if (byId[p.id]) jobs.push(syncProductLive(p.id)); });
-  Object.keys(d.prodEdits||{}).forEach(id=>{ if (byId[id] && !(d.prodAdded||[]).some(p=>+p.id===+id)) jobs.push(syncProductLive(+id)); });
-  (d.prodDeleted||[]).forEach(id=>jobs.push(syncProductDeleted(id)));
-  if (!jobs.length){ store.set("adminProductsMigratedV1", true); return Promise.resolve(true); }
-  return Promise.all(jobs).then(res=>{
-    if (res.every(Boolean)){ store.set("adminProductsMigratedV1", true); toast("Old phone-only products are now live for all customers \u2713"); }
-    return res.every(Boolean);
+  const remoteById = {}; remoteProductRows.forEach(r=>{ remoteById[+r.id]=r; });
+  const prodIds = [...new Set([...(d.prodAdded||[]).map(p=>+p.id), ...Object.keys(d.prodEdits||{}).map(Number)])];
+  prodIds.forEach(id=>{
+    if (!byId[id]) return;
+    const local = cleanProductForSync(byId[id]);
+    const remote = remoteById[id] && remoteById[id].product;
+    const same = remote && ["name","cat","price","mrp","stock","sub","img","active","outOfStock","expiry"].every(k=>String(local[k]??"")===String(remote[k]??""));
+    if (!same) jobs.push(()=>syncProductLive(id));
   });
+  (d.prodDeleted||[]).forEach(id=>{ if (!(remoteById[+id] && remoteById[+id].deleted)) jobs.push(()=>syncProductDeleted(id)); });
+  const remoteCatById = {}; remoteCategoryRows.forEach(r=>{ if(r.category) remoteCatById[+r.category.id]=r.category; });
+  const catIds = [...new Set([...(d.catAdded||[]).map(c=>+c.id), ...Object.keys(d.catEdits||{}).map(Number)])];
+  catIds.forEach(id=>{
+    const c = catById[id]; if (!c) return;
+    const r = remoteCatById[id];
+    const same = r && r.name===c.name && (r.img||"")===(c.img||"") && !!r.hidden===!!c.hidden
+      && JSON.stringify(r.subs||[])===JSON.stringify(c.subs||[]);
+    if (!same) jobs.push(()=>syncCategoryLive(id));
+  });
+  jobs.push(()=>{ migrateLocalBanner(true); return Promise.resolve(true); });
+  return jobs.reduce((pr,job)=>pr.then(()=>job()).catch(()=>false), Promise.resolve(true));
 }
 function mergedOrders(){
   const map = {};
@@ -3242,7 +3278,7 @@ function applyBannerToDOM(){
   slide.setAttribute("aria-label", b.h);
 }
 let bannerSyncing = false, bannerSyncQueued = null, bannerLastTry = 0;
-function migrateLocalBanner(){
+function migrateLocalBanner(force){
   if (!window.__cmAdminUnlocked) return;
   const pending = store.get("pendingBannerSync", null);
   const local = (adminData().settings || {}).bannerToday;
@@ -3252,7 +3288,7 @@ function migrateLocalBanner(){
   const rt = Date.parse((remoteBanner && remoteBanner.updatedAt) || "") || 0;
   if (remoteBanner && remoteBanner.h === cand.h && remoteBanner.tag === cand.tag && rt >= ct) return;
   if (remoteBanner && rt > ct && !pending) return;
-  if (Date.now() - bannerLastTry < 60000) return; /* no poll spam / write conflicts */
+  if (!force && Date.now() - bannerLastTry < 15000) return; /* no poll spam / write conflicts */
   syncBannerLive({...cand, updatedAt:cand.updatedAt || new Date().toISOString()}, true);
 }
 function syncBannerLive(banner, quiet){
@@ -4573,7 +4609,7 @@ function pollAdminOrders(){
 function startAdminOrderPoll(){
   if (adminPollTimer || !adminUnlocked) return;
   pollAdminOrders();
-  adminPollTimer = setInterval(pollAdminOrders, 15000);
+  adminPollTimer = setInterval(pollAdminOrders, 30000);
 }
 function stopAdminOrderPoll(){
   if (adminPollTimer){ clearInterval(adminPollTimer); adminPollTimer = null; }
@@ -4974,14 +5010,15 @@ function bindAdmin(){
         h:String(f.get("h")||"").trim().slice(0,60) || BANNER_DEFAULT.h,
         p:String(f.get("p")||"").trim().slice(0,160), cta:String(f.get("cta")||"").trim().slice(0,30) || BANNER_DEFAULT.cta};
       const d = adminData(); d.settings = {...(d.settings||{}), bannerToday:banner};
-      if (!adminSave(d, null)) return;
+      adminSave(d, null); /* local cache only — live sync must run even if device storage is full */
+      store.set("pendingBannerSync", {banner});
       syncBannerLive(banner).then(()=>{ if (adminUnlocked && view.name==="admin") render(); });
     });
     const bannerReset = $("#bannerReset");
     if (bannerReset) bannerReset.addEventListener("click", ()=>{
       const resetBanner = {...BANNER_DEFAULT, updatedAt:new Date().toISOString()};
       const d = adminData(); d.settings = {...(d.settings||{}), bannerToday:resetBanner};
-      if (!adminSave(d, null)) return;
+      adminSave(d, null); store.set("pendingBannerSync", {banner:resetBanner});
       syncBannerLive(resetBanner).then(()=>{ if (adminUnlocked && view.name==="admin") render(); });
     });
   }

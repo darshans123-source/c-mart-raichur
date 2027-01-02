@@ -41,7 +41,8 @@ async function ensureBranch(){
     body:JSON.stringify({ref:"refs/heads/"+DATA_BRANCH,sha})});
   return c.ok||c.status===422;
 }
-async function readStore(){
+async function readStore(fresh){
+  if(!fresh && storeCache && Date.now()-storeCacheAt<3000) return {store:JSON.parse(JSON.stringify(storeCache)),sha:null,cached:true};
   /* updates-for-all-fix: read directly (no ensureBranch call first — that
      extra GitHub call was failing and blocking every customer load).
      Ciphertext is public-safe, so fall back to unauthenticated raw read
@@ -58,24 +59,29 @@ async function readStore(){
   let store;
   try{ store=decrypt(text); }catch(e){ throw new Error("decrypt"); }
   store.products=store.products||{}; store.orders=store.orders||{}; store.customers=store.customers||{};
+  storeCache=JSON.parse(JSON.stringify(store)); storeCacheAt=Date.now();
   return {store,sha};
 }
+let storeCache=null, storeCacheAt=0, mutateQueue=Promise.resolve();
 async function writeStore(store,sha){
   const body={message:"C Mart data update",content:Buffer.from(encrypt(store),"utf8").toString("base64"),branch:DATA_BRANCH};
   if(sha) body.sha=sha;
   const r=await gh("/repos/"+REPO+"/contents/"+PATH,{method:"PUT",headers:{"Content-Type":"application/json"},body:JSON.stringify(body)});
+  if(r.ok){ storeCache=JSON.parse(JSON.stringify(store)); storeCacheAt=Date.now(); }
   return r.ok;
 }
 async function mutate(fn){
-  /* branch already exists once store file is there; only create on demand below */
-  for(let i=0;i<8;i++){ if(i) await new Promise(r=>setTimeout(r,300*i+Math.random()*400));
-    const {store,sha}=await readStore();
+  const run=async()=>{
+  for(let i=0;i<6;i++){ if(i) await new Promise(r=>setTimeout(r,400*i+Math.random()*500));
+    const {store,sha}=await readStore(true);
     const out=fn(store);
     if(out===false) return false;
     if(await writeStore(store,sha)) return true;
     if(!sha) await ensureBranch();
   }
   return false;
+  };
+  const out=mutateQueue.then(run,run); mutateQueue=out.then(()=>{},()=>{}); return out;
 }
 const clean=(v,n)=>String(v==null?"":v).slice(0,n||200);
 module.exports=async(req,res)=>{
@@ -85,7 +91,7 @@ module.exports=async(req,res)=>{
   if(!ORIGINS.includes(origin)&&!ORIGINS.some(o=>referer.startsWith(o+"/"))) return res.status(403).json({ok:false,error:"Forbidden"});
   if(!process.env.GITHUB_TOKEN||!process.env.ADMIN_UPLOAD_KEY) return res.status(501).json({ok:false,error:"NOT_CONFIGURED"});
   const ip=String(req.headers["x-forwarded-for"]||"unknown").split(",")[0].trim();
-  if(rate(ip,120)) return res.status(429).json({ok:false,error:"Too many requests"});
+  if(rate(ip,600)) return res.status(429).json({ok:false,error:"Too many requests"});
   let body=req.body;
   if(typeof body==="string"){ if(body.length>900000) return res.status(413).json({ok:false,error:"Too large"}); try{body=JSON.parse(body);}catch(e){body=null;} }
   if(!body||typeof body!=="object") return res.status(400).json({ok:false,error:"Bad request"});
@@ -100,7 +106,7 @@ module.exports=async(req,res)=>{
     if(!/^\d{4,8}$/.test(pin)) return res.status(400).json({ok:false,error:"Bad PIN"});
     if(rate("pin:"+ip,10)) return res.status(429).json({ok:false,error:"Too many PIN tries"});
     try{
-      const {store,sha}=await readStore();
+      const {store,sha}=await readStore(true);
       if(!store.adminPin){
         const salt=crypto.randomBytes(16).toString("hex");
         store.adminPin={salt,hash:pinHash(pin,salt)};
