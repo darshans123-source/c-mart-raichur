@@ -2512,6 +2512,7 @@ window.CMART_DB = {
 };
 /* ---- Admin products live for all customers ---- */
 let remoteProductsLoading = false;
+let remoteLastFetch = 0, remoteFailUntil = 0; /* egress-quota-fix: Supabase restricted 2027-01-02 (exceed_egress_quota) — fetch rarely, back off on failure */
 function prodLoadingEl(){
   let el = document.getElementById("cmProdLoading");
   if (!el){
@@ -2528,12 +2529,15 @@ function cacheRemoteProducts(){
   const light = remoteProductRows.map(r=>{ if (r.product && typeof r.product.img === "string" && r.product.img.indexOf("data:") === 0){ const pr = {...r.product}; delete pr.img; return {...r, product:pr}; } return r; });
   store.set("remoteProducts", light);
 }
-function loadRemoteProducts(){
+function loadRemoteProducts(force){
   if (remoteProductsLoading) return Promise.resolve(false);
+  const now = Date.now();
+  if (!force && (now < remoteFailUntil || now - remoteLastFetch < 120000)) return Promise.resolve(false);
+  remoteLastFetch = now;
   remoteProductsLoading = true;
   const el = prodLoadingEl(); el.style.display = "block";
   return sbFetch("products?select=id,data&limit=1000")
-    .then(r=>r.ok ? r.json() : null)
+    .then(r=>{ if (!r.ok){ remoteFailUntil = Date.now() + 600000; return null; } return r.json(); })
     .then(rows=>{
       if (!Array.isArray(rows)) return false;
       const next = rows.filter(r=>r && r.data && r.data.kind !== "category" && (r.data.product || r.data.deleted))
@@ -2582,7 +2586,7 @@ function flushPendingProductSync(){
 }
 window.addEventListener("online", ()=>{ flushPendingProductSync(); loadRemoteProducts(); });
 /* image-change-live-fix: other phones pick up Admin photo/product changes without manual refresh */
-setInterval(()=>{ if (document.visibilityState === "visible") loadRemoteProducts(); }, 30000);
+setInterval(()=>{ if (document.visibilityState === "visible") loadRemoteProducts(); }, 300000); /* egress-quota-fix: 30s -> 5min */
 document.addEventListener("visibilitychange", ()=>{ if (document.visibilityState === "visible") loadRemoteProducts(); });
 window.addEventListener("focus", ()=>loadRemoteProducts());
 function dataUriBytes(u){ return Math.round((u.length - u.indexOf(",") - 1) * 3 / 4); }
