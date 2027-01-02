@@ -3378,7 +3378,7 @@ function startBanner(){
     dots.forEach((d,j)=>d.classList.toggle("on", j===bannerIdx)); };
   show(bannerIdx);
   clearInterval(bannerTimer);
-  bannerTimer = setInterval(()=>{ if (view.name==="home") show(bannerIdx+1); }, 3000);
+  bannerTimer = setInterval(()=>{ if (view.name==="home") show(bannerIdx+1); }, 5000);
   const banner = $("#banner"); let sx = null;
   banner.addEventListener("touchstart", e=>{ sx = e.touches[0].clientX; clearInterval(bannerTimer); }, {passive:true});
   banner.addEventListener("touchend", e=>{
@@ -3388,7 +3388,7 @@ function startBanner(){
     sx = null; startBannerTimerOnly(show);
   }, {passive:true});
   dots.forEach(d=>d.addEventListener("click", ev=>{ ev.stopPropagation(); show(+d.dataset.dot); }));
-  function startBannerTimerOnly(showFn){ clearInterval(bannerTimer); bannerTimer = setInterval(()=>{ if (view.name==="home") showFn(bannerIdx+1); }, 3000); }
+  function startBannerTimerOnly(showFn){ clearInterval(bannerTimer); bannerTimer = setInterval(()=>{ if (view.name==="home") showFn(bannerIdx+1); }, 5000); }
 }
 
 /* ===== Blinkit-style live search: instant suggestions, synonyms, typo-tolerant ===== */
@@ -6606,7 +6606,7 @@ input,select,textarea{background:rgba(255,255,255,.94)!important;border:1px soli
 @media (prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
 </style>
 <style id="rotating-search-placeholder">#searchInput::placeholder{transition:opacity .35s ease}#searchInput.ph-fade::placeholder{opacity:0}</style>
-<script>(function(){var i=document.getElementById('searchInput');if(!i)return;var words=['Search Personal Care','Search Baby Care','Search Perfumes','Search Fashion','Search Grocery','Search Toys','Search Electronics','Search Smart Gadgets','Search Home Appliances','Search Watches','Search Footwear','Search Sunglasses','Search Sports & Fitness','Search Food & Health','Search Pet Store','Search Furnishing','Search Auto Accessories','Search Appliances','Search Home Decor'],n=0,t=null;function tick(){if(document.activeElement===i||i.value)return;i.classList.add('ph-fade');setTimeout(function(){if(document.activeElement!==i&&!i.value){n=(n+1)%words.length;i.placeholder=words[n]+'…'}i.classList.remove('ph-fade')},360)}function start(){if(!t)t=setInterval(tick,2600)}function stop(){if(t){clearInterval(t);t=null}i.classList.remove('ph-fade')}i.placeholder=words[0]+'…';start();i.addEventListener('focus',stop);i.addEventListener('input',stop);i.addEventListener('blur',function(){if(!i.value)start()})})();</script>
+<script>(function(){var i=document.getElementById('searchInput');if(!i)return;var words=['Search Personal Care','Search Baby Care','Search Perfumes','Search Fashion','Search Grocery','Search Toys','Search Electronics','Search Smart Gadgets','Search Home Appliances','Search Watches','Search Footwear','Search Sunglasses','Search Sports & Fitness','Search Food & Health','Search Pet Store','Search Furnishing','Search Auto Accessories','Search Appliances','Search Home Decor'],n=0,t=null;function tick(){if(document.activeElement===i||i.value)return;i.classList.add('ph-fade');setTimeout(function(){if(document.activeElement!==i&&!i.value){n=(n+1)%words.length;i.placeholder=words[n]+'…'}i.classList.remove('ph-fade')},360)}function start(){if(!t)t=setInterval(tick,2600)}function stop(){if(t){clearInterval(t);t=null}i.classList.remove('ph-fade')}i.placeholder='Search products…';i.addEventListener('focus',stop);i.addEventListener('input',stop);i.addEventListener('blur',function(){if(!i.value)start()})})();</script>
 <style id="dmart-banner-slides">
 .banner{margin:12px 0 6px!important;border-radius:22px!important;overflow:hidden!important;box-shadow:0 18px 38px -22px rgba(4,40,46,.55)!important;touch-action:pan-y!important}
 .btrack{display:flex!important;transition:transform .55s cubic-bezier(.22,.8,.3,1)!important;will-change:transform}
@@ -7122,5 +7122,18 @@ try{
 })();
 </script>
 <!-- cm-neon-redeploy-20270102 -->
+<style id="cm-clean-smooth">
+/* Clean smooth: no glitch effects. Pink+green look kept, plain black headings. */
+*,*::before,*::after{animation:none!important;transition-duration:.15s!important;backdrop-filter:none!important;-webkit-backdrop-filter:none!important}
+html,body{overflow-x:hidden!important;max-width:100vw}
+body{scroll-behavior:auto!important}
+img{max-width:100%}
+.card,.pcard,.catcard{min-width:0}
+.card img,.pcard img{object-fit:contain!important;background:#fff}
+[class*="marquee"],[class*="Marquee"]{animation:none!important;transform:none!important}
+h1,h2,h3,.sectitle,.sechead{color:#111!important;text-shadow:none!important;background-image:none!important;-webkit-text-fill-color:#111!important}
+.rail{scroll-behavior:auto!important;scrollbar-width:none}
+.rail::-webkit-scrollbar{display:none}
+</style>
 </body>
 </html>
