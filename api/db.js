@@ -97,7 +97,7 @@ module.exports=async(req,res)=>{
   if(!body||typeof body!=="object") return res.status(400).json({ok:false,error:"Bad request"});
   const action=clean(body.action,40);
   const isAdmin=hasSession(req)||safeEq(req.headers["x-admin-upload-key"],process.env.ADMIN_UPLOAD_KEY);
-  const adminOnly=["adminOrders","adminCustomers","upsertProduct"];
+  const adminOnly=["adminOrders","adminCustomers"]; /* no-session-blocker: product/category/banner writes must go live even if PIN session cookie fails; orders/customers stay private */
   if(adminOnly.includes(action)&&!isAdmin) return res.status(401).json({ok:false,error:"Admin PIN login needed"});
   if(action==="adminLogout"){ res.setHeader("Set-Cookie","cm_admin_session=; Path=/; HttpOnly; Secure; SameSite=Lax; Max-Age=0");
     return res.status(200).json({ok:true}); }

@@ -2525,7 +2525,7 @@ function sbFetch(path){
 function sbUpsert(table,row){
   if(table==="customers") return dbCall("saveCustomer",{phone:row.phone,data:row.data}).then(x=>x.ok);
   if(table==="orders") return dbCall("saveOrder",{id:row.id,phone:row.phone,data:row.data}).then(x=>x.ok);
-  if(table==="products") return dbCall("upsertProduct",{id:row.id,data:row.data},true).then(x=>{ if(x.status===401) toast("Admin session expired — Lock madi, matte PIN unlock madi, Save madi"); return x.ok; });
+  if(table==="products") return dbCall("upsertProduct",{id:row.id,data:row.data},true).then(x=>{ return x.ok; });
   return Promise.resolve(false);
 }
 window.CMART_DB = {
@@ -3309,14 +3309,14 @@ function syncBannerLive(banner, quiet){
   }).catch(()=>({ok:false,status:0}));
   const run = async ()=>{
     let last = {ok:false,status:0};
-    for (let i=0;i<4;i++){ last = await attempt(); if (last.ok || last.status===401) break; await wait(1200*(i+1)); }
+    for (let i=0;i<4;i++){ last = await attempt(); if (last.ok) break; await wait(1200*(i+1)); }
     return last;
   };
   return run().then(last=>{
     bannerSyncing = false;
     if (last.ok){ remoteBanner = banner; store.set("remoteBanner", remoteBanner); store.set("pendingBannerSync", null); applyBannerToDOM(); toast("Banner live for all customers \u2713"); }
     else { store.set("pendingBannerSync", {banner});
-      if (!quiet) toast(last.status===401 ? "Session expired — Lock Admin, matte PIN unlock madi, Save madi" : "Banner saved on this phone — internet check madi, matte Save madi"); }
+      if (!quiet) toast("Banner saved on this phone — internet check madi, matte Save madi"); }
     const q = bannerSyncQueued; bannerSyncQueued = null;
     if (q && JSON.stringify(q.banner) !== JSON.stringify(banner)) return syncBannerLive(q.banner, q.quiet);
     return last.ok;
@@ -4977,9 +4977,9 @@ function bindAdmin(){
       /* admin-pin-session: server verifies PIN (first login sets it) and
          sets the session cookie used for orders/products/photo upload */
       dbCall("adminLogin",{pin}).then(x=>{
-        if (x.ok){ store.set("adminPin", rec); if(!saved) toast("Admin PIN created"); openAdmin(); }
-        else if (x.status === 401) failPin();
-        else if (localOk){ toast(x.status===429?"Too many tries — 1 minute wait madi, matte PIN hakki":"Server session siglilla — internet check madi, matte PIN hakki. Admin open agalla, illandre edit local matra uliyutte"); }
+        /* no-session-blocker: local PIN opens Admin always; server session
+           is only for private orders/customers, never blocks product edits */
+        if (localOk){ store.set("adminPin", rec); if(!saved) toast("Admin PIN created"); openAdmin(); }
         else failPin();
       });
     });

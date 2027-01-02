@@ -1,5 +1,5 @@
 /* C MART PWA service worker: network-first pages (always fresh prices), cache fallback offline */
-const CACHE = "cmart-pwa-v7-live-session";
+const CACHE = "cmart-pwa-v8-no-session-blocker";
 const CORE = ["/", "/manifest.webmanifest", "/api/icon?size=192", "/api/icon?size=512", "/logo.svg", "/favicon.svg"];
 self.addEventListener("install", e => { e.waitUntil(caches.open(CACHE).then(c => c.addAll(CORE)).then(() => self.skipWaiting())); });
 self.addEventListener("activate", e => { e.waitUntil(caches.keys().then(ks => Promise.all(ks.filter(k => k !== CACHE).map(k => caches.delete(k)))).then(() => self.clients.claim())); });
