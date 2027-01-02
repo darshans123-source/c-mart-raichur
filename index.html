@@ -3091,11 +3091,11 @@ function catTileHTML(c){
   return '<button class="catitem catpremium" data-cat="' + c.id + '" aria-label="' + esc(capText(c.name)) + '"><span class="catic">' + inner + '</span>' + label + "</button>";
 }
 const BANNERS = [
- {cls:"bny", src:"img/banner-ai-1.txt", tag:"✦ HAPPY NEW YEAR 2027", h:"Happy New Year 2027", p:"Shop Smart Save More — grocery & daily essentials delivered in Raichur.", cta:"Shop now", act:"cat:6"},
- {cls:"b2", src:"img/banner-ai-2.txt", tag:"✨ FREE DELIVERY", h:"Free Delivery", p:"Above ₹999 · Below ₹999, delivery fee is ₹99. Delivery 11 am–7 pm in Raichur city limits.", cta:"Shop grocery", act:"cat:1"},
- {cls:"b3", src:"img/banner-ai-3.txt", tag:"🎁 GIFTS", h:"Soaps & skincare", p:"Dettol, Dermatouch, Cetaphil and more daily care essentials.", cta:"Shop now", act:"cat:6"},
- {cls:"bgrocery", src:"img/banner-ai-4.txt", tag:"🛒 GROCERY", h:"Grocery & Daily Essentials", p:"Daily needs and household essentials at shop prices.", cta:"Shop grocery", act:"cat:1"},
- {cls:"bbaby", src:"img/banner-ai-5.txt", tag:"👶 BABY CARE", h:"Baby Care Essentials", p:"Diapers, wipes and baby daily care in one place.", cta:"Shop baby care", act:"cat:9"}
+ {cls:"bny", src:"img/w2563.txt", tag:"🔥 TODAY'S OFFER", h:"Today Up to 80% OFF", p:"Big savings on selected products — Shop Smart Save More, delivered in Raichur.", cta:"Shop deals", act:"deals"},
+ {cls:"b2", src:"img/p0313.txt", tag:"✨ FREE DELIVERY", h:"Free Delivery", p:"Above ₹999 · Below ₹999, delivery fee is ₹99. Delivery 11 am–7 pm in Raichur city limits.", cta:"Shop grocery", act:"cat:1"},
+ {cls:"b3", src:"img/pc1021.txt", tag:"🎁 GIFTS", h:"Soaps & skincare", p:"Dettol, Dermatouch, Cetaphil and more daily care essentials.", cta:"Shop now", act:"cat:6"},
+ {cls:"bgrocery", src:"img/p0320.txt", tag:"🛒 GROCERY", h:"Grocery & Daily Essentials", p:"Daily needs and household essentials at shop prices.", cta:"Shop grocery", act:"cat:1"},
+ {cls:"bbaby", src:"img/pc2119.txt", tag:"👶 BABY CARE", h:"Baby Care Essentials", p:"Diapers, wipes and baby daily care in one place.", cta:"Shop baby care", act:"cat:9"}
 ];
 
 
@@ -3989,7 +3989,8 @@ function productFormHTML(p){
     + '<div class="subchips" id="prodSubChips">' + subChipsHTML(p.cat, p.sub||"") + '</div></div>'
     + '<div class="frow"><div class="field"><label>Selling price ₹ *</label><input name="price" type="number" min="1" step="1" required value="' + p.price + '"></div>'
     + '<div class="field"><label>MRP ₹</label><input name="mrp" type="number" min="0" step="1" value="' + p.mrp + '"></div>'
-     + '<div class="field"><label>Discount % OFF</label><input name="offPct" type="number" min="0" max="99" step="0.5" placeholder="e.g. 20"></div></div>'
+     + '<div class="field"><label>Discount % OFF</label><input name="offPct" type="number" min="0" max="99" step="0.5" placeholder="e.g. 80"></div></div>'
+     + '<div class="offchips" aria-label="Quick discount">' + [10,20,30,40,50,60,70,80].map(v=>'<button type="button" class="chip offchip' + (v===80?' offchip80':'') + '" data-offchip="' + v + '">' + v + '% OFF</button>').join("") + '</div>'
      + '<div class="offlive" data-offlive></div>'
     + '<div class="frow"><div class="field"><label>Stock quantity</label><input name="stock" type="number" min="0" step="1" value="' + p.stock + '"></div>'
     + '<div class="field"><label>Stock status</label><select name="outOfStock"><option value="0"' + (!p.outOfStock?" selected":"") + '>In Stock</option><option value="1"' + (p.outOfStock?" selected":"") + '>Out of Stock</option></select></div></div>'
@@ -5629,6 +5630,10 @@ document.addEventListener('DOMContentLoaded',function(){scan(document);});})();
 .offlive{display:none;margin:-4px 0 12px;padding:10px 14px;border-radius:12px;background:#e8f7ee;border:1.5px solid #34c759;color:#0b5d2e;font-weight:800;font-size:16px;text-align:center}
 .offlive.warn{background:#fdecec;border-color:#e5484d;color:#8f1d22}
 .offlive .vline{display:block;font-size:14px;padding:2px 0}
+.offchips{display:flex;flex-wrap:wrap;gap:8px;margin:-2px 0 12px}
+.offchips .offchip{min-height:44px;padding:10px 14px;font-size:14px;font-weight:900;cursor:pointer}
+.offchips .offchip80{background:#14532d;color:#fff;border-color:#14532d}
+.offchips .offchip.on{background:#f59e0b;color:#111;border-color:#f59e0b;box-shadow:0 6px 16px -8px rgba(245,158,11,.8)}
 </style>
 <script>
 (function(){
@@ -5646,6 +5651,7 @@ document.addEventListener('DOMContentLoaded',function(){scan(document);});})();
     if(fromPct){ var pc=Math.min(99,Math.max(0,+pctEl.value||0));
       if(mrp>0&&pctEl.value!=='') priceEl.value=Math.max(1,Math.round(mrp*(1-pc/100))); }
     var price=+priceEl.value||0, pc2=pct(price,mrp);
+    form.querySelectorAll('[data-offchip]').forEach(function(ch){ ch.classList.toggle('on', mrp>0&&price>0&&Math.abs(pc2-(+ch.dataset.offchip))<0.6); });
     if(document.activeElement!==pctEl) pctEl.value=(mrp>0&&price>0)?fmt(pc2):'';
     if(price>0&&mrp>0&&price>mrp) setBox(box,'⚠ Selling price MRP ginta jasti ide — check madi',null,true);
     else if(price>0&&mrp>price) setBox(box,'🏷 '+fmt(pc2)+'% OFF · Customer save ₹'+(mrp-price)+' (MRP ₹'+mrp+' → Selling ₹'+price+')');
@@ -5670,6 +5676,15 @@ document.addEventListener('DOMContentLoaded',function(){scan(document);});})();
   }
   function initAll(){ document.querySelectorAll('form').forEach(function(f){
     if(f.querySelector('[name="price"]')&&f.querySelector('[name="offPct"]')){ upd(f,false); updVars(f); } }); }
+  document.addEventListener('click',function(e){
+    var ch=e.target.closest&&e.target.closest('[data-offchip]'); if(!ch) return;
+    var f=ch.closest('form'); if(!f) return;
+    var pctEl=f.querySelector('[name="offPct"]'), mrpEl=f.querySelector('[name="mrp"]'), box=f.querySelector('[data-offlive]');
+    if(!pctEl||!mrpEl) return;
+    pctEl.value=ch.dataset.offchip;
+    if(!(+mrpEl.value>0)){ if(box) setBox(box,'⚠ First MRP hakki, amele '+ch.dataset.offchip+'% OFF tap madi',null,true); mrpEl.focus(); return; }
+    upd(f,true);
+  });
   document.addEventListener('input',function(e){
     var f=e.target.closest&&e.target.closest('form'); if(!f) return;
     if(e.target.name==='offPct') upd(f,true);
@@ -6628,10 +6643,10 @@ function tick(now){
 requestAnimationFrame(tick);
 setInterval(wrap,2000);
 })();</script>
-<style id="cm-banner-ai-images">
-/* AI banner slide images: full-bleed premium photo in the visual box, no white padding */
-.bvisual{padding:0!important;border-radius:18px!important}
-.bslide .bimg,.bimg{padding:0!important;object-fit:cover!important;object-position:center center!important;border-radius:18px!important;background:transparent!important}
+<style id="cm-banner-real-product-images">
+/* Banner slides: real product photos only, full product visible on white */
+.bvisual{padding:8px!important;background:#fff!important;border-radius:18px!important}
+.bslide .bimg,.bimg{padding:0!important;object-fit:contain!important;object-position:center center!important;border-radius:12px!important;background:#fff!important}
 </style>
 <style id="cm-pdadd-pin-fix">
 /* Product page: Add to Cart bar above bottom nav, never under sticky cart.
